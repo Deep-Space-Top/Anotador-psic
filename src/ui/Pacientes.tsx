@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { estadoAtual, ROTULO_FASE } from '../domain/ciclo'
 import { formatarDia, hojeLocal } from '../domain/datas'
 import type { Paciente } from '../domain/tipos'
-import { Campo, Vazio } from './comum'
+import { Campo, Secao, Vazio } from './comum'
 import { criarPacienteExemplo } from '../domain/exemplo'
 import { useCofre, useRegistros } from './contexto'
+import { Instalacao } from './Instalacao'
+import { ehDesktop } from './plataforma'
 import { ir } from './rotas'
 
 export function nomeExibido(p: Paciente): string {
@@ -119,6 +121,12 @@ export function Pacientes() {
             )
           })}
         </ul>
+      )}
+
+      {!ehDesktop() && (
+        <Secao titulo="Usar como app no celular">
+          <Instalacao />
+        </Secao>
       )}
     </div>
   )
