@@ -563,6 +563,54 @@ textarea {
   gap: 0 1rem;
 }
 
+/* Topo do Resumo: ocupa a linha inteira da grade, antes dos gráficos e listas. */
+.para-esta-sessao {
+  grid-column: 1 / -1;
+  border-inline-start: 4px solid var(--primaria);
+}
+
+.pes-lista {
+  display: grid;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+}
+
+@media (min-width: 900px) {
+  .pes-lista {
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  }
+}
+
+.pes-item dt {
+  font-size: 0.875rem;
+  color: var(--texto-fraco);
+}
+
+.pes-item dd {
+  margin: 0.125rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.pes-risco {
+  background: var(--risco-fundo);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+}
+
+.pes-risco strong {
+  color: var(--perigo);
+}
+
+.pes-rotulo-plano {
+  font-weight: 600;
+}
+
+.pes-pendencias {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
 .lista-sessoes {
   list-style: none;
   padding: 0;
@@ -873,6 +921,33 @@ rect.fase-indeterminada { fill: var(--fase-indeterminada); stroke: var(--traco-i
   flex-wrap: wrap;
   gap: 0.35rem;
   margin-bottom: 0.75rem;
+}
+
+/* Abaixo de 400 px: uma linha só, com rolagem horizontal dentro do seletor e sombra na borda que tem mais
+   chips (fundo "local" cobre a sombra quando a rolagem chega à ponta). Nunca 3 linhas de chips. */
+@media (max-width: 399px) {
+  .seletor-visoes {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+    background:
+      linear-gradient(to right, var(--fundo-seletor, var(--fundo)) 40%, transparent) left / 1.5rem 100% no-repeat local,
+      linear-gradient(to left, var(--fundo-seletor, var(--fundo)) 40%, transparent) right / 1.5rem 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.25), transparent) left / 0.6rem 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.25), transparent) right / 0.6rem 100% no-repeat scroll;
+  }
+  :is(.secao, .cartao) .seletor-visoes {
+    --fundo-seletor: var(--superficie);
+  }
+  .seletor-visoes::-webkit-scrollbar {
+    display: none;
+  }
+  .seletor-visoes > .visao-botao {
+    flex: none;
+    white-space: nowrap;
+  }
 }
 
 .visao-botao {
@@ -1766,4 +1841,146 @@ textarea {
 .pagina-sobre h1 {
   font-size: 1.4rem;
   margin: 0.5rem 0 0.75rem;
+}
+
+/* Ajuste de dose: abre dentro do item da medicação. */
+.ajuste-dose {
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+}
+
+/* Celular deitado e telas baixas (< 500 px de altura): o cabeçalho da paciente não pode tomar metade da tela.
+   O topo deixa de ser fixo, o nome fica menor e os selos vão numa linha com rolagem. Alertas de risco
+   continuam inteiros (regra clínica: risco nunca some nem é cortado). */
+@media (max-height: 499px) and (orientation: landscape) {
+  .topo {
+    position: static;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+  }
+  .abas {
+    --altura-topo: 0px;
+  }
+  .linha-voltar {
+    margin: 0;
+  }
+  .cabecalho-paciente {
+    margin: 0 0 0.5rem;
+  }
+  .cabecalho-paciente h1 {
+    font-size: 1.2rem;
+    margin: 0;
+  }
+  .cabecalho-paciente .selos {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0.25rem 0;
+  }
+  .cabecalho-paciente .selo {
+    flex: none;
+    white-space: nowrap;
+  }
+  .alerta-fixado {
+    padding: 0.25rem 0.5rem;
+    margin-top: 0.25rem;
+  }
+  .acoes-paciente {
+    margin-bottom: 0.5rem;
+  }
+}
+
+/* Telas largas (DESIGN.md, Navegação e pontos de quebra): lista lateral de pacientes a partir de 1200 px e
+   coluna fixa de resumo clínico a partir de 1800 px. Abaixo disso, as duas ficam escondidas. */
+.lista-lateral,
+.coluna-resumo {
+  display: none;
+}
+
+@media (min-width: 1200px) {
+  .com-lateral {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    gap: 1.5rem;
+    max-width: 1560px;
+    margin: 0 auto;
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+  .com-lateral > .conteudo {
+    max-width: none;
+    margin: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .lista-lateral {
+    display: block;
+    position: sticky;
+    top: calc(var(--altura-topo, 4rem) + 1rem);
+    align-self: start;
+    max-height: calc(100vh - var(--altura-topo, 4rem) - 2rem);
+    overflow-y: auto;
+    margin-top: 1rem;
+    padding: 0.75rem;
+    background: var(--superficie);
+    border: 1px solid var(--borda);
+    border-radius: 12px;
+  }
+  .lista-lateral-busca input {
+    width: 100%;
+    min-height: 2.75rem;
+  }
+  .lista-lateral ul {
+    list-style: none;
+    margin: 0.5rem 0 0;
+    padding: 0;
+  }
+  .lista-lateral-item {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--texto);
+    font: inherit;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .lista-lateral-item:hover {
+    background: var(--fundo);
+  }
+  .lista-lateral-item.ativo {
+    background: var(--fundo);
+    color: var(--primaria);
+    font-weight: 600;
+    box-shadow: inset 3px 0 0 var(--primaria);
+  }
+}
+
+@media (min-width: 1800px) {
+  .com-lateral {
+    grid-template-columns: 16rem minmax(0, 1fr);
+    max-width: 2200px;
+  }
+  .paciente-corpo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 24rem;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  .coluna-resumo {
+    display: block;
+    position: sticky;
+    top: calc(var(--altura-topo, 4rem) + 1rem);
+    max-height: calc(100vh - var(--altura-topo, 4rem) - 2rem);
+    overflow-y: auto;
+  }
+  .coluna-resumo .para-esta-sessao .pes-lista {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

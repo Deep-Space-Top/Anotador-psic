@@ -76,14 +76,26 @@ A ordem das cores segue a ordem do ciclo e foi validada para daltonismo. Não tr
 
 | Faixa | Largura | Layout |
 |---|---|---|
-| Compacto | 320–399 | uma coluna, abas em uma linha com rolagem horizontal e rótulos curtos, topo com ícones |
+| Compacto | 320–399 | uma coluna, abas em uma linha com rótulos curtos, chips de visão em uma linha com rolagem, topo com ícones |
 | Celular | 400–599 | uma coluna, abas fixas abaixo do topo, barra de ações no rodapé |
 | Tablet | 600–1199 | uma coluna larga e grades de 2 colunas nos formulários e no Resumo |
-| Desktop | 1200–1799 | lista de pacientes lateral (280–320 px) e detalhe até 960 px |
-| Largo | ≥ 1800 | lista lateral, detalhe e coluna de resumo clínico fixo (fase, alertas, alergias, medicações) |
-| Baixo | altura < 500 | celular deitado: hoje o topo continua fixo, o que come a primeira tela; a rodada 3 decide se deixa de ser fixo |
+| Desktop | 1200–1799 | dentro da paciente: lista lateral de pacientes (240 px, fixa ao rolar, com busca) e o detalhe ao lado |
+| Largo | ≥ 1800 | lista lateral, detalhe e, fora do Resumo, coluna de resumo clínico fixa ("Para esta sessão" e medicações em uso) |
+| Baixo | altura < 500, deitado | o topo deixa de ser fixo, o nome da paciente fica menor e os selos vão numa linha com rolagem; alerta de risco continua inteiro |
 
 Use `min-width` (mobile first). O topo alinha com o mesmo contêiner do conteúdo. Nenhum elemento pode passar da largura da tela: tabela e gráfico rolam dentro do próprio contêiner, com foco pelo teclado e rótulos fixos fora da área que rola.
+
+## 4.1 Navegação
+
+- **Seções de primeiro nível:** Pacientes, Agenda e Financeiro, numa lista só (`src/ui/NavegacaoPrincipal.tsx`). Seção nova só entra com o ok do Space; no máximo 5.
+- **Abaixo de 600 px:** barra inferior com ícone e rótulo (56 px mais `env(safe-area-inset-bottom)`), `aria-current="page"` no item ativo, só nas telas de primeiro nível. A Agenda mostra quantas sessões passadas (90 dias) estão sem registro.
+- **Uma barra fixa por vez:** dentro da paciente a barra inferior some e a barra de ações ocupa o lugar. Com um campo de texto em foco (teclado aberto) e com diálogo ou folha aberta, nenhuma barra fixa aparece.
+- **A partir de 600 px:** links de texto no topo (Pacientes · Agenda · Financeiro), com o ativo sublinhado. Ficam no topo também a partir de 1200 px: a lista lateral só existe dentro da paciente, então não serve de casa para eles.
+- **Topo:** marca (volta a Pacientes), estado da sincronização com rótulo e o cadeado de bloquear.
+- **Abas da paciente:** no máximo 5, nesta ordem: Resumo, Sessões, Ciclo e humor (curto "Ciclo"), Pagamentos (curto "R$", lido como "R$ Pagamentos") e Ficha. Recurso novo entra numa aba existente: diário da paciente e escalas em Ciclo e humor (as escalas como visão "Escalas (PHQ-9, GAD-7)"), documentos do CFP na Ficha.
+- **Seletor de visões abaixo de 400 px:** uma linha com rolagem horizontal dentro do seletor e sombra na borda que tem mais chips; o chip ativo fica visível ao abrir. Nunca 3 linhas de chips.
+- **Resumo:** abre com "Para esta sessão" (última avaliação de risco, plano ou resumo da última sessão, próxima na agenda e pendências), antes dos gráficos e listas. Só mostra o que está nos registros.
+- **Medicação:** mudança de dose por "Ajustar dose": a linha atual termina na véspera e uma nova começa na data, para o histórico e o ◆ do gráfico de humor ficarem certos. Linha encerrada por ajuste não conta como suspensão nos alertas.
 
 ## 5. Toque, teclado e leitores de tela
 
@@ -102,7 +114,7 @@ Use `min-width` (mobile first). O topo alinha com o mesmo contêiner do conteúd
 - **Barra de ações da paciente:** Nova sessão (primária), Registrar humor e Menstruação. No celular, fica fixa no rodapé com a área segura.
 - **Formulário de adicionar** (medicação, alergia, observação): recolhido atrás de "+ Adicionar …" quando a lista já tem itens.
 - **Seletor de nível 0 a 3:** 4 botões de largura igual e no mínimo 44 px, com rótulos Nada, Leve, Moderado e Grave.
-- **Chips de visão de gráfico:** rótulos curtos, no máximo 2 linhas em 320 px.
+- **Chips de visão de gráfico:** rótulos curtos; abaixo de 400 px, uma linha com rolagem (seção 4.1).
 - **Datas:** dd/mm dentro do ano corrente e dd/mm/aaaa fora dele. Intervalos como "10/10 a 13/10". Números com vírgula decimal.
 
 ## 7. Texto

@@ -111,7 +111,7 @@ export function GraficoHumor({ registros, menstruacoes, medicacoes, hoje, dias =
       <div className="grafico-topo">
         <div className="legenda">
           <LegendaFases fases={fasesPresentes} />
-          {fasesPresentes.length > 0 && <span className="legenda-item txt-fraco">faixa mais fraca = prevista</span>}
+          {fasesPresentes.length > 0 && <span className="legenda-item txt-fraco">faixa mais fraca = estimada ou prevista</span>}
           <span className="legenda-item">
             <EscalaIntensidade passos={OPACIDADE_NIVEL.slice(1)} rotulos={['leve', 'moderado', 'grave']} />
           </span>
@@ -240,7 +240,7 @@ export function GraficoHumor({ registros, menstruacoes, medicacoes, hoje, dias =
                       height={12}
                       rx={3}
                       className={`fase-${seg.fase}`}
-                      fillOpacity={seg.previsto ? 0.4 : 0.9}
+                      fillOpacity={seg.previsto || seg.estimado ? 0.4 : 0.9}
                       strokeWidth={0}
                     />
                   ))}
@@ -277,7 +277,7 @@ export function GraficoHumor({ registros, menstruacoes, medicacoes, hoje, dias =
                   style={{ left: `${((X(foco) + dw / 2 - ESQ) / (W - ESQ)) * 100}%`, transform: ancoraDica((X(foco) + dw / 2 - ESQ) / (W - ESQ)) }}
                 >
                   <strong>{formatarDia(diaFoco)}</strong>
-                  {faseFoco && <div>Fase: {ROTULO_FASE[faseFoco.fase]}{faseFoco.previsto ? ' (prevista)' : ''}</div>}
+                  {faseFoco && <div>Fase: {ROTULO_FASE[faseFoco.fase]}{faseFoco.previsto ? ' (prevista)' : faseFoco.estimado ? ' (estimada)' : ''}</div>}
                   {regFoco ? (
                     <>
                       <div>Elevado {regFoco.elevado ?? '—'} · Deprimido {regFoco.deprimido ?? '—'}</div>

@@ -10,6 +10,7 @@ import { Dia, Secao, Vazio } from '../comum'
 import { useRegistros } from '../contexto'
 import { ir } from '../rotas'
 import { ComplementosResumo } from '../alertas/ComplementosResumo'
+import { ParaEstaSessao } from './ParaEstaSessao'
 
 /** dd/mm no ano corrente; dd/mm/aaaa nos outros, para a lista de sinais não repetir o ano. */
 function dataCurta(dia: string, hoje: string): string {
@@ -32,13 +33,11 @@ function agruparSinais(sinais: SinalDetectado[]) {
 }
 
 export function Resumo({ pacienteId, paciente }: { pacienteId: string; paciente: Paciente }) {
-  const medicacoes = useRegistros('medicacao', pacienteId)
   const sessoes = useRegistros('sessao', pacienteId)
   const diario = useRegistros('diario', pacienteId)
   const menstruacoes = useRegistros('menstruacao', pacienteId)
   const hoje = hojeLocal()
 
-  const emUso = medicacoes.filter((m) => !m.dados.fim || m.dados.fim >= hoje)
   const regs = unificarDiario(diario.map((d) => d.dados))
   const sinais = detectarSinais(regs, hoje)
   const pm = paciente.acompanharCiclo ? analisarPreMenstrual(menstruacoes.map((m) => m.dados), regs) : null
@@ -46,20 +45,9 @@ export function Resumo({ pacienteId, paciente }: { pacienteId: string; paciente:
 
   return (
     <div className="grade-resumo">
-      <Secao titulo="Medicações em uso" acao={<button className="botao-link" onClick={() => ir(`/paciente/${pacienteId}/ficha`)}>Editar</button>}>
-        {emUso.length === 0 ? (
-          <Vazio>Nenhuma registrada.</Vazio>
-        ) : (
-          <ul className="lista-simples">
-            {emUso.map((m) => (
-              <li key={m.id}>
-                <strong>{m.dados.nome}</strong> {m.dados.dose} {m.dados.frequencia && `· ${m.dados.frequencia}`}
-                {m.dados.prescritor && <span className="txt-fraco"> · {m.dados.prescritor}</span>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Secao>
+      <ParaEstaSessao pacienteId={pacienteId} />
+
+      <MedicacoesEmUso pacienteId={pacienteId} />
 
       <ComplementosResumo pacienteId={pacienteId} paciente={paciente} />
 
@@ -117,5 +105,28 @@ export function Resumo({ pacienteId, paciente }: { pacienteId: string; paciente:
         </Secao>
       )}
     </div>
+  )
+}
+
+/** Medicações em uso hoje; também na coluna de resumo das telas largas. */
+export function MedicacoesEmUso({ pacienteId }: { pacienteId: string }) {
+  const medicacoes = useRegistros('medicacao', pacienteId)
+  const hoje = hojeLocal()
+  const emUso = medicacoes.filter((m) => (!m.dados.fim || m.dados.fim >= hoje) && (!m.dados.inicio || m.dados.inicio <= hoje))
+  return (
+    <Secao titulo="Medicações em uso" acao={<button className="botao-link" onClick={() => ir(`/paciente/${pacienteId}/ficha`)}>Editar</button>}>
+      {emUso.length === 0 ? (
+        <Vazio>Nenhuma registrada.</Vazio>
+      ) : (
+        <ul className="lista-simples">
+          {emUso.map((m) => (
+            <li key={m.id}>
+              <strong>{m.dados.nome}</strong> {m.dados.dose} {m.dados.frequencia && `· ${m.dados.frequencia}`}
+              {m.dados.prescritor && <span className="txt-fraco"> · {m.dados.prescritor}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Secao>
   )
 }

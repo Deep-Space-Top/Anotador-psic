@@ -44,11 +44,14 @@ export function GraficoCalendario({ registros, menstruacoes, hoje, mostrarCiclo 
   )
   const porDia = useMemo(() => new Map(registros.map((r) => [r.data, r])), [registros])
 
-  const faseDe = (dia: DiaISO): { fase: FaseOuIndeterminada; previsto: boolean } | undefined => {
+  const faseDe = (dia: DiaISO): { fase: FaseOuIndeterminada; previsto: boolean; estimado: boolean } | undefined => {
     if (!mostrarCiclo) return undefined
-    if (dia > hoje) return faseProjetada(menstruacoes, dia, hoje) ?? undefined
+    if (dia > hoje) {
+      const p = faseProjetada(menstruacoes, dia, hoje)
+      return p ? { ...p, estimado: false } : undefined
+    }
     const seg = segmentos.find((s) => s.inicio <= dia && dia <= s.fim)
-    return seg ? { fase: seg.fase, previsto: seg.previsto } : undefined
+    return seg ? { fase: seg.fase, previsto: seg.previsto, estimado: seg.estimado } : undefined
   }
   const fasesDoMes = (['menstrual', 'folicular', 'ovulatoria', 'lutea', 'premenstrual', 'indeterminada'] as FaseOuIndeterminada[]).filter((f) =>
     dias.some((d) => faseDe(d)?.fase === f),
@@ -60,7 +63,7 @@ export function GraficoCalendario({ registros, menstruacoes, hoje, mostrarCiclo 
     return [
       formatarDia(dia),
       nivel !== undefined ? `${ROTULO_CAMPO[campo]} ${nivel} de 3 (${NIVEIS[nivel].toLowerCase()})` : dia > hoje ? 'dia ainda não chegou' : 'sem registro',
-      fase ? `fase ${ROTULO_FASE[fase.fase].toLowerCase()}${fase.previsto ? ' (prevista)' : ''}` : null,
+      fase ? `fase ${ROTULO_FASE[fase.fase].toLowerCase()}${fase.previsto ? ' (prevista)' : fase.estimado ? ' (estimada)' : ''}` : null,
     ]
       .filter(Boolean)
       .join(' · ')
@@ -149,7 +152,7 @@ export function GraficoCalendario({ registros, menstruacoes, hoje, mostrarCiclo 
                         {nivel ?? (futuro ? '' : '—')}
                       </span>
                     </button>
-                    {fase && <span className="cal-fase" style={{ ...estiloFase(fase.fase), opacity: fase.previsto ? 0.45 : 1 }} aria-hidden="true" />}
+                    {fase && <span className="cal-fase" style={{ ...estiloFase(fase.fase), opacity: fase.previsto || fase.estimado ? 0.45 : 1 }} aria-hidden="true" />}
                   </td>
                 )
               })}
@@ -174,7 +177,7 @@ export function GraficoCalendario({ registros, menstruacoes, hoje, mostrarCiclo 
           <div className="legenda-grupo">
             <span className="legenda-titulo">Fase do ciclo</span>
             <LegendaFases fases={fasesDoMes} />
-            <span className="legenda-item txt-fraco">faixa mais fraca = prevista</span>
+            <span className="legenda-item txt-fraco">faixa mais fraca = estimada ou prevista</span>
           </div>
         )}
       </figcaption>

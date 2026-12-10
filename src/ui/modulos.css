@@ -4,33 +4,6 @@
 /* Encaixes dos módulos de pagamento, importação e encaminhamento nas telas comuns
    (topo, lista de pacientes e cabeçalho da paciente). Fica fora de estilos.css de propósito. */
 
-.botao-financeiro {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.botao-financeiro.ativo {
-  border-color: var(--primaria);
-  color: var(--primaria);
-}
-
-.icone-financeiro {
-  font-weight: 700;
-  font-size: 0.85rem;
-  letter-spacing: -0.02em;
-}
-
-@media (max-width: 599px) {
-  .texto-financeiro {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-  }
-}
-
 .acoes-barra-titulo {
   display: flex;
   flex-wrap: wrap;
@@ -54,10 +27,6 @@
   flex-wrap: wrap;
 }
 
-.botao-financeiro {
-  justify-content: center;
-}
-
 /* Com texto ampliado, os botões do topo descem para uma segunda linha em vez de empurrar a página. */
 .topo,
 .topo-nav {
@@ -69,7 +38,6 @@
 }
 
 @media (pointer: coarse) {
-  .botao-financeiro,
   .abas .aba {
     min-inline-size: 2.75rem;
   }

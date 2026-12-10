@@ -53,6 +53,9 @@ export function GraficoFases({ registros, menstruacoes, hoje }: { registros: Reg
 
   return (
     <figure className="grafico">
+      <p className="txt-fraco nota-painel">
+        Humor: dias com nível 2 ou 3, em % dos dias registrados. Sono: noites com menos de 6 h, em % das noites registradas.
+      </p>
       <div className="grade-fases">
         {paineis.map((p) => {
           const valores = p.linhas.flatMap((l) => (l.proporcao === null ? [] : [l.proporcao]))
@@ -88,9 +91,6 @@ export function GraficoFases({ registros, menstruacoes, hoje }: { registros: Reg
                   </div>
                 )
               })}
-              <p className="txt-fraco nota-painel">
-                {p.campo === 'horasSono' ? 'Noites com menos de 6 h, em % das noites registradas' : 'Dias com nível 2 ou 3, em % dos dias registrados'}
-              </p>
             </div>
           )
         })}

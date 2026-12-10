@@ -12,6 +12,7 @@ import { Campo, Dia, lerFormulario, Secao, Vazio } from '../comum'
 import { useCofre, useRegistros } from '../contexto'
 import { ir } from '../rotas'
 import { Documentos } from '../documentos/Documentos'
+import { ajustarDose } from '../../domain/medicacao'
 
 export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: Paciente }) {
   const cofre = useCofre()
@@ -20,6 +21,7 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
   const alertas = useRegistros('alerta', pacienteId)
   const [salvo, setSalvo] = useState(false)
   const [erroWhatsApp, setErroWhatsApp] = useState<string | null>(null)
+  const [ajustando, setAjustando] = useState<string | null>(null)
   const hoje = hojeLocal()
   const ordenadas = [...medicacoes].sort((a, b) => Number(!!a.dados.fim) - Number(!!b.dados.fim) || a.dados.nome.localeCompare(b.dados.nome, 'pt-BR'))
 
@@ -138,7 +140,7 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
         </form>
         <p className="txt-fraco nota">O app reconhece algumas interações com a fase reprodutiva pelo nome digitado; não ver alerta não garante que não haja interação.</p>
         </details>
-        <p className="txt-fraco nota">Mudou a dose? Encerre a linha atual e adicione outra: o histórico fica preservado e a mudança aparece no gráfico de humor.</p>
+        <p className="txt-fraco nota">Mudou a dose? Use “Ajustar dose”: a linha atual termina na véspera, a nova começa na data e a mudança aparece no gráfico de humor.</p>
         {ordenadas.length === 0 ? (
           <Vazio>Nenhuma medicação registrada.</Vazio>
         ) : (
@@ -155,6 +157,11 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
                   )}
                 </span>{' '}
                 {!m.fim && (
+                  <button className="botao-link" aria-expanded={ajustando === id} onClick={() => setAjustando(ajustando === id ? null : id)}>
+                    Ajustar dose
+                  </button>
+                )}{' '}
+                {!m.fim && (
                   <button className="botao-link" onClick={() => cofre.salvar({ ...m, fim: hoje }, id)}>
                     Encerrar hoje
                   </button>
@@ -162,6 +169,37 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
                 <button className="botao-link" onClick={() => confirm('Excluir esta medicação do histórico?') && cofre.excluir(id)}>
                   Excluir
                 </button>
+                {ajustando === id && (
+                  <form
+                    className="linha-form ajuste-dose"
+                    aria-label={`Ajustar dose de ${m.nome}`}
+                    onSubmit={async (e) => {
+                      e.preventDefault()
+                      const f = lerFormulario(e.currentTarget)
+                      if (!f.dose || !f.data) return
+                      const { antiga, nova } = ajustarDose(m, { dose: f.dose, frequencia: f.frequencia, data: f.data, observacao: f.observacao })
+                      await cofre.salvar(antiga, id)
+                      await cofre.salvar(nova)
+                      setAjustando(null)
+                    }}
+                  >
+                    <Campo rotulo="Nova dose">
+                      <input name="dose" required autoFocus placeholder={m.dose} />
+                    </Campo>
+                    <Campo rotulo="Frequência">
+                      <input name="frequencia" defaultValue={m.frequencia} />
+                    </Campo>
+                    <Campo rotulo="A partir de">
+                      <input type="date" name="data" required defaultValue={hoje} min={m.inicio} />
+                    </Campo>
+                    <div className="acoes">
+                      <button className="botao-secundario">Salvar ajuste</button>
+                      <button type="button" className="botao-link" onClick={() => setAjustando(null)}>
+                        Cancelar
+                      </button>
+                    </div>
+                  </form>
+                )}
               </li>
             ))}
           </ul>

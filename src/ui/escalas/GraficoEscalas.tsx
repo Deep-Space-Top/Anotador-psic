@@ -270,7 +270,7 @@ export function GraficoEscalas({ aplicacoes, menstruacoes, hoje, mostrarFases, i
                         height={ALTURA_FASE}
                         rx={2}
                         className={`fase-${sg.fase}`}
-                        fillOpacity={sg.previsto ? 0.4 : 0.9}
+                        fillOpacity={sg.previsto || sg.estimado ? 0.4 : 0.9}
                         strokeWidth={0}
                       />
                     )

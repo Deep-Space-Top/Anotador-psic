@@ -18,6 +18,7 @@ import { GraficoFases } from '../graficos/GraficoFases'
 import { GraficoHumor } from '../graficos/GraficoHumor'
 import { GraficoSonoHumor } from '../graficos/GraficoSonoHumor'
 import { SintomasDoCiclo } from '../SintomasCiclo'
+import { useChipAtivoVisivel } from '../chipAtivo'
 
 type Visao = 'linha' | 'calendario' | 'fases' | 'ciclos' | 'sono'
 
@@ -30,8 +31,9 @@ const VISOES: { id: Visao; rotulo: string; soCiclo: boolean }[] = [
 ]
 
 function SeletorVisao({ opcoes, atual, aoEscolher }: { opcoes: typeof VISOES; atual: Visao; aoEscolher: (v: Visao) => void }) {
+  const ref = useChipAtivoVisivel<HTMLDivElement>(atual)
   return (
-    <div className="seletor-visoes" role="group" aria-label="Tipo de gráfico">
+    <div ref={ref} className="seletor-visoes" role="group" aria-label="Tipo de gráfico">
       {opcoes.map((o) => (
         <button key={o.id} type="button" className="visao-botao" aria-pressed={atual === o.id} onClick={() => aoEscolher(o.id)}>
           {o.rotulo}

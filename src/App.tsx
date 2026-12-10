@@ -6,6 +6,8 @@ import { ArmazenamentoIndexedDB } from './cofre/armazenamento'
 import { Cofre } from './cofre/cofre'
 import { CofreContexto } from './ui/contexto'
 import { Agenda } from './ui/agenda/Agenda'
+import { NavegacaoPrincipal, secaoAtual } from './ui/NavegacaoPrincipal'
+import { ListaLateral } from './ui/ListaLateral'
 import { Entrada } from './ui/Entrada'
 import { Pacientes } from './ui/Pacientes'
 import { PacienteDetalhe } from './ui/PacienteDetalhe'
@@ -112,15 +114,8 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
         <button type="button" className="marca" onClick={() => ir('/')}>
           Anotador
         </button>
-        <nav className="topo-nav">
-          <button type="button" className={secao === 'agenda' ? 'botao-secundario topo-secao topo-ativo' : 'botao-secundario topo-secao'} aria-current={secao === 'agenda' ? 'page' : undefined} onClick={() => ir('/agenda')}>
-            Agenda
-          </button>
-          <button type="button" className={`botao-secundario botao-financeiro${secao === 'financeiro' ? ' ativo' : ''}`} onClick={() => ir('/financeiro')} aria-current={secao === 'financeiro' ? 'page' : undefined}>
-            {/* Sem aria-label: o nome lido ("R$ Financeiro") contém o texto visível (WCAG 2.5.3). */}
-            <span className="icone-financeiro">R$</span>
-            <span className="texto-financeiro">Financeiro</span>
-          </button>
+        <div className="topo-nav">
+          <NavegacaoPrincipal local="topo" secao={secaoAtual(secao)} />
           <button
             type="button"
             className={`indicador-sync ${sync.erro ? 'com-erro' : sync.relay && !sync.rodando ? 'sincronizado' : ''}`}
@@ -140,9 +135,16 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
             </svg>
             <span className="texto-bloquear">Bloquear</span>
           </button>
-        </nav>
+        </div>
       </header>
-      <main className="conteudo">{conteudo}</main>
+      {secao === 'paciente' && id ? (
+        <div className="com-lateral">
+          <ListaLateral atual={id} />
+          <main className="conteudo">{conteudo}</main>
+        </div>
+      ) : (
+        <main className="conteudo">{conteudo}</main>
+      )}
       <footer className="rodape-app">
         <button type="button" className="botao-link" onClick={() => ir('/sobre')}>
           Sobre o Anotador
@@ -154,6 +156,7 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
           Código-fonte
         </a>
       </footer>
+      <NavegacaoPrincipal local="inferior" secao={secaoAtual(secao)} />
     </SyncContexto.Provider>
   )
 }
