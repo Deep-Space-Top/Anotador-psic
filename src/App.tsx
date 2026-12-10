@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArmazenamentoIndexedDB } from './cofre/armazenamento'
 import { Cofre } from './cofre/cofre'
 import { CofreContexto } from './ui/contexto'
+import { Agenda } from './ui/agenda/Agenda'
 import { Entrada } from './ui/Entrada'
 import { Pacientes } from './ui/Pacientes'
 import { PacienteDetalhe } from './ui/PacienteDetalhe'
@@ -88,6 +89,7 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
 
   let conteudo
   if (secao === 'paciente' && id) conteudo = <PacienteDetalhe id={id} aba={aba} />
+  else if (secao === 'agenda') conteudo = <Agenda />
   else if (secao === 'sincronizacao') conteudo = <Sincronizacao />
   else if (secao === 'financeiro') conteudo = <PaginaFinanceiro />
   else if (secao === 'importar') conteudo = <Importar key={rota.params.get('t') ?? 'inicial'} />
@@ -104,6 +106,9 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
           Anotador
         </button>
         <nav className="topo-nav">
+          <button type="button" className={secao === 'agenda' ? 'botao-secundario topo-secao topo-ativo' : 'botao-secundario topo-secao'} aria-current={secao === 'agenda' ? 'page' : undefined} onClick={() => ir('/agenda')}>
+            Agenda
+          </button>
           <button type="button" className={`botao-secundario botao-financeiro${secao === 'financeiro' ? ' ativo' : ''}`} onClick={() => ir('/financeiro')} aria-current={secao === 'financeiro' ? 'page' : undefined}>
             {/* Sem aria-label: o nome lido ("R$ Financeiro") contém o texto visível (WCAG 2.5.3). */}
             <span className="icone-financeiro">R$</span>

@@ -11,10 +11,17 @@ export interface Cobravel {
   pacienteId: string
   data: DiaISO
   pagamento?: PagamentoSessao
+  /** Agendamento: 'falta' ou 'cancelada' quando a ausência é cobrada. */
+  situacao?: string
 }
 export interface CobravelItem {
   id: string
   dados: Cobravel
+}
+
+export function descricaoCobravel(c: Cobravel): string {
+  if (c.tipo === 'sessao') return 'Sessão'
+  return c.situacao === 'cancelada' ? 'Desmarcação cobrada' : 'Falta cobrada'
 }
 
 /**
@@ -278,7 +285,7 @@ export function resumirPeriodo(dados: DadosFinanceiros, periodo: string, nomeDe:
         }
       }
       if (e.tipo === 'pago' && noPeriodo(e.pagoEm, periodo) && e.valorCentavos) {
-        receber({ data: e.pagoEm, pacienteId, descricao: `${s.dados.tipo === 'sessao' ? 'Sessão' : 'Falta cobrada'} de ${formatarDiaCurto(s.dados.data)}`, valorCentavos: e.valorCentavos, forma: e.forma, recibo: !!s.dados.pagamento?.recibo, origem: s.id, origemTipo: 'sessao' })
+        receber({ data: e.pagoEm, pacienteId, descricao: `${descricaoCobravel(s.dados)} de ${formatarDiaCurto(s.dados.data)}`, valorCentavos: e.valorCentavos, forma: e.forma, recibo: !!s.dados.pagamento?.recibo, origem: s.id, origemTipo: 'sessao' })
       }
     }
     for (const p of pacotes) {
