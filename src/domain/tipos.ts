@@ -32,6 +32,29 @@ export interface Paciente {
   situacaoDesde?: DiaISO
   status: 'ativa' | 'encerrada'
   encerramento?: { data: DiaISO; motivo: string; encaminhamento?: string }
+  /** Combinado de pagamento; ausente = ainda não configurado. */
+  cobranca?: Cobranca
+}
+
+export type FormaPagamento = 'pix' | 'dinheiro' | 'cartao' | 'transferencia' | 'outro'
+
+/**
+ * Como as sessões desta paciente são pagas, por padrão. Cada sessão guarda o próprio pagamento;
+ * isto só preenche o formulário de sessão nova.
+ * - avulso: cada sessão é paga (ou fica pendente) por si; `pagaNaSessao` já marca como paga no fim da sessão.
+ * - pacote: as sessões consomem um pacote pré-pago; sem saldo, ficam como não pagas.
+ * - sem-cobranca: atendimento gratuito ou social.
+ */
+export interface Cobranca {
+  modo: 'avulso' | 'pacote' | 'sem-cobranca'
+  pagaNaSessao: boolean
+  valorSessaoCentavos?: number
+  formaPadrao?: FormaPagamento
+  /** CPF da paciente (beneficiária no recibo do Receita Saúde). */
+  cpf?: string
+  /** Quem paga, quando não é a própria paciente. */
+  pagadorNome?: string
+  pagadorCpf?: string
 }
 
 export interface Medicacao {
@@ -74,6 +97,85 @@ export interface Sessao {
   intervencoes?: string
   plano?: string
   risco: NivelRisco
+  /** Ausente nas sessões antigas ou importadas: pagamento não informado. */
+  pagamento?: PagamentoSessao
+  /** Nome do arquivo de onde a anotação foi importada (papel fotografado, Word, PDF). */
+  importadoDe?: string
+}
+
+/**
+ * Pagamento de uma sessão.
+ * - avulso: paga quando `pagoEm` existe; sem ele, está pendente.
+ * - pacote: consome um crédito do pacote mais antigo com saldo que já valia na data; sem saldo, está pendente
+ *   pelo `valorCentavos` (preço da sessão avulsa).
+ * - sem-cobranca: não entra em nenhum total.
+ */
+export interface PagamentoSessao {
+  modo: 'avulso' | 'pacote' | 'sem-cobranca'
+  valorCentavos?: number
+  pagoEm?: DiaISO
+  forma?: FormaPagamento
+  /** Recibo já emitido no Receita Saúde. */
+  recibo?: boolean
+}
+
+/** Pacote de sessões pagas adiantado. */
+export interface Pacote {
+  tipo: 'pacote'
+  pacienteId: string
+  sessoes: number
+  valorCentavos?: number
+  /** Ausente = pacote combinado, ainda não pago. */
+  pagoEm?: DiaISO
+  /** Primeira data de sessão que o pacote cobre. */
+  inicio: DiaISO
+  forma?: FormaPagamento
+  recibo?: boolean
+  observacao?: string
+}
+
+/**
+ * Fechamento de um mês (AAAA-MM) ou de um ano (AAAA): fotografia dos totais no dia em que foi fechado.
+ * O id é `fechamento:<periodo>`, para dois aparelhos fecharem o mesmo período sem duplicar.
+ */
+export interface Fechamento {
+  tipo: 'fechamento'
+  periodo: string
+  fechadoEm: DiaISO
+  recebidoCentavos: number
+  pendenteCentavos: number
+  sessoes: number
+  observacao?: string
+}
+
+/** Dados do próprio profissional, usados nos relatórios e encaminhamentos. Registro único, id `profissional`. */
+export interface Profissional {
+  tipo: 'profissional'
+  nome: string
+  crp?: string
+  contato?: string
+  cidade?: string
+  /** CPF do profissional (arquivo do Receita Saúde e recibos). */
+  cpf?: string
+}
+
+/**
+ * Cópia de documento entregue a alguém (encaminhamento, relatório), como pede a Res. CFP 01/2009, art. 2º, V:
+ * data, finalidade e destinatário. O texto fica como foi emitido.
+ */
+export interface DocumentoEmitido {
+  tipo: 'documento'
+  pacienteId: string
+  data: DiaISO
+  titulo: string
+  finalidade: string
+  destinatario: string
+  texto: string
+  modelo?: 'declaracao' | 'relatorio' | 'contrato' | 'termo' | 'encaminhamento' | 'outro'
+  /** Aceite do contrato ou do termo. */
+  aceiteEm?: DiaISO
+  /** Protocolo de entrega (Res. CFP 06/2019, art. 16). */
+  entregueEm?: DiaISO
 }
 
 /** Anotações que não entram no prontuário entregue à paciente (registro documental restrito). */
@@ -121,10 +223,19 @@ export type Registro =
   | RegistroRestrito
   | Menstruacao
   | RegistroDiario
+  | Pacote
+  | Fechamento
+  | Profissional
+  | DocumentoEmitido
 
 export type TipoRegistro = Registro['tipo']
 
 export type RegistroDoTipo<T extends TipoRegistro> = Extract<Registro, { tipo: T }>
+
+/** Tipos de registro que pertencem a uma paciente (têm `pacienteId`). */
+export const TIPOS_DA_PACIENTE = ['medicacao', 'alergia', 'alerta', 'sessao', 'restrito', 'menstruacao', 'diario', 'pacote', 'documento'] as const satisfies readonly TipoRegistro[]
+
+export const ID_PROFISSIONAL = 'profissional'
 
 export const ROTULO_SITUACAO: Record<SituacaoReprodutiva, string> = {
   ciclando: 'Ciclando naturalmente',
