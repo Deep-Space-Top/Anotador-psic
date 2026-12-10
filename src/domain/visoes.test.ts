@@ -109,6 +109,11 @@ describe('faseProjetada', () => {
     expect(faseProjetada(atrasada, '2026-12-11', hoje)).toEqual({ fase: 'indeterminada', previsto: true })
   })
 
+  it('no próprio dia previsto ainda não há atraso: o dia seguinte já é a fase do novo ciclo', () => {
+    // Último início em 28/11 com 29 dias: a previsão é 27/12, que é hoje.
+    expect(faseProjetada(menstruacoes, '2026-12-28', '2026-12-27')).toEqual({ fase: 'menstrual', previsto: true })
+  })
+
   it('segue a sequência normal depois da menstruação prevista', () => {
     expect(faseProjetada(menstruacoes, '2027-01-01', hoje)).toEqual({ fase: 'folicular', previsto: true })
   })

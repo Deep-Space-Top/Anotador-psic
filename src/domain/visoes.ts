@@ -112,7 +112,8 @@ export function faseProjetada(
   const L = estatisticaCiclo(passadas).duracaoTipica
   const diasMenstruacao = registro?.fim ? diferencaDias(registro.fim, ultimo) + 1 : PARAMETROS_CICLO.menstruacaoPadrao
   // Atrasada: a data prevista já passou, então o futuro não tem ciclo para projetar até uma nova menstruação.
-  if (somarDias(ultimo, L) <= hoje) return { fase: 'indeterminada', previsto: true }
+  // Só é atraso depois do dia previsto: no próprio dia a menstruação ainda é esperada.
+  if (somarDias(ultimo, L) < hoje) return { fase: 'indeterminada', previsto: true }
   const posicao = ((diferencaDias(dia, ultimo) % L) + L) % L
   return { fase: faseNoDia(posicao + 1, L, diasMenstruacao), previsto: true }
 }
