@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { faseNaData, ROTULO_FASE } from '../../domain/ciclo'
 import { hojeLocal } from '../../domain/datas'
 import type { NivelRisco, Paciente, Sessao } from '../../domain/tipos'
+import { AgendaPaciente } from '../agenda/AgendaPaciente'
 import { Campo, Dia, Secao, Vazio } from '../comum'
 import { useCofre, useRegistros } from '../contexto'
 
@@ -92,6 +93,7 @@ export function Sessoes({ pacienteId, paciente }: { pacienteId: string; paciente
 
   return (
     <div>
+      <AgendaPaciente pacienteId={pacienteId} paciente={paciente} />
       <Secao titulo="Evolução das sessões" acao={!novaAberta && <button className="botao" onClick={() => setNovaAberta(true)}>Nova sessão</button>}>
         {novaAberta && formulario()}
         {ordenadas.length === 0 && !novaAberta && <Vazio>Nenhuma sessão registrada.</Vazio>}

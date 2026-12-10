@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArmazenamentoIndexedDB } from './cofre/armazenamento'
 import { Cofre } from './cofre/cofre'
 import { CofreContexto } from './ui/contexto'
+import { Agenda } from './ui/agenda/Agenda'
 import { Entrada } from './ui/Entrada'
 import { Pacientes } from './ui/Pacientes'
 import { PacienteDetalhe } from './ui/PacienteDetalhe'
@@ -74,6 +75,7 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
 
   let conteudo
   if (secao === 'paciente' && id) conteudo = <PacienteDetalhe id={id} aba={aba} />
+  else if (secao === 'agenda') conteudo = <Agenda />
   else if (secao === 'sincronizacao') conteudo = <Sincronizacao />
   else if (secao === 'parear') conteudo = <p className="aviso">Este aparelho já tem um cofre. Para parear, abra o link num aparelho sem cofre.</p>
   else conteudo = <Pacientes />
@@ -87,6 +89,9 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
         <nav className="topo-nav">
           <button type="button" className={`indicador-sync ${sync.erro ? 'com-erro' : ''}`} onClick={() => ir('/sincronizacao')} title={sync.erro ?? undefined}>
             {!sync.relay ? 'Sem sincronização' : sync.rodando ? 'Sincronizando…' : sync.erro ? 'Erro ao sincronizar' : 'Sincronizado'}
+          </button>
+          <button type="button" className={secao === 'agenda' ? 'botao-secundario topo-secao topo-ativo' : 'botao-secundario topo-secao'} aria-current={secao === 'agenda' ? 'page' : undefined} onClick={() => ir('/agenda')}>
+            Agenda
           </button>
           <button type="button" className="botao-secundario" onClick={aoBloquear}>
             Bloquear

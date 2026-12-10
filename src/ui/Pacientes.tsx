@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { estadoAtual, ROTULO_FASE } from '../domain/ciclo'
 import { formatarDia, hojeLocal } from '../domain/datas'
 import type { Paciente } from '../domain/tipos'
+import { AgendaDeHoje } from './agenda/AgendaDeHoje'
 import { Campo, Secao, Vazio } from './comum'
 import { criarPacienteExemplo } from '../domain/exemplo'
 import { useCofre, useRegistros } from './contexto'
@@ -70,6 +71,8 @@ export function Pacientes() {
           </div>
         </form>
       )}
+
+      <AgendaDeHoje />
 
       <div className="filtros">
         <input type="search" placeholder="Buscar por nome" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar paciente" />

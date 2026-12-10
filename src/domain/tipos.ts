@@ -1,3 +1,4 @@
+import type { Agendamento, ConfigAgenda, SerieAgenda } from './agenda'
 import type { DiaISO } from './datas'
 
 export type Nivel = 0 | 1 | 2 | 3
@@ -18,6 +19,8 @@ export interface Paciente {
   pronomes?: string
   nascimento?: DiaISO
   contato?: string
+  /** Número usado no lembrete pela agenda (só dígitos, com 55). Sem ele, a agenda tenta ler o contato. */
+  whatsapp?: string
   contatoEmergencia?: string
   demanda?: string
   objetivos?: string
@@ -115,6 +118,9 @@ export type Registro =
   | RegistroRestrito
   | Menstruacao
   | RegistroDiario
+  | SerieAgenda
+  | Agendamento
+  | ConfigAgenda
 
 export type TipoRegistro = Registro['tipo']
 
