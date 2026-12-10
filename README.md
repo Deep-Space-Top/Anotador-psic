@@ -1,52 +1,68 @@
 # Anotador
 
-Prontuário de psicologia que funciona offline, guarda tudo **cifrado no próprio aparelho** e liga as anotações de sessão a três linhas do tempo da paciente: **ciclo menstrual**, **humor** (incluindo oscilações do espectro bipolar) e **sono/rotina**.
+**Prontuário de psicologia que funciona no próprio aparelho, com tudo cifrado, e que mostra as sessões junto do ciclo menstrual, do humor e do sono da paciente.**
 
-O mesmo código roda como app instalável no navegador (Android, Chromebook, qualquer Chrome ou Edge) e como programa de **Windows, macOS e Linux** (Tauri). Os aparelhos se sincronizam depois de um pareamento por QR code.
+Feito para psicólogas e psiquiatras que acompanham oscilações de humor ligadas ao ciclo (TPM, TDPM, espectro bipolar, perimenopausa). Você anota a sessão e o app desenha a linha do tempo: em que fase do ciclo a paciente estava, como andaram o humor e o sono, quando mudou a medicação. Ele aponta padrões para você avaliar. Não dá diagnóstico.
 
-> Estado: esqueleto funcional da fase 1. Dá para usar e testar; ainda falta uso real em consultório antes de confiar dados de pacientes a ele.
+- **Funciona sem internet** e sem conta. Os dados ficam cifrados no seu aparelho.
+- **Gratuito e livre** (licença AGPLv3).
+- Roda no **iPhone, Android, Windows, Mac e Linux**.
+- Opcional: usar em **mais de um aparelho** e convidar a paciente para um **diário no celular dela**.
+
+> Estado: pronto para testar. Ainda não foi usado em consultório de verdade. Teste com a paciente de exemplo antes de colocar dados reais.
 
 ![Aba Ciclo e humor com a paciente de exemplo](docs/img/ciclo-e-humor.png)
 
-## O que já funciona
+## O que o app faz
 
-- **Prontuário:** ficha (nome social, pronomes, contato de emergência, demanda, objetivos), medicações com histórico de doses, alergias, alertas fixados, evolução por sessão, registro restrito separado, encerramento.
-- **Ciclo menstrual:** fase atual estimada com grau de confiança, previsão da próxima menstruação, faixa do ciclo, situação reprodutiva (contracepção hormonal, gestação, pós-parto, perimenopausa, menopausa).
-- **Humor e sono:** registro diário no formato do NIMH Life Chart (elevado, deprimido, irritabilidade, ansiedade de 0 a 3, energia, sono, adesão, álcool e drogas) e gráfico com a fase do ciclo por baixo. Mudanças de dose aparecem marcadas.
-- **Sinais para avaliar:** padrão pré-menstrual adaptado do C-PASS, sequências hipomaníacas/maníacas/depressivas, dias mistos, possível ciclagem rápida, queda de sono, falha de adesão. São padrões nos registros, nunca diagnósticos.
-- **Cofre cifrado:** AES-GCM 256 com a WebCrypto; a chave fica embrulhada pela senha de cada aparelho (PBKDF2, 600 mil iterações). Bloqueio após 10 min sem toque nem tecla, ou 10 min em segundo plano. Senha nova com pelo menos 12 caracteres (uma frase de 4 ou mais palavras serve).
-- **Sincronização:** pareamento por QR code lido pela câmera dentro do próprio app. A sincronização mora no mesmo endereço do app (Cloudflare, plano gratuito) e só vê dados cifrados; ninguém precisa montar servidor. Backup cifrado em arquivo como alternativa sem internet.
-- **Gráficos:** linha do tempo, calendário do mês, sono × humor, média por fase e duração dos ciclos, com a fase prevista nos próximos dias.
-- **Celular:** instala como app no Android, no Chromebook e no iPhone/iPad (pela Tela de Início do Safari).
-- **Paciente de exemplo** fictícia, para conhecer os gráficos sem digitar dados reais.
-- **Diário da paciente:** a paciente registra humor, sono, menstruação e sintomas do ciclo no próprio celular, todo dia, e os registros chegam ao prontuário cifrados. Ela não vê nada do prontuário. Ver [docs/DIARIO.md](docs/DIARIO.md).
+- **Prontuário:** ficha com nome social e pronomes, contato de emergência, demanda e objetivos, medicações com histórico de dose, alergias, alertas fixados, evolução de cada sessão, registro restrito (só seu) e encerramento.
+- **Para esta sessão:** ao abrir a paciente, um resumo com o risco da última sessão, o plano combinado, a próxima sessão e o que está pendente.
+- **Ciclo menstrual:** fase estimada com o grau de confiança, previsão da próxima menstruação e situação reprodutiva (anticoncepcional hormonal, gestação, pós-parto, perimenopausa, menopausa).
+- **Humor e sono:** registro diário no formato do NIMH Life Chart (elevação, depressão, irritabilidade e ansiedade de 0 a 3, sono, adesão, álcool) e gráficos com a fase do ciclo por baixo.
+- **Sinais para avaliar:** padrão pré-menstrual (C-PASS adaptado), sequências de humor elevado ou deprimido, dias mistos, queda de sono, falhas de adesão. São padrões nos registros, nunca diagnósticos.
+- **Escalas:** PHQ-9 e GAD-7, com aviso quando o item 9 pontua, e o resultado desenhado sobre o ciclo.
+- **Agenda:** horários fixos, faltas, lembrete pelo WhatsApp e exportação para o calendário.
+- **Pagamentos:** valor por sessão ou pacote, o que foi pago e o que falta, recibos e relatório para a Receita Saúde.
+- **Documentos do CFP:** declaração, atestado, relatório, laudo, parecer e encaminhamento.
+- **Diário da paciente (opcional):** a paciente registra humor, sono e ciclo no celular dela e os registros chegam cifrados ao prontuário. Ela não vê nada do prontuário.
+- **Aparência e acessibilidade:** tamanho do texto, fonte mais legível, tema claro ou escuro, contraste alto e cores para daltonismo.
+- **Paciente de exemplo:** uma paciente fictícia com 4 meses de registros, para conhecer o app sem digitar nada.
 
-O desenho completo (referências, ciclos clínicos e evidências, algoritmos, modelo de dados, LGPD e CFP) está em [docs/PROJETO.md](docs/PROJETO.md).
+<!-- Capturas sugeridas (dados fictícios): docs/img/pacientes.png, docs/img/resumo.png, docs/img/agenda.png,
+     docs/img/pagamentos.png, docs/img/diario-celular.png, docs/img/aparencia.png. -->
 
-## Instalar
+## Instalação
 
-Antes de tudo, publique o app uma vez (seção [Publicar o app com sincronização](#publicar-o-app-com-sincronização-cloudflare-grátis), abaixo). Depois disso, em qualquer aparelho o caminho mais simples é abrir o endereço publicado e instalar pelo navegador. Os instaladores de desktop são opcionais.
+O Anotador é um site que se instala como app. Em todos os aparelhos o caminho é o mesmo: abrir o endereço do app no navegador e escolher **Instalar** ou **Adicionar à Tela de Início**. Não precisa de loja, conta nem pagamento.
+
+**Qual endereço?** O de quem publicou o app (veja [Usar em mais de um aparelho](#usar-em-mais-de-um-aparelho-sincronização)). Para só experimentar no computador, sem publicar nada, use o passo a passo de [Testar no computador](#testar-no-computador-sem-publicar-nada).
 
 ### iPhone e iPad
 
 1. Abra o endereço do app no **Safari**.
-2. Toque em **Compartilhar** (quadrado com seta para cima). No iOS 26 ele fica dentro do menu **•••**, ao lado do endereço.
+2. Toque em **Compartilhar** (o quadrado com a seta para cima). No iOS 26 ele fica no menu **•••**, ao lado do endereço.
 3. Toque em **Adicionar à Tela de Início** e deixe ligado **Abrir como app web**.
-4. Use o Anotador sempre pelo ícone da Tela de Início. O Safari e o app instalado guardam os dados separados, e o Safari pode apagar dados de sites pouco usados.
+4. Use sempre pelo ícone da Tela de Início. O Safari e o app instalado guardam os dados separados, e o Safari pode apagar dados de sites pouco usados.
 
 ### Android e Chromebook
 
-1. Abra o endereço do app no Chrome.
-2. Toque em **Instalar app** (menu ⋮ ou ícone na barra de endereço).
-3. O app fica na tela inicial e abre sem internet.
+1. Abra o endereço do app no **Chrome**.
+2. Toque em **Instalar app** (no menu **⋮** ou no ícone da barra de endereço).
+3. O app aparece na tela inicial e abre sem internet.
+
+### Windows e Mac
+
+**Pelo navegador (recomendado):** abra o endereço no **Chrome** ou no **Edge** e clique no ícone de instalar, no fim da barra de endereço (ou menu **⋮** → **Instalar Anotador**). No Mac, o Safari também instala: menu **Arquivo** → **Adicionar ao Dock**.
+
+**Pelo instalador:** baixe o `.msi` (Windows) ou o `.dmg` (Mac) na página [Releases](https://github.com/Deep-Space-Top/Anotador-psic/releases), quando houver uma versão publicada. Os instaladores não têm assinatura de código, então na primeira vez:
+- **Windows:** no aviso azul do SmartScreen, clique em **Mais informações** → **Executar assim mesmo**.
+- **Mac:** abra **Ajustes do Sistema** → **Privacidade e Segurança** e clique em **Abrir Mesmo Assim**.
 
 ### Linux
 
-Escolha um dos três caminhos, do mais fácil para o mais trabalhoso.
+**Pelo navegador (recomendado):** abra o endereço no Chrome ou no Chromium e clique no ícone de instalar, no fim da barra de endereço. O app ganha janela própria e aparece no menu de aplicativos.
 
-**A. Pelo navegador (recomendado).** Abra o endereço do app no Chrome ou no Chromium e clique no ícone de instalar, no fim da barra de endereço (ou menu ⋮ → **Instalar Anotador**). O app abre em janela própria e aparece no menu de aplicativos, como os outros programas.
-
-**B. Instalador.** Baixe os instaladores de Linux (veja [Gerar instaladores](#gerar-instaladores-windows-linux-macos)) e, no terminal, dentro da pasta onde eles estão:
+**Pelo instalador**, baixado em [Releases](https://github.com/Deep-Space-Top/Anotador-psic/releases). No terminal, dentro da pasta dos arquivos:
 
 ```bash
 # Ubuntu, Debian, Mint, Pop!_OS
@@ -55,83 +71,177 @@ sudo apt install ./Anotador_*_amd64.deb
 # Fedora
 sudo dnf install ./Anotador-*.x86_64.rpm
 
-# Qualquer distribuição, sem instalar nada
+# Qualquer distribuição, sem instalar
 chmod +x Anotador_*_amd64.AppImage
 ./Anotador_*_amd64.AppImage
 ```
 
-Se o AppImage não abrir no Ubuntu 22.04 ou mais novo, instale a FUSE 2: `sudo apt install libfuse2` (no 24.04 o pacote se chama `libfuse2t64`).
+Se o AppImage não abrir no Ubuntu 22.04 ou mais novo, instale a FUSE 2: `sudo apt install libfuse2` (no 24.04, `libfuse2t64`).
 
-**C. Direto do código, sem publicar nada.** Só para quem ainda não publicou o app. Precisa do Node 22 ([nodejs.org](https://nodejs.org/pt/download), opção Linux) e da CLI do GitHub (`gh`), porque o repositório é privado:
+### Testar no computador sem publicar nada
+
+Precisa do Node 22.12 ou mais novo e do git. O app abre em http://127.0.0.1:4173 e funciona só nesse computador.
 
 ```bash
-gh auth login
-gh repo clone Deep-Space-Top/anotador-psic
-cd anotador-psic
+# Arch / Manjaro
+sudo pacman -S --needed git nodejs npm
+# Ubuntu / Debian: instale o Node 22 pelo site nodejs.org (o do apt costuma ser antigo) e depois: sudo apt install git
+# Fedora: sudo dnf install git nodejs npm
+
+git clone https://github.com/Deep-Space-Top/Anotador-psic.git anotador
+cd anotador
 npm ci
 npm run build
 npm run preview -- --host 127.0.0.1 --port 4173
 ```
 
-Abra http://127.0.0.1:4173 no Chrome ou no Chromium e instale como no caminho A. Use `npm run preview`, e não `npm run dev`, porque o modo offline só funciona no build. Para parar, use Ctrl+C. Para atualizar: `git pull && npm ci && npm run build`. Nesse modo não há sincronização com o celular.
+Crie uma senha e clique em **Criar paciente de exemplo**. Para parar, Ctrl+C. Para atualizar depois: `git pull && npm ci && npm run build` e abra de novo (se a tela não mudar, recarregue com Ctrl+Shift+R, porque o app guarda uma cópia para funcionar sem internet).
 
-### Windows e macOS
+**Testar o diário da paciente no mesmo computador:** em dois terminais, na pasta `anotador`, rode `npm run relay` num e `npm run dev -- --host 127.0.0.1` no outro. Abra http://127.0.0.1:5173, crie o cofre, crie a paciente de exemplo e, na aba **Ciclo e humor**, use **Diário da paciente** → **Convidar** → **Copiar link**. Abra o link numa **janela anônima**: ela faz o papel do celular da paciente.
 
-Baixe o instalador (veja [Gerar instaladores](#gerar-instaladores-windows-linux-macos)): no Windows, o `.msi` ou o `-setup.exe`; no macOS, o `.dmg`. Os instaladores ainda não têm assinatura de código: na primeira abertura, o Windows mostra o aviso do SmartScreen ("Mais informações" → "Executar assim mesmo") e o macOS bloqueia a abertura: vá em **Ajustes do Sistema → Privacidade e Segurança** e clique em **Abrir Mesmo Assim**.
+### Precisa pagar a Apple ou o Google?
 
-### Gerar instaladores (Windows, Linux, macOS)
+Não. Instalado pelo navegador, o app funciona no iPhone e no Android sem loja. Publicar nas lojas seria opcional e pago: a Apple cobra US$ 99 por ano (Apple Developer Program) e o Google cobra US$ 25 uma vez (Google Play Console). Nada disso é necessário para usar.
 
-Cada geração gasta minutos do GitHub Actions. Gere só quando houver uma versão nova.
+## Licença
 
-- **Versão publicada:** crie uma tag (`git tag v0.1.0 && git push --tags`). O GitHub Actions gera os instaladores de Windows, Linux e macOS num rascunho em *Releases*. Publique o rascunho e baixe o arquivo do seu sistema.
-- **Teste rápido:** aba *Actions* → *Desktop* → *Run workflow*. Ao terminar, os instaladores ficam em *Artifacts* (`instaladores-windows-latest` e `instaladores-ubuntu-latest`). O macOS só entra marcando a opção dele, que gasta bem mais minutos.
+Copyright © 2026 Deep-Space-Top e colaboradores.
 
-## Sincronizar celular e computador
+O Anotador é **software livre**, nos termos da [GNU Affero General Public License, versão 3](https://www.gnu.org/licenses/agpl-3.0.html) ou, a seu critério, qualquer versão posterior (`SPDX-License-Identifier: AGPL-3.0-or-later`). O texto completo está no arquivo [`LICENSE`](LICENSE).
 
-1. Abra o app pelo endereço publicado e crie o cofre. A sincronização liga sozinha: o app acha o servidor no próprio endereço.
+Em palavras simples:
+- Você pode usar, estudar, copiar, modificar e redistribuir, de graça ou cobrando.
+- Quem distribuir o app, modificado ou não, precisa entregar o código junto, sob a mesma licença.
+- Quem oferecer uma versão modificada pela internet precisa disponibilizar o código dessa versão a quem a usa (seção 13). O app mostra o link do código no rodapé e na tela Sobre.
+- O programa vem **sem nenhuma garantia**, nem mesmo a de comercialização ou de adequação a uma finalidade específica.
+
+## Proteção de dados e LGPD
+
+**Como seus dados ficam guardados**
+- Tudo fica **cifrado no aparelho** (AES-GCM 256). A chave é protegida pela sua senha (PBKDF2, 600 mil iterações). Sem a senha, ninguém lê, nem quem pegar o aparelho ou o arquivo de backup.
+- **Não existe recuperação de senha.** Use uma frase longa (o app pede 12 caracteres ou mais), mantenha um segundo aparelho pareado ou faça backups.
+- O app tranca sozinho depois de 10 minutos sem uso.
+- O backup é um arquivo cifrado com a mesma senha. Guarde-o num lugar seguro.
+- **Arquivos que você exporta saem sem cifra:** relatórios, documentos, recibos, planilhas e o calendário. Trate-os como prontuário.
+
+**O que o servidor de sincronização vê (só quando você usa mais de um aparelho ou o diário)**
+- Vê blocos cifrados, o tamanho e o horário de cada um, o endereço IP de quem conecta e quantos aparelhos sincronizam.
+- Não vê nomes, anotações, datas, diagnósticos nem a chave. A chave nunca sai dos seus aparelhos.
+
+**LGPD, em linguagem simples (não é parecer jurídico)**
+- Dados de saúde são **dados sensíveis**. Quem atende é a **controladora** desses dados.
+- Se o servidor de sincronização fica na conta de outra pessoa, essa pessoa passa a tratar dados das suas pacientes (mesmo cifrados, há metadados como IP e horários). O jeito mais limpo é **cada profissional publicar o próprio servidor na própria conta** (passo a passo abaixo). Assim ninguém além da Cloudflare fica no meio.
+- Ative a verificação em duas etapas na conta da Cloudflare e na do GitHub.
+- O CFP exige guardar o prontuário por pelo menos 5 anos: encerrar uma paciente não apaga nada.
+- Quando parar de usar a sincronização, use **Sincronização** → **Apagar os dados deste cofre no servidor**.
+- Para dúvidas de enquadramento (contrato, transferência internacional), procure um advogado ou o seu CRP.
+
+Este software organiza registros clínicos e não substitui avaliação profissional, orientação jurídica nem a do CRP.
+
+## Usar em mais de um aparelho (sincronização)
+
+**Quando você precisa disso:**
+- para usar o app no **celular e no computador** com os mesmos dados; ou
+- para usar o **diário da paciente**, que manda os registros dela para o seu prontuário.
+
+Se você usa só um aparelho, pule esta parte. O app funciona sem servidor, e o backup em arquivo serve para levar os dados a outro aparelho.
+
+Para sincronizar, os aparelhos precisam de um ponto de encontro na internet, chamado **relay**. Ele só guarda e repassa blocos cifrados: não tem a chave e não lê nada. Há três jeitos de ter um.
+
+### Opção 1: Cloudflare, grátis (recomendado)
+
+Um único serviço da Cloudflare entrega o app e o relay no mesmo endereço. Leva uns 15 minutos e não precisa saber programar. Faça na conta de quem atende (veja [LGPD](#proteção-de-dados-e-lgpd)).
+
+1. **Crie uma conta no GitHub** em [github.com/signup](https://github.com/signup), se ainda não tiver.
+2. **Faça uma cópia (fork) deste repositório** para a sua conta: no topo da página do projeto no GitHub, clique em **Fork** → **Create fork**.
+3. **Crie uma conta gratuita na Cloudflare** em [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up) e ative a verificação em duas etapas. Na primeira vez, a Cloudflare pede para escolher um subdomínio `workers.dev`: ele vai fazer parte do endereço do app.
+4. No painel da Cloudflare, vá em **Workers & Pages** → **Create** → **Import a repository** (ou **Connect to Git**), autorize o GitHub e escolha o seu fork.
+5. Deixe o nome do projeto como **anotador** (precisa ser igual ao `name` do arquivo `wrangler.jsonc`). Não precisa preencher comando de build. Clique em **Deploy**.
+6. Quando terminar, o endereço fica parecido com `https://anotador.<seu-subdominio>.workers.dev`. **Esse é o endereço do app:** abra no computador e no celular e instale como na [Instalação](#instalação).
+
+Os nomes dos botões da Cloudflare mudam de vez em quando. Se não achar um deles, procure a opção de criar um Worker a partir de um repositório do GitHub.
+
+**Atualizações:** quando sair uma versão nova, abra o seu fork no GitHub e clique em **Sync fork** → **Update branch**. A Cloudflare publica sozinha em seguida.
+
+**Limites do plano grátis** (fonte: documentação da Cloudflare, consultada em 10/12/2026): 100 mil requisições por dia ao relay, 5 GB de armazenamento e 100 mil gravações por dia. Os arquivos do app não contam. Um consultório usa uma fração pequena disso. Se passar do limite, a sincronização para até o dia seguinte (00:00 UTC) e os dados continuam nos aparelhos.
+
+**Recomendado:** no painel da Cloudflare, crie uma regra de limite de taxa (**Security** → **WAF** → **Rate limiting rules**) para o caminho `/api/`, se o seu plano tiver essa opção. Ela impede que alguém de fora gaste a sua cota.
+
+**Programa de desktop achando o servidor sozinho:** no seu fork, em **Settings** → **Secrets and variables** → **Actions** → **Variables**, crie `ENDERECO_APP` com o endereço do app. Os próximos instaladores já saem configurados. Sem isso, o programa pega o endereço no pareamento.
+
+### Opção 2: servidor próprio (Docker)
+
+Para quem já tem um servidor (uma VPS ou um computador ligado o tempo todo) e um domínio. O relay em Node não precisa de banco de dados: guarda um arquivo cifrado por cofre.
+
+O app e o relay precisam ficar **no mesmo endereço** (o app só conversa com o próprio endereço, por segurança), e o endereço precisa ter **HTTPS**. O [Caddy](https://caddyserver.com) resolve as duas coisas e tira o certificado sozinho:
+
+```bash
+git clone https://github.com/Deep-Space-Top/Anotador-psic.git anotador && cd anotador
+npm ci && npm run build                      # gera o app em dist/
+docker build -t anotador-relay relay/
+docker run -d --name anotador-relay -p 127.0.0.1:8787:8787 \
+  -e ORIGEM=https://anotador.seudominio.com.br \
+  -v anotador-dados:/dados --restart unless-stopped anotador-relay
+```
+
+E no `Caddyfile`:
+
+```
+anotador.seudominio.com.br {
+  handle /api/* {
+    reverse_proxy 127.0.0.1:8787
+  }
+  handle {
+    root * /caminho/para/anotador/dist
+    try_files {path} {path}/index.html /index.html
+    file_server
+  }
+}
+```
+
+Detalhes, variáveis e outras formas de rodar o relay (Fly.io, Node direto): [relay/README.md](relay/README.md).
+
+### Opção 3: só no computador da rede de casa
+
+Dá para rodar o relay num computador da casa ou do consultório e acessar de fora com um túnel (Cloudflare Tunnel ou Tailscale Funnel, ambos com plano grátis), apontando para o mesmo par app + relay da Opção 2. Funciona, mas o computador precisa ficar ligado e a configuração é mais técnica.
+
+| Opção | Custo | Dificuldade | Bom para |
+| --- | --- | --- | --- |
+| 1. Cloudflare | Grátis | Fácil | Quase todo mundo |
+| 2. Servidor próprio | O preço do servidor e do domínio | Média | Quem já tem servidor e quer tudo sob controle |
+| 3. Computador em casa + túnel | Grátis | Difícil | Quem gosta de mexer e deixa um computador ligado |
+
+### Parear o celular e o computador
+
+1. Abra o app pelo endereço publicado e crie o cofre. A sincronização liga sozinha: o app acha o relay no próprio endereço.
 2. Em **Sincronização**, digite a senha e toque em **Mostrar QR code**.
 3. No outro aparelho, abra o app, toque em **Parear com outro aparelho** e depois em **Ler QR code com a câmera**. Crie a senha desse aparelho e pronto: os dados descem cifrados.
 
-No iPhone, faça o passo 3 **dentro do app instalado na Tela de Início**, não pela câmera do sistema: o Safari e o app instalado guardam os dados separados, e o QR lido pela câmera do sistema abriria o Safari.
+O QR leva a chave do cofre: mostre só para o seu aparelho e leia **com o leitor de dentro do app**, não com a câmera do sistema. No iPhone, faça o passo 3 dentro do app instalado na Tela de Início.
 
-Dali em diante cada aparelho sincroniza sozinho ao abrir, alguns segundos depois de cada alteração e a cada minuto. Sem internet, use **Baixar backup** num aparelho e **Importar backup deste cofre** no outro.
+Depois disso, cada aparelho sincroniza sozinho ao abrir, alguns segundos depois de cada alteração e a cada minuto. Sem internet, use **Baixar backup** num aparelho e **Importar backup deste cofre** no outro.
 
 <img src="docs/img/celular.png" alt="App no celular" width="300">
 
-## Convidar a paciente para o diário
+### Convidar a paciente para o diário
 
-1. Na paciente, aba **Ciclo e humor**, toque em **Convidar** na faixa **Diário da paciente**, no topo. Escolha o que a pessoa vai registrar, confirme a idade e que explicou o termo, e toque em **Gerar convite**. Precisa da sincronização ligada (o diário usa o mesmo servidor).
-2. A pessoa lê o QR code com a câmera do celular, ou abre o link que você mandou (**Copiar link** ou **Compartilhar…**, que abre o menu de compartilhar do celular quando existe). Quem tiver o link consegue escrever no diário: mande só para ela. Depois que ela aceita o termo, o QR e o link somem da tela; **Gerenciar** › **Mostrar QR de novo** traz de volta.
-3. No celular, o app (`<endereço do app>/diario/`) mostra o termo, pede um PIN opcional (6 a 8 números) e ensina a pôr na tela inicial e a criar um lembrete diário no calendário.
-4. O que ela registra aparece na faixa do diário, no **Registro do dia** (só para leitura), nos gráficos e nos sinais. Os dias com sangramento viram registros de menstruação sozinhos.
+1. Na paciente, aba **Ciclo e humor**, toque em **Convidar** na faixa **Diário da paciente**. Escolha o que ela vai registrar, confirme que explicou o termo e toque em **Gerar convite**. Precisa da sincronização ligada.
+2. A paciente lê o QR com a câmera do celular, ou abre o link que você mandou (**Copiar link** ou **Compartilhar…**). Quem tiver o link consegue escrever no diário: mande só para ela.
+3. No celular, o diário (`<endereço do app>/diario/`) mostra o termo, pede um PIN opcional e ensina a pôr na tela inicial.
+4. O que ela registra aparece na faixa do diário, no **Registro do dia**, nos gráficos e nos sinais. **Gerenciar** → **Encerrar convite** para o envio na hora; os dias já recebidos ficam no prontuário.
 
-No iPhone vale a mesma regra do pareamento: se o diário instalado na Tela de Início abrir vazio, ela lê o QR code ou cola o link dentro dele. **Gerenciar** › **Encerrar convite** para o envio na hora; os dias já recebidos ficam no prontuário.
+Como funciona por dentro: [docs/DIARIO.md](docs/DIARIO.md).
 
-## Publicar o app com sincronização (Cloudflare, grátis)
-
-Um único Worker da Cloudflare entrega o app e guarda os dados cifrados para a sincronização, no mesmo endereço. O servidor nunca recebe a chave do cofre. Cada cofre fica num Durable Object com SQLite próprio.
-
-1. Crie uma conta gratuita em [dash.cloudflare.com](https://dash.cloudflare.com/sign-up).
-2. No painel, vá em **Workers & Pages** → **Create application** → **GitHub**, autorize o acesso a este repositório e escolha-o.
-3. Dê ao projeto o nome **anotador** (precisa ser igual ao `name` do `wrangler.jsonc`) e clique em **Save and Deploy**. Não precisa preencher comando de build: o `wrangler.jsonc` já diz para rodar `npm run build`.
-4. O endereço fica parecido com `https://anotador.<sua-conta>.workers.dev`. É ele que você abre no celular e no computador.
-
-A cada push na `main` a Cloudflare publica de novo sozinha, usando os minutos de build da Cloudflare (não os do GitHub Actions).
-
-O plano gratuito permite 100 mil requisições por dia ao servidor de sincronização, folga para vários consultórios (arquivos do app não contam). Se um dia precisar, o mesmo servidor existe em Node para hospedar por conta própria: veja [relay/README.md](relay/README.md).
-
-**Programa de desktop achando o servidor sozinho:** em *Settings → Secrets and variables → Actions → Variables* do GitHub, crie `ENDERECO_APP` com o endereço do app. Os próximos instaladores já saem configurados. Sem isso, o programa pega o servidor do QR code no pareamento, ou você digita o endereço em Sincronização.
-
-## Desenvolvimento
+## Para desenvolvedores
 
 ```bash
-npm install
-npm run dev          # app em http://localhost:5173
-npm test             # testes: ciclo, sinais, gráficos, criptografia, cofre, sincronização, relay
-npm run site:dev     # app + sincronização como na Cloudflare, em http://localhost:8787
+npm ci
+npm run dev          # app em http://localhost:5173 (manda /api para o relay local)
+npm run relay        # relay em Node na porta 8787
+npm test             # testes
 npm run typecheck
-npm run build        # PWA em dist/
-npm run relay        # relay em Node na porta 8787 (o npm run dev manda /api para ele)
+npm run build        # app instalável em dist/
+npm run site:dev     # app + relay como na Cloudflare, em http://localhost:8787
 npm run desktop:dev  # programa de desktop (precisa do Rust e, no Linux, do WebKitGTK)
 ```
 
@@ -139,27 +249,13 @@ npm run desktop:dev  # programa de desktop (precisa do Rust e, no Linux, do WebK
 | --- | --- |
 | `src/domain` | Regras clínicas puras: fase do ciclo, análise pré-menstrual, sinais de humor, sono e adesão |
 | `src/cofre` | Criptografia, relógio lógico híbrido, armazenamento IndexedDB, cofre |
-| `src/sync` | Cliente do relay, rodada de sincronização, link de pareamento |
+| `src/sync` | Cliente do relay, sincronização, pareamento e caixas do diário |
+| `src/diario` | App da paciente (diário) |
 | `src/ui` | Telas em React e gráficos em SVG |
-| `relay` | Núcleo do servidor de sincronização (comum ao Worker e ao Node) e versão em Node com Dockerfile |
-| `worker` | Worker da Cloudflare: entrega o app e a sincronização em `/api` (Durable Objects) |
-| `src-tauri` | Empacotamento de desktop (Tauri 2) |
+| `relay` | Núcleo do relay (comum ao Worker e ao Node) e versão em Node com Dockerfile |
+| `worker` | Worker da Cloudflare: entrega o app e o relay em `/api` (Durable Objects) |
+| `src-tauri` | Programa de desktop (Tauri 2) |
 
-## Privacidade
-
-- Nenhum dado sai do aparelho sem cifra. O relay e o site nunca recebem a chave do cofre.
-- O QR code de pareamento leva a chave: ele só aparece depois da senha e some em 2 minutos.
-- Não há recuperação de senha por desenho. Mantenha um segundo aparelho pareado ou backups.
-- Em **Sincronização → Apagar os dados do servidor**, a cópia cifrada do cofre sai do servidor. Os aparelhos continuam com os dados, e a sincronização é desligada naquele aparelho; desligue também nos outros, senão eles voltam a enviar.
-- O servidor de sincronização precisa de endereço `https://`. Endereço `http://` só é aceito no próprio computador (`localhost`, `127.0.0.1`), para desenvolvimento.
-- O CFP exige guardar o prontuário por pelo menos 5 anos; encerrar uma paciente não apaga nada.
-
-Este software organiza registros clínicos e não substitui avaliação profissional, orientação jurídica nem do CRP.
-
-## Licença
-
-Copyright © 2026 Deep-Space-Top e colaboradores.
-
-O Anotador é software livre, distribuído nos termos da [GNU Affero General Public License, versão 3](https://www.gnu.org/licenses/agpl-3.0.html) ou, a seu critério, qualquer versão posterior (`SPDX-License-Identifier: AGPL-3.0-or-later`). Você pode usar, estudar, modificar e redistribuir. Quem oferecer uma versão modificada pela internet precisa disponibilizar o código dessa versão a quem a usa (seção 13): o app mostra o link do código no rodapé e na tela Sobre.
-
-O programa vem **sem nenhuma garantia**, nem mesmo a de comercialização ou de adequação a uma finalidade específica. O texto completo da licença está no arquivo [`LICENSE`](LICENSE).
+- Projeto completo (referências, ciclos clínicos, algoritmos, modelo de dados, LGPD e CFP): [docs/PROJETO.md](docs/PROJETO.md).
+- Regras de interface: [DESIGN.md](DESIGN.md). Regras para quem contribui (pessoas e agentes): [CLAUDE.md](CLAUDE.md).
+- **Gerar instaladores:** crie uma tag (`git tag v0.1.0 && git push --tags`). O GitHub Actions gera os instaladores de Windows, Linux e macOS num rascunho em *Releases*. Para um teste rápido: aba *Actions* → *Desktop* → *Run workflow*. Cada geração gasta minutos do GitHub Actions.

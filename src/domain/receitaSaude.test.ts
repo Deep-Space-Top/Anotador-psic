@@ -7,7 +7,8 @@ import { resumirPeriodo } from './financeiro'
 import { cpfValido, formatarCpf, montarLote } from './receitaSaude'
 import type { Pacote, Paciente, Sessao } from './tipos'
 
-// CPFs gerados só para teste (dígitos verificadores válidos).
+// CPFs fictícios, exemplos clássicos de tutoriais de validação: os dígitos verificadores batem, mas não
+// são de ninguém conhecido. Não use dados reais em testes.
 const CPF_A = '529.982.247-25'
 const CPF_B = '111.444.777-35'
 const CPF_PROF = '390.533.447-05'

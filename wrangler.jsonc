@@ -1,5 +1,5 @@
 // Publicação na Cloudflare (plano gratuito): o app e a sincronização no mesmo endereço.
-// Passo a passo no README, seção "Publicar o app com sincronização".
+// Passo a passo no README, seção "Usar em mais de um aparelho (sincronização)".
 // O wrangler não fica nas dependências (pesa ~200 MB e deixaria o CI mais lento): a Cloudflare e o
 // "npm run site:dev" baixam sob demanda.
 {
