@@ -40,7 +40,7 @@
   border-radius: 999px;
   background: var(--primaria);
   color: var(--primaria-texto);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   line-height: 1.25rem;
   text-align: center;
@@ -75,7 +75,7 @@
     min-height: 3.5rem;
     padding: 0.25rem 0.1rem;
     border-radius: 0;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     color: var(--texto-fraco);
   }
 

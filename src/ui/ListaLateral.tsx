@@ -4,7 +4,8 @@
 import { useState } from 'react'
 import { useRegistros } from './contexto'
 import { nomeExibido } from './Pacientes'
-import { ir } from './rotas'
+import { nomeComparavel } from '../domain/medicacao'
+import { irComAviso } from './textoNaoSalvo'
 
 /**
  * Lista lateral de pacientes nas telas a partir de 1200 px (DESIGN.md, Navegação): troca de paciente sem
@@ -13,10 +14,10 @@ import { ir } from './rotas'
 export function ListaLateral({ atual }: { atual: string }) {
   const pacientes = useRegistros('paciente')
   const [busca, setBusca] = useState('')
-  const termo = busca.trim().toLowerCase()
+  const termo = nomeComparavel(busca)
   const lista = pacientes
     .filter((p) => p.dados.status === 'ativa' || p.id === atual)
-    .filter((p) => !termo || `${p.dados.nome} ${p.dados.nomeSocial ?? ''}`.toLowerCase().includes(termo))
+    .filter((p) => !termo || nomeComparavel(`${p.dados.nome} ${p.dados.nomeSocial ?? ''}`).includes(termo))
     .sort((a, b) => nomeExibido(a.dados).localeCompare(nomeExibido(b.dados), 'pt-BR'))
 
   return (
@@ -35,7 +36,7 @@ export function ListaLateral({ atual }: { atual: string }) {
                 type="button"
                 className={p.id === atual ? 'lista-lateral-item ativo' : 'lista-lateral-item'}
                 aria-current={p.id === atual ? 'page' : undefined}
-                onClick={() => ir(`/paciente/${p.id}`)}
+                onClick={() => p.id !== atual && irComAviso(`/paciente/${p.id}`)}
               >
                 {nomeExibido(p.dados)}
                 {p.dados.status === 'encerrada' && <span className="txt-fraco"> (encerrada)</span>}

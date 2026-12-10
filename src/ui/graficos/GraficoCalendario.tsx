@@ -152,7 +152,7 @@ export function GraficoCalendario({ registros, menstruacoes, hoje, mostrarCiclo 
                         {nivel ?? (futuro ? '' : '—')}
                       </span>
                     </button>
-                    {fase && <span className="cal-fase" style={{ ...estiloFase(fase.fase), opacity: fase.previsto || fase.estimado ? 0.45 : 1 }} aria-hidden="true" />}
+                    {fase && <span className={fase.previsto ? 'cal-fase prevista' : 'cal-fase'} style={{ ...estiloFase(fase.fase), opacity: fase.previsto || fase.estimado ? 0.45 : 1 }} aria-hidden="true" />}
                   </td>
                 )
               })}
@@ -177,7 +177,7 @@ export function GraficoCalendario({ registros, menstruacoes, hoje, mostrarCiclo 
           <div className="legenda-grupo">
             <span className="legenda-titulo">Fase do ciclo</span>
             <LegendaFases fases={fasesDoMes} />
-            <span className="legenda-item txt-fraco">faixa mais fraca = estimada ou prevista</span>
+            <span className="legenda-item txt-fraco">faixa clara = estimada; tracejada = prevista</span>
           </div>
         )}
       </figcaption>

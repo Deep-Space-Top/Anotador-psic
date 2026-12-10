@@ -177,9 +177,14 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
                       e.preventDefault()
                       const f = lerFormulario(e.currentTarget)
                       if (!f.dose || !f.data) return
-                      const { antiga, nova } = ajustarDose(m, { dose: f.dose, frequencia: f.frequencia, data: f.data, observacao: f.observacao })
-                      await cofre.salvar(antiga, id)
-                      await cofre.salvar(nova)
+                      const r = ajustarDose(m, { dose: f.dose, frequencia: f.frequencia ?? '', data: f.data })
+                      if (r.tipo === 'mesma-linha') {
+                        await cofre.salvar(r.atualizada, id)
+                      } else {
+                        // A linha nova primeiro: se a segunda gravação falhar, sobra uma sobreposição visível, não um remédio sumido.
+                        await cofre.salvar(r.nova)
+                        await cofre.salvar(r.antiga, id)
+                      }
                       setAjustando(null)
                     }}
                   >

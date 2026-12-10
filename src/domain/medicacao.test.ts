@@ -9,17 +9,28 @@ import type { Medicacao } from './tipos'
 const med = (m: Partial<Medicacao>): Medicacao => ({ tipo: 'medicacao', pacienteId: 'p', nome: 'Lamotrigina', dose: '100 mg', ...m })
 
 describe('ajustarDose', () => {
-  it('encerra a linha atual na véspera e abre outra na data, com o mesmo remédio e prescritor', () => {
-    const { antiga, nova } = ajustarDose(med({ inicio: '2026-01-10', prescritor: 'Dra. A', frequencia: 'à noite' }), { dose: '200 mg', data: '2026-03-01' })
-    expect(antiga.fim).toBe('2026-02-28')
-    expect(antiga.dose).toBe('100 mg')
-    expect(nova).toMatchObject({ nome: 'Lamotrigina', dose: '200 mg', inicio: '2026-03-01', prescritor: 'Dra. A', frequencia: 'à noite' })
-    expect(nova.fim).toBeUndefined()
+  it('encerra a linha atual na véspera e abre outra na data, com o mesmo remédio, prescritor e observação', () => {
+    const r = ajustarDose(med({ inicio: '2026-01-10', prescritor: 'Dra. A', frequencia: 'à noite', observacao: 'tomar com comida' }), {
+      dose: '200 mg',
+      frequencia: 'à noite',
+      data: '2026-03-01',
+    })
+    if (r.tipo !== 'nova-linha') throw new Error('esperava linha nova')
+    expect(r.antiga.fim).toBe('2026-02-28')
+    expect(r.antiga.dose).toBe('100 mg')
+    expect(r.nova).toMatchObject({ nome: 'Lamotrigina', dose: '200 mg', inicio: '2026-03-01', prescritor: 'Dra. A', frequencia: 'à noite', observacao: 'tomar com comida' })
+    expect(r.nova.fim).toBeUndefined()
   })
 
-  it('data igual ao início da atual: a atual dura um dia em vez de terminar antes de começar', () => {
-    const { antiga } = ajustarDose(med({ inicio: '2026-03-01' }), { dose: '50 mg', data: '2026-03-01' })
-    expect(antiga.fim).toBe('2026-03-01')
+  it('data igual ou anterior ao início: corrige a própria linha em vez de criar outra', () => {
+    const r = ajustarDose(med({ inicio: '2026-03-01', frequencia: '2x ao dia' }), { dose: '50 mg', frequencia: '2x ao dia', data: '2026-03-01' })
+    expect(r).toEqual({ tipo: 'mesma-linha', atualizada: expect.objectContaining({ dose: '50 mg', inicio: '2026-03-01', frequencia: '2x ao dia' }) })
+  })
+
+  it('frequência apagada no formulário fica vazia na linha nova', () => {
+    const r = ajustarDose(med({ inicio: '2026-01-10', frequencia: 'à noite' }), { dose: '200 mg', frequencia: '  ', data: '2026-03-01' })
+    if (r.tipo !== 'nova-linha') throw new Error('esperava linha nova')
+    expect(r.nova.frequencia).toBeUndefined()
   })
 })
 

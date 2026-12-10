@@ -2,13 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { ReactNode } from 'react'
-import { ocorrencias } from '../domain/agenda'
-import { hojeLocal, somarDias } from '../domain/datas'
-import { useDadosAgenda } from './agenda/dados'
-import { ir } from './rotas'
+import { irComAviso } from './textoNaoSalvo'
 import './navegacao.css'
 
-/** Seções de primeiro nível, num lugar só (DESIGN.md, Navegação). Seção nova só com o ok do Space; no máximo 5. */
+/** Rótulos e ícones das seções (a lista de ids fica em navegacao.ts). */
 const SECOES: { id: string; rotulo: string; rota: string; icone: ReactNode }[] = [
   {
     id: 'pacientes',
@@ -42,36 +39,29 @@ const SECOES: { id: string; rotulo: string; rota: string; icone: ReactNode }[] =
   },
 ]
 
-/** Janela das sessões passadas sem registro que contam como pendência da agenda. */
-const DIAS_PENDENCIA = 90
-
-function useSemRegistro(): number {
-  const dados = useDadosAgenda()
-  const hoje = hojeLocal()
-  return ocorrencias(dados, somarDias(hoje, -DIAS_PENDENCIA), hoje).filter((o) => o.situacao === 'pendente').length
-}
-
-/** Qual seção a rota atual mostra; vazio fora das telas de primeiro nível. */
-export function secaoAtual(primeiraParte: string | undefined): string {
-  if (!primeiraParte) return 'pacientes'
-  return SECOES.some((s) => s.id === primeiraParte) ? primeiraParte : ''
-}
-
 /**
  * Navegação entre seções. A partir de 600 px: links de texto no topo. Abaixo de 600 px: barra inferior
  * com ícone e rótulo, só nas telas de primeiro nível (dentro da paciente a barra de ações ocupa o lugar).
  */
-export function NavegacaoPrincipal({ local, secao }: { local: 'topo' | 'inferior'; secao: string }) {
-  const semRegistro = useSemRegistro()
-  if (local === 'inferior' && !secao) return null
+export function NavegacaoPrincipal({ local, secao, semRegistro }: { local: 'topo' | 'inferior'; secao: string; semRegistro: number }) {
+  // Barra inferior só nas telas de primeiro nível; dentro da paciente a barra de ações ocupa o lugar.
+  if (local === 'inferior' && (secao === '' || secao === 'paciente')) return null
 
   return (
     <nav className={local === 'topo' ? 'nav-topo' : 'nav-inferior'} aria-label="Seções">
       {SECOES.map((s) => {
         const ativa = s.id === secao
+        // Dentro da paciente, Pacientes fica marcado como a seção de origem (não é a página atual).
+        const origem = secao === 'paciente' && s.id === 'pacientes'
         const contador = s.id === 'agenda' && semRegistro > 0 ? semRegistro : 0
         return (
-          <button key={s.id} type="button" className={ativa ? 'nav-item ativo' : 'nav-item'} aria-current={ativa ? 'page' : undefined} onClick={() => ir(s.rota)}>
+          <button
+            key={s.id}
+            type="button"
+            className={ativa || origem ? 'nav-item ativo' : 'nav-item'}
+            aria-current={ativa ? 'page' : origem ? 'true' : undefined}
+            onClick={() => irComAviso(s.rota)}
+          >
             {local === 'inferior' && <span className="nav-icone">{s.icone}</span>}
             <span className="nav-rotulo">{s.rotulo}</span>
             {contador > 0 && (

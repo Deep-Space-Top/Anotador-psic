@@ -931,12 +931,12 @@ rect.fase-indeterminada { fill: var(--fase-indeterminada); stroke: var(--traco-i
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
-    padding-bottom: 2px;
+    padding-block: 4px;
     background:
       linear-gradient(to right, var(--fundo-seletor, var(--fundo)) 40%, transparent) left / 1.5rem 100% no-repeat local,
       linear-gradient(to left, var(--fundo-seletor, var(--fundo)) 40%, transparent) right / 1.5rem 100% no-repeat local,
-      radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.25), transparent) left / 0.6rem 100% no-repeat scroll,
-      radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.25), transparent) right / 0.6rem 100% no-repeat scroll;
+      radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--texto) 25%, transparent), transparent) left / 0.6rem 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--texto) 25%, transparent), transparent) right / 0.6rem 100% no-repeat scroll;
   }
   :is(.secao, .cartao) .seletor-visoes {
     --fundo-seletor: var(--superficie);
@@ -1873,15 +1873,10 @@ textarea {
     font-size: 1.2rem;
     margin: 0;
   }
+  /* Os selos (alergia, risco) continuam quebrando linha: nada clínico fica escondido atrás de rolagem. */
   .cabecalho-paciente .selos {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
     margin: 0.25rem 0;
-  }
-  .cabecalho-paciente .selo {
-    flex: none;
-    white-space: nowrap;
+    gap: 0.25rem;
   }
   .alerta-fixado {
     padding: 0.25rem 0.5rem;
@@ -1967,7 +1962,7 @@ textarea {
     grid-template-columns: 16rem minmax(0, 1fr);
     max-width: 2200px;
   }
-  .paciente-corpo {
+  .paciente-corpo:has(> .coluna-resumo) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 24rem;
     gap: 1.5rem;
@@ -1983,4 +1978,15 @@ textarea {
   .coluna-resumo .para-esta-sessao .pes-lista {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Regra clínica 2: fase prevista (dia futuro) com contorno tracejado; estimada só em tom claro. */
+.fase-prevista {
+  stroke: var(--texto-fraco);
+  stroke-width: 1px;
+  stroke-dasharray: 3 2;
+}
+.cal-fase.prevista {
+  outline: 1px dashed var(--texto-fraco);
+  outline-offset: -1px;
 }

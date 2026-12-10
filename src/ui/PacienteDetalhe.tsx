@@ -17,6 +17,8 @@ import { Importar } from './importar/Importar'
 import { Encaminhar } from './exportar/Encaminhar'
 import { Escalas } from './escalas/Escalas'
 import { useChipAtivoVisivel } from './chipAtivo'
+import { irComAviso } from './textoNaoSalvo'
+import { useMidia } from './midia'
 import { ParaEstaSessao } from './abas/ParaEstaSessao'
 import { MedicacoesEmUso } from './abas/Resumo'
 
@@ -36,6 +38,7 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
   const abaDoTopo = aba === 'escalas' ? 'ciclo' : aba
   const raiz = useRef<HTMLDivElement>(null)
   const refSubabas = useChipAtivoVisivel<HTMLDivElement>(aba)
+  const largo = useMidia('(min-width: 1800px)')
   const item = cofre.obter(id, 'paciente')
   const alergias = useRegistros('alergia', id)
   const alertas = useRegistros('alerta', id)
@@ -55,13 +58,9 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
   const pedido = params.get('t') ?? 'inicial'
 
   // Texto digitado e ainda não salvo nesta tela: some se a aba mudar, então pergunta antes.
-  const temTextoNaoSalvo = () =>
-    [...(raiz.current?.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>('textarea, input[type=text], input:not([type])') ?? [])].some(
-      (el) => el.value.trim() !== '' && el.value !== el.defaultValue,
-    )
   const irSeguro = (caminho: string, abaAlvo: string) => {
-    if (abaAlvo !== aba && temTextoNaoSalvo() && !confirm('Há texto não salvo nesta aba. Sair mesmo assim?')) return
-    ir(caminho)
+    if (abaAlvo !== aba) irComAviso(caminho, raiz.current)
+    else ir(caminho)
   }
 
   return (
@@ -169,7 +168,7 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
           {aba === 'encaminhar' && <Encaminhar pacienteId={id} paciente={p} />}
         </div>
         {/* A partir de 1800 px: resumo clínico fixo ao lado das outras abas (o CSS esconde abaixo disso). */}
-        {aba !== 'resumo' && (
+        {aba !== 'resumo' && largo && (
           <aside className="coluna-resumo" aria-label="Resumo clínico">
             <ParaEstaSessao pacienteId={id} />
             <MedicacoesEmUso pacienteId={id} />

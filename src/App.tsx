@@ -6,8 +6,10 @@ import { ArmazenamentoIndexedDB } from './cofre/armazenamento'
 import { Cofre } from './cofre/cofre'
 import { CofreContexto } from './ui/contexto'
 import { Agenda } from './ui/agenda/Agenda'
-import { NavegacaoPrincipal, secaoAtual } from './ui/NavegacaoPrincipal'
+import { NavegacaoPrincipal } from './ui/NavegacaoPrincipal'
+import { secaoAtual, useSemRegistro } from './ui/navegacao'
 import { ListaLateral } from './ui/ListaLateral'
+import { irComAviso } from './ui/textoNaoSalvo'
 import { Entrada } from './ui/Entrada'
 import { Pacientes } from './ui/Pacientes'
 import { PacienteDetalhe } from './ui/PacienteDetalhe'
@@ -17,7 +19,7 @@ import { Sobre, URL_CODIGO } from './ui/Sobre'
 import { PaginaFinanceiro } from './ui/financeiro/PaginaFinanceiro'
 import { Importar } from './ui/importar/Importar'
 import { useLinkDePareamento } from './ui/linkPareamento'
-import { ir, useRota } from './ui/rotas'
+import { useRota } from './ui/rotas'
 import { SyncContexto, useSincronizacaoAuto } from './ui/sincronizacaoAuto'
 import './ui/modulos.css'
 
@@ -83,20 +85,27 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
   useEffect(() => {
     const el = topoRef.current
     if (!el) return
-    const ajustar = () => document.documentElement.style.setProperty('--altura-topo', `${el.offsetHeight}px`)
+    // Topo solto (celular deitado, DESIGN.md 4): nada fica fixo embaixo dele, então a altura que conta é 0.
+    const ajustar = () =>
+      document.documentElement.style.setProperty('--altura-topo', getComputedStyle(el).position === 'static' ? '0px' : `${el.offsetHeight}px`)
     ajustar()
     const observador = new ResizeObserver(ajustar)
     observador.observe(el)
-    return () => observador.disconnect()
+    window.addEventListener('resize', ajustar)
+    return () => {
+      observador.disconnect()
+      window.removeEventListener('resize', ajustar)
+    }
   }, [])
   const sync = useSincronizacaoAuto(cofre)
   useDiariosAuto(cofre)
   // Com o cofre aberto, um link de pareamento não serve aqui, mas a chave dele sai da barra de endereço.
   useLinkDePareamento()
   const [secao, id, aba] = rota.partes
+  const semRegistro = useSemRegistro()
 
   let conteudo
-  if (secao === 'paciente' && id) conteudo = <PacienteDetalhe id={id} aba={aba} />
+  if (secao === 'paciente' && id) conteudo = <PacienteDetalhe key={id} id={id} aba={aba} />
   else if (secao === 'agenda') conteudo = <Agenda />
   else if (secao === 'sincronizacao') conteudo = <Sincronizacao />
   else if (secao === 'financeiro') conteudo = <PaginaFinanceiro />
@@ -111,15 +120,15 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
   return (
     <SyncContexto.Provider value={sync}>
       <header className="topo" ref={topoRef}>
-        <button type="button" className="marca" onClick={() => ir('/')}>
+        <button type="button" className="marca" onClick={() => irComAviso('/')}>
           Anotador
         </button>
         <div className="topo-nav">
-          <NavegacaoPrincipal local="topo" secao={secaoAtual(secao)} />
+          <NavegacaoPrincipal local="topo" secao={secaoAtual(secao)} semRegistro={semRegistro} />
           <button
             type="button"
             className={`indicador-sync ${sync.erro ? 'com-erro' : sync.relay && !sync.rodando ? 'sincronizado' : ''}`}
-            onClick={() => ir('/sincronizacao')}
+            onClick={() => irComAviso('/sincronizacao')}
             title={sync.erro ?? undefined}
             aria-label={rotuloSync}
           >
@@ -146,7 +155,7 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
         <main className="conteudo">{conteudo}</main>
       )}
       <footer className="rodape-app">
-        <button type="button" className="botao-link" onClick={() => ir('/sobre')}>
+        <button type="button" className="botao-link" onClick={() => irComAviso('/sobre')}>
           Sobre o Anotador
         </button>
         <span aria-hidden="true"> · </span>
@@ -156,7 +165,7 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
           Código-fonte
         </a>
       </footer>
-      <NavegacaoPrincipal local="inferior" secao={secaoAtual(secao)} />
+      <NavegacaoPrincipal local="inferior" secao={secaoAtual(secao)} semRegistro={semRegistro} />
     </SyncContexto.Provider>
   )
 }

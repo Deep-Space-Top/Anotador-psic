@@ -36,7 +36,7 @@ export function ParaEstaSessao({ pacienteId }: { pacienteId: string }) {
   const situacao = useSituacao(pacienteId)
   const dados = useDadosAgenda()
 
-  const ordenadas = [...sessoes].sort((a, b) => (a.dados.data < b.dados.data ? 1 : -1))
+  const ordenadas = [...sessoes].sort((a, b) => b.dados.data.localeCompare(a.dados.data) || b.id.localeCompare(a.id))
   const ultima = ordenadas[0]?.dados
   const ultimaComRisco = ordenadas.find((s) => s.dados.risco !== 'nao-avaliado')?.dados
 
@@ -51,7 +51,7 @@ export function ParaEstaSessao({ pacienteId }: { pacienteId: string }) {
 
   const pendencias = [
     semRegistro > 0 && { chave: 'agenda', texto: `${plural(semRegistro, 'sessão passada', 'sessões passadas')} da agenda sem registro`, acao: 'Ver agenda', rota: `/agenda` },
-    naoPagas > 0 && { chave: 'pag', texto: `${plural(naoPagas, 'sessão não paga', 'sessões não pagas')}`, acao: 'Pagamentos', rota: `/paciente/${pacienteId}/pagamentos` },
+    naoPagas > 0 && { chave: 'pag', texto: `${plural(naoPagas, 'sessão não paga', 'sessões não pagas')}`, acao: 'Ver pagamentos', rota: `/paciente/${pacienteId}/pagamentos` },
   ].filter((x): x is { chave: string; texto: string; acao: string; rota: string } => !!x)
 
   if (!ultima && pendencias.length === 0 && !proxima) return null

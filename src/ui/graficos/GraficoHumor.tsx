@@ -111,7 +111,7 @@ export function GraficoHumor({ registros, menstruacoes, medicacoes, hoje, dias =
       <div className="grafico-topo">
         <div className="legenda">
           <LegendaFases fases={fasesPresentes} />
-          {fasesPresentes.length > 0 && <span className="legenda-item txt-fraco">faixa mais fraca = estimada ou prevista</span>}
+          {fasesPresentes.length > 0 && <span className="legenda-item txt-fraco">faixa clara = estimada; tracejada = prevista</span>}
           <span className="legenda-item">
             <EscalaIntensidade passos={OPACIDADE_NIVEL.slice(1)} rotulos={['leve', 'moderado', 'grave']} />
           </span>
@@ -239,7 +239,7 @@ export function GraficoHumor({ registros, menstruacoes, medicacoes, hoje, dias =
                       width={Math.max(1, X(idx(seg.fim) + 1) - X(idx(seg.inicio)) - 2)}
                       height={12}
                       rx={3}
-                      className={`fase-${seg.fase}`}
+                      className={`fase-${seg.fase}${seg.previsto ? ' fase-prevista' : ''}`}
                       fillOpacity={seg.previsto || seg.estimado ? 0.4 : 0.9}
                       strokeWidth={0}
                     />

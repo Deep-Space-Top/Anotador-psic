@@ -14,27 +14,29 @@ export function nomeComparavel(nome: string): string {
     .trim()
 }
 
+/** Resultado de um ajuste de dose: uma linha nova no histórico, ou a própria linha corrigida. */
+export type AjusteDose = { tipo: 'nova-linha'; antiga: Medicacao; nova: Medicacao } | { tipo: 'mesma-linha'; atualizada: Medicacao }
+
 /**
  * Ajuste de dose sem apagar o histórico: a linha atual termina na véspera da data nova e uma linha nova
- * começa na data, com o mesmo remédio e prescritor. Se a data nova não for depois do início da atual,
- * a atual termina no próprio início (um dia), para as duas não se sobreporem por mais de um dia.
+ * começa na data, com o mesmo remédio, prescritor e observação. Se a data nova não for depois do início da
+ * atual, não há período a preservar: a própria linha é corrigida. Frequência vazia apaga a frequência.
  */
-export function ajustarDose(
-  atual: Medicacao,
-  mudanca: { dose: string; frequencia?: string; data: DiaISO; observacao?: string },
-): { antiga: Medicacao; nova: Medicacao } {
-  const vespera = somarDias(mudanca.data, -1)
-  const fim = atual.inicio && vespera < atual.inicio ? atual.inicio : vespera
-  const antiga: Medicacao = { ...atual, fim }
+export function ajustarDose(atual: Medicacao, mudanca: { dose: string; frequencia: string; data: DiaISO }): AjusteDose {
+  const frequencia = mudanca.frequencia.trim() || undefined
+  if (!atual.inicio || mudanca.data <= atual.inicio) {
+    return { tipo: 'mesma-linha', atualizada: { ...atual, dose: mudanca.dose, frequencia } }
+  }
+  const antiga: Medicacao = { ...atual, fim: somarDias(mudanca.data, -1) }
   const nova: Medicacao = {
     tipo: 'medicacao',
     pacienteId: atual.pacienteId,
     nome: atual.nome,
     dose: mudanca.dose,
-    frequencia: mudanca.frequencia ?? atual.frequencia,
+    frequencia,
     prescritor: atual.prescritor,
     inicio: mudanca.data,
-    observacao: mudanca.observacao,
+    observacao: atual.observacao,
   }
-  return { antiga, nova }
+  return { tipo: 'nova-linha', antiga, nova }
 }
