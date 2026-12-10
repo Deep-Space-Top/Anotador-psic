@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { estadoAtual, ROTULO_FASE } from '../domain/ciclo'
 import { hojeLocal } from '../domain/datas'
 import { ROTULO_SITUACAO } from '../domain/tipos'
@@ -21,7 +21,6 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
   const cofre = useCofre()
   useVersaoCofre()
   const { params } = useRota()
-  const [editando, setEditando] = useState(false)
   const raiz = useRef<HTMLDivElement>(null)
   const item = cofre.obter(id, 'paciente')
   const alergias = useRegistros('alergia', id)
@@ -52,11 +51,7 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
   }
 
   return (
-    <div
-      ref={raiz}
-      onFocus={(e) => /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && setEditando(true)}
-      onBlur={(e) => /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && setEditando(false)}
-    >
+    <div ref={raiz}>
       <button type="button" className="botao-link" onClick={() => irSeguro('/', '')}>
         ← Pacientes
       </button>
@@ -90,7 +85,7 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
           ))}
       </header>
 
-      <nav className={`acoes-paciente${editando ? ' oculta' : ''}`} aria-label="Registrar">
+      <nav className="acoes-paciente" aria-label="Registrar">
         <button type="button" className="botao" onClick={() => irSeguro(`/paciente/${id}/sessoes?nova=1&t=${Date.now()}`, 'sessoes')}>
           Nova sessão
         </button>
