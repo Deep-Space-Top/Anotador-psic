@@ -36,6 +36,7 @@ export const VAI_NA_TRANSFERENCIA: Record<TipoRegistro, boolean> = {
   menstruacao: true,
   diario: true,
   documento: true,
+  escala: true, // PHQ-9 e GAD-7: as respostas fazem parte do acompanhamento
   restrito: false, // anotação pessoal do profissional
   pacote: false,
   fechamento: false,

@@ -3,7 +3,7 @@ import type { Documento } from '../../domain/relatorio'
 import { useProfissional } from '../financeiro/dados'
 import { SeusDados } from '../financeiro/SeusDados'
 import { criarTransferencia } from '../../cofre/transferencia'
-import { formatarDia, hojeLocal, type DiaISO } from '../../domain/datas'
+import { hojeLocal } from '../../domain/datas'
 import { TIPOS_DA_PACIENTE, type Paciente, type DocumentoEmitido, type Registro } from '../../domain/tipos'
 import {
   DESCRICAO_FINALIDADE,
@@ -14,9 +14,10 @@ import {
   type Finalidade,
   type Parte,
 } from '../../domain/relatorio'
-import { Campo, Secao, Vazio, baixarArquivo } from '../comum'
+import { Campo, Secao, baixarArquivo } from '../comum'
 import { useCofre, useRegistros } from '../contexto'
 import { nomeExibido } from '../Pacientes'
+import { ir } from '../rotas'
 import { DocumentoVisual, Impressao } from './Impressao'
 import { imprimir, paginaHtml } from './imprimir'
 import './exportar.css'
@@ -39,8 +40,6 @@ const slugDe = (texto: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-
-const ORDEM_DATA_DESC = (a: { data: DiaISO }, b: { data: DiaISO }) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0)
 
 export function Encaminhar({ pacienteId, paciente }: { pacienteId: string; paciente: Paciente }) {
   const cofre = useCofre()
@@ -131,7 +130,7 @@ export function Encaminhar({ pacienteId, paciente }: { pacienteId: string; pacie
     }
     const anterior = copiaRef.current?.chave === chavePrevia ? copiaRef.current.id : undefined
     copiaRef.current = { id: await cofre.salvar(registro, anterior), chave: chavePrevia }
-    setAviso('Cópia guardada em Documentos emitidos.')
+    setAviso('Cópia guardada na Ficha, em Documentos.')
   }
 
   function imprimirPrevia() {
@@ -194,8 +193,6 @@ export function Encaminhar({ pacienteId, paciente }: { pacienteId: string; pacie
     setRepetirSenha('')
     setAviso('Arquivo gerado.')
   }
-
-  const documentosOrdenados = [...documentos].sort((a, b) => ORDEM_DATA_DESC(a.dados, b.dados))
 
   return (
     <section className="encaminhar">
@@ -333,28 +330,13 @@ export function Encaminhar({ pacienteId, paciente }: { pacienteId: string; pacie
       )}
 
       <Secao titulo="Documentos emitidos">
-        {documentosOrdenados.length === 0 && <Vazio>Nenhum documento emitido ainda.</Vazio>}
-        {documentosOrdenados.map((i) => {
-          const d = i.dados
-          return (
-            <details key={i.id} className="cartao">
-              <summary>{[formatarDia(d.data), d.titulo, d.destinatario].filter(Boolean).join(' · ')}</summary>
-              <p className="texto-livre">{d.texto}</p>
-              <div className="acoes">
-                <button
-                  type="button"
-                  className="botao-link"
-                  onClick={async () => {
-                    if (!confirm('A Res. CFP 01/2009 pede guardar cópia dos documentos emitidos. Excluir mesmo assim?')) return
-                    await cofre.excluir(i.id)
-                  }}
-                >
-                  Excluir
-                </button>
-              </div>
-            </details>
-          )
-        })}
+        <p className="nota">
+          {documentos.length === 0 ? 'Nenhum documento emitido ainda.' : documentos.length === 1 ? '1 documento emitido.' : `${documentos.length} documentos emitidos.`} As cópias ficam na
+          Ficha, com as declarações, os relatórios, o contrato e o termo.{' '}
+          <button type="button" className="botao-link" onClick={() => ir(`/paciente/${pacienteId}/ficha?foco=documentos&t=${Date.now()}`)}>
+            Ver documentos na Ficha
+          </button>
+        </p>
       </Secao>
     </section>
   )

@@ -7,6 +7,7 @@ import { lerPronomes } from '../pronomes'
 import { Campo, Dia, lerFormulario, Secao, Vazio } from '../comum'
 import { useCofre, useRegistros } from '../contexto'
 import { ir } from '../rotas'
+import { Documentos } from '../documentos/Documentos'
 
 export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: Paciente }) {
   const cofre = useCofre()
@@ -241,6 +242,8 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
           </ul>
         )}
       </Secao>
+
+      <Documentos pacienteId={pacienteId} paciente={paciente} />
 
       <Secao titulo="Encerramento">
         {paciente.status === 'encerrada' && paciente.encerramento ? (

@@ -72,15 +72,15 @@ export const DocumentoVisual = memo(function DocumentoVisual({ doc, editavel = f
   return (
     <article className="documento" contentEditable={editavel} suppressContentEditableWarning spellCheck={editavel}>
       {createElement(titulo(nivel), { className: 'doc-titulo' }, doc.titulo)}
-      {doc.secoes.map((s) => (
-        <section key={s.titulo} className="doc-secao">
-          {createElement(titulo(nivel + 1), { className: 'doc-secao-titulo' }, s.titulo)}
+      {doc.secoes.map((s, i) => (
+        <section key={i} className="doc-secao">
+          {s.titulo && createElement(titulo(nivel + 1), { className: 'doc-secao-titulo' }, s.titulo)}
           {s.blocos.map((b, k) => (
             <Bloco key={k} b={b} nivel={nivel + 2} />
           ))}
         </section>
       ))}
-      <p className="doc-local">{doc.local}</p>
+      {doc.local && <p className="doc-local">{doc.local}</p>}
       <div className="doc-assinatura">
         <div className="doc-linha-assinatura" />
         {doc.assinatura.map((l) => (

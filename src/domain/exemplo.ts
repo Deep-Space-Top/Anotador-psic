@@ -1,6 +1,6 @@
 import type { Cofre } from '../cofre/cofre'
 import { somarDias, type DiaISO } from './datas'
-import type { Nivel, RegistroDiario } from './tipos'
+import type { AplicacaoEscala, Nivel, RegistroDiario } from './tipos'
 
 /**
  * Cria uma paciente fictícia com 5 ciclos, 4 meses de registro diário, piora pré-menstrual
@@ -36,7 +36,7 @@ export async function criarPacienteExemplo(cofre: Cofre, hoje: DiaISO): Promise<
   await cofre.salvar({ tipo: 'medicacao', pacienteId, nome: 'Carbonato de lítio', dose: '600 mg', frequencia: 'à noite', prescritor: 'Psiquiatra (exemplo)', inicio: inicioLitio, fim: trocaDose })
   await cofre.salvar({ tipo: 'medicacao', pacienteId, nome: 'Carbonato de lítio', dose: '900 mg', frequencia: 'à noite', prescritor: 'Psiquiatra (exemplo)', inicio: trocaDose })
   await cofre.salvar({ tipo: 'alergia', pacienteId, substancia: 'Dipirona', reacao: 'urticária', gravidade: 'moderada' })
-  await cofre.salvar({ tipo: 'alerta', pacienteId, texto: 'Dado fictício: reavaliar risco na semana pré-menstrual.', categoria: 'risco', fixado: true })
+  const alertaRisco = await cofre.salvar({ tipo: 'alerta', pacienteId, texto: 'Dado fictício: reavaliar risco na semana pré-menstrual.', categoria: 'risco', fixado: true })
 
   const elevacaoInicio = somarDias(hoje, -62)
   const nivel = (v: number) => Math.max(0, Math.min(3, Math.round(v))) as Nivel
@@ -81,6 +81,23 @@ export async function criarPacienteExemplo(cofre: Cofre, hoje: DiaISO): Promise<
       risco: dias === 28 ? 'baixo' : 'ausente',
       pagamento: { modo: 'pacote', valorCentavos: 20000 },
     })
+  }
+  // PHQ-9 e GAD-7 a cada 2 semanas, mais altos quando a janela de 2 semanas cai antes da menstruação.
+  const espalhar = (total: number, itens: number): Nivel[] => Array.from({ length: itens }, (_, k) => Math.min(3, Math.floor((total + k) / itens)) as Nivel)
+  for (let dias = 112; dias >= 0; dias -= 14) {
+    const data = somarDias(hoje, -dias)
+    const proximo = inicios.find((x) => x > data) ?? somarDias(inicios.at(-1)!, 28)
+    const diasAntes = Math.round((Date.parse(proximo) - Date.parse(data)) / 86_400_000)
+    const lutea = diasAntes <= 9
+    const phq = (lutea ? 13 : 5) + Math.round(aleatorio() * 3)
+    // O item 9 (risco) só pontua numa aplicação, a da sessão em que o plano de segurança foi revisto.
+    const comRisco = dias === 28
+    const respostasPhq = [...espalhar(phq, 8), (comRisco ? 1 : 0) as Nivel]
+    const aplicacoes: AplicacaoEscala[] = [
+      { tipo: 'escala', pacienteId, escala: 'phq9', data, respostas: respostasPhq, modo: 'sessao', alertaId: comRisco ? alertaRisco : undefined },
+      { tipo: 'escala', pacienteId, escala: 'gad7', data, respostas: espalhar((lutea ? 10 : 5) + Math.round(aleatorio() * 3), 7), modo: 'sessao' },
+    ]
+    for (const a of aplicacoes) await cofre.salvar(a)
   }
   return pacienteId
 }

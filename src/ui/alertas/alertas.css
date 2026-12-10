@@ -1,0 +1,100 @@
+/* Alertas de medicação x fase reprodutiva. Avisos que não são erro usam --aviso (DESIGN.md, seção 7). */
+
+.lista-alertas-med {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.alerta-med {
+  border-left: 4px solid var(--aviso, #8a5a00);
+  background: var(--fundo);
+  border-radius: 8px;
+  padding: 0.6rem 0.75rem;
+}
+
+.alerta-med-media {
+  border-left-style: dashed;
+}
+
+.alerta-med p {
+  margin: 0.3rem 0;
+}
+
+.alerta-med-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+}
+
+.alerta-med-rotulo {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--aviso, #8a5a00);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.alerta-med-resumo {
+  margin: 0.15rem 0 0;
+}
+
+.alerta-med-detalhes summary {
+  cursor: pointer;
+  color: var(--primaria);
+  width: fit-content;
+  padding: 0.15rem 0;
+  font-size: 0.875rem;
+}
+
+.alerta-med-detalhes[open] summary {
+  margin-bottom: 0.25rem;
+}
+
+.alerta-med-meds,
+.alerta-med-fontes {
+  font-size: 0.875rem;
+}
+
+.alerta-med-fontes a {
+  color: var(--primaria);
+  overflow-wrap: anywhere;
+}
+
+.pergunta-historico {
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 0.6rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.pergunta-historico p {
+  margin: 0 0 0.5rem;
+}
+
+.acoes-pergunta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (pointer: coarse) {
+  .alerta-med-detalhes summary {
+    min-height: 2.75rem;
+    display: flex;
+    align-items: center;
+  }
+
+  .acoes-pergunta button,
+  .alerta-med-fontes a {
+    min-height: 2.75rem;
+  }
+
+  .alerta-med-fontes a {
+    display: inline-flex;
+    align-items: center;
+  }
+}

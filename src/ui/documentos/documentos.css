@@ -1,0 +1,415 @@
+/* Documentos CFP (declaração, relatório, contrato, termo), na Ficha. Tokens de estilos.css; --aviso tem reserva até o PR de design. */
+
+.perfil-doc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.perfil-doc p {
+  margin: 0;
+  flex: 1 1 16rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.perfil-doc-incompleto {
+  border-left: 4px solid var(--aviso, #8a5a00);
+  background: var(--fundo);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+}
+
+.titulo-form-doc {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.perfil-doc-form {
+  margin-bottom: 0.75rem;
+}
+
+.perfil-doc-form-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.aviso-doc-salvo {
+  border-left: 4px solid var(--ok);
+  background: var(--fundo);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  margin: 0 0 0.75rem;
+}
+
+/* Escolha do modelo: quatro cartões-botão, 1 coluna no celular, 2 a partir de 600 px, 4 a partir de 1440 px. */
+.modelos-doc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+@media (min-width: 600px) {
+  .modelos-doc {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1440px) {
+  .modelos-doc {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.modelo-doc {
+  display: grid;
+  gap: 0.2rem;
+  align-content: start;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--superficie);
+  border: 1px solid var(--borda-campo, #8a857c);
+  border-radius: 12px;
+  padding: 0.75rem 0.9rem;
+  cursor: pointer;
+  min-height: 2.75rem;
+}
+
+.modelo-doc:hover {
+  border-color: var(--primaria);
+}
+
+.modelo-doc:focus-visible {
+  outline: 2px solid var(--primaria);
+  outline-offset: 2px;
+}
+
+.modelo-doc-titulo {
+  font-weight: 600;
+  color: var(--primaria);
+}
+
+.modelo-doc-descricao {
+  font-size: 0.875rem;
+}
+
+.modelo-doc-norma {
+  font-size: 0.8125rem;
+  color: var(--texto-fraco);
+}
+
+/* Editor */
+.editor-doc {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--borda);
+}
+
+.editor-doc-topo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: 0.5rem;
+}
+
+.editor-doc-topo h3 {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.2;
+}
+
+.editor-doc-topo .nota {
+  margin: 0.15rem 0 0;
+}
+
+.editor-doc-corpo {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.editor-doc-campos {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.editor-doc .linha {
+  align-items: start;
+}
+
+.texto-doc {
+  width: 100%;
+  field-sizing: content;
+  min-height: 4.5rem;
+  max-height: 60vh;
+  line-height: 1.45;
+}
+
+.grupo-doc {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.grupo-doc legend {
+  padding: 0;
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+.grupo-opcoes {
+  gap: 0.25rem;
+}
+
+.grupo-opcoes .opcao,
+.opcao-doc {
+  align-items: start;
+}
+
+.grupo-opcoes .opcao input,
+.opcao-doc input {
+  margin-top: 0.2rem;
+  flex: none;
+}
+
+.nota-edicao {
+  margin: 0;
+  font-size: 0.875rem;
+  border-left: 4px solid var(--aviso, #8a5a00);
+  padding: 0.25rem 0.6rem;
+}
+
+.avisos-doc {
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid var(--aviso, #8a5a00);
+  background: var(--fundo);
+  border-radius: 8px;
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.9375rem;
+}
+
+.aviso-doc-bloqueia {
+  font-weight: 600;
+}
+
+.acoes-doc {
+  flex-wrap: wrap;
+}
+
+.acoes-doc .alternar-previa {
+  margin-right: auto;
+}
+
+/* Prévia: escondida até "Ver o documento" no celular e no tablet; ao lado dos campos a partir de 1440 px. */
+.editor-doc-previa {
+  display: none;
+  min-width: 0;
+}
+
+.editor-doc-previa[data-aberta] {
+  display: block;
+}
+
+.previa-rotulo {
+  margin-top: 0;
+}
+
+.previa-moldura {
+  overflow-x: auto;
+}
+
+.previa-moldura .documento {
+  font-size: 0.9375rem;
+}
+
+@media (min-width: 1440px) {
+  .editor-doc-corpo {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .editor-doc-previa {
+    display: block;
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+  }
+  .acoes-doc .alternar-previa {
+    display: none;
+  }
+}
+
+/* Emitidos */
+.titulo-emitidos {
+  margin: 0.5rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+.lista-emitidos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.emitido {
+  border-top: 1px solid var(--borda);
+  padding-top: 0.5rem;
+  min-width: 0;
+}
+
+.emitido-topo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.5rem;
+  align-items: baseline;
+}
+
+.emitido-topo span {
+  overflow-wrap: anywhere;
+}
+
+.emitido-finalidade {
+  margin: 0.1rem 0 0;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.emitido-selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+}
+
+.emitido-selos:empty {
+  display: none;
+}
+
+.emitido-detalhes summary {
+  cursor: pointer;
+  color: var(--primaria);
+  width: fit-content;
+  padding: 0.25rem 0;
+}
+
+.doc-texto-tela {
+  background: var(--fundo);
+  border-radius: 8px;
+  padding: 0.75rem;
+  max-height: 22rem;
+  overflow: auto;
+  font-size: 0.875rem;
+}
+
+.acoes-emitido {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+
+.acoes-emitido .botao-link-perigo {
+  color: var(--perigo);
+  margin-left: auto;
+}
+
+.ver-todos-doc {
+  margin-top: 0.5rem;
+}
+
+@media (pointer: coarse) {
+  .emitido-detalhes summary,
+  .acoes-emitido .botao-link,
+  .ver-todos-doc,
+  .editor-doc-topo .botao-link,
+  .avisos-doc .botao-link,
+  .nota .botao-link,
+  .nota-edicao .botao-link,
+  .perfil-doc-form-topo .botao-link {
+    min-height: 2.75rem;
+    display: inline-flex;
+    align-items: center;
+  }
+  .grupo-opcoes .opcao,
+  .opcao-doc {
+    min-height: 2.75rem;
+    align-items: center;
+  }
+  .grupo-opcoes .opcao input,
+  .opcao-doc input {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 599px) {
+  .editor-doc .botao,
+  .editor-doc .botao-secundario,
+  .perfil-doc .botao,
+  .perfil-doc .botao-secundario,
+  .acoes-emitido .botao-secundario {
+    white-space: normal;
+  }
+  .acoes-doc .botao,
+  .acoes-doc .botao-secundario {
+    flex: 1 1 auto;
+  }
+}
+
+/* Cópia arquivada (texto simples) na tela e no papel. A prévia e a impressão do documento usam .documento (exportar.css). */
+.doc-texto {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: Georgia, 'Times New Roman', serif;
+  margin: 0;
+}
+
+/* Impressão (área comum de src/ui/exportar): A4, com "Página X de Y" e campo de rubrica no rodapé de cada página
+   (Res. CFP 06/2019, art. 5º, § 8º). Margens de página do Chromium 131+; nos outros navegadores fica só a margem. */
+@page documento-cfp {
+  size: A4;
+  margin: 2.5cm 2cm 2.5cm 2.5cm;
+  @bottom-left {
+    content: 'Rubrica: ____________';
+    font: 9pt Georgia, serif;
+  }
+  @bottom-right {
+    content: 'Página ' counter(page) ' de ' counter(pages);
+    font: 9pt Georgia, serif;
+  }
+}
+
+@media print {
+  html.imprimindo .area-impressao {
+    page: documento-cfp;
+  }
+  html.imprimindo .area-impressao .doc-secao-titulo {
+    break-after: avoid;
+  }
+  html.imprimindo .area-impressao .doc-paragrafo {
+    orphans: 3;
+    widows: 3;
+  }
+  html.imprimindo .area-impressao .doc-assinatura {
+    break-inside: avoid;
+  }
+}

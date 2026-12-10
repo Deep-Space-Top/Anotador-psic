@@ -12,11 +12,13 @@ import { Ficha } from './abas/Ficha'
 import { AbaPagamentos } from './financeiro/AbaPagamentos'
 import { Importar } from './importar/Importar'
 import { Encaminhar } from './exportar/Encaminhar'
+import { Escalas } from './escalas/Escalas'
 
 const ABAS = [
   { id: 'resumo', rotulo: 'Resumo' },
   { id: 'sessoes', rotulo: 'Sessões' },
   { id: 'ciclo', rotulo: 'Ciclo e humor', curto: 'Ciclo' },
+  { id: 'escalas', rotulo: 'Escalas' },
   { id: 'ficha', rotulo: 'Ficha' },
   { id: 'pagamentos', rotulo: 'Pagamentos', curto: 'R$' },
 ] as const
@@ -144,6 +146,7 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
           desde={params.get('desde')}
         />
       )}
+      {aba === 'escalas' && <Escalas pacienteId={id} paciente={p} />}
       {aba === 'ficha' && <Ficha pacienteId={id} paciente={p} />}
       {aba === 'pagamentos' && <AbaPagamentos pacienteId={id} paciente={p} />}
       {aba === 'importar' && <Importar key={pedido} pacienteId={id} />}

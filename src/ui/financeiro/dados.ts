@@ -27,5 +27,7 @@ export function useProfissional(): Profissional | undefined {
 
 export function salvarProfissional(cofre: Cofre, p: Omit<Profissional, 'tipo'>): Promise<string> {
   const limpo = Object.fromEntries(Object.entries(p).map(([k, v]) => [k, typeof v === 'string' ? v.trim() || undefined : v])) as Omit<Profissional, 'tipo'>
-  return cofre.salvar({ ...limpo, nome: limpo.nome ?? '', tipo: 'profissional' }, ID_PROFISSIONAL)
+  // Mescla com o registro atual: campos que o formulário não tem (como o título do carimbo) continuam.
+  const atual = cofre.obter(ID_PROFISSIONAL, 'profissional')?.dados
+  return cofre.salvar({ ...atual, ...limpo, nome: limpo.nome ?? '', tipo: 'profissional' }, ID_PROFISSIONAL)
 }
