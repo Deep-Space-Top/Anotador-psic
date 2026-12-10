@@ -98,6 +98,17 @@ describe('faseProjetada', () => {
     expect(faseProjetada(menstruacoes, '2026-12-31', hoje)).toEqual({ fase: 'menstrual', previsto: true })
   })
 
+  it('com a menstruação atrasada, o futuro fica indeterminado em vez de inventar um ciclo', () => {
+    const atrasada = [{ inicio: '2026-10-01' }, { inicio: '2026-10-30' }, { inicio: '2026-11-01' }].map((m) => ({
+      ...m,
+      tipo: 'menstruacao' as const,
+      pacienteId: 'p',
+      fonte: 'sessao' as const,
+    }))
+    // Último início em 01/11 com ciclo de 29 dias: a previsão era 30/11, já passada em 10/12.
+    expect(faseProjetada(atrasada, '2026-12-11', hoje)).toEqual({ fase: 'indeterminada', previsto: true })
+  })
+
   it('segue a sequência normal depois da menstruação prevista', () => {
     expect(faseProjetada(menstruacoes, '2027-01-01', hoje)).toEqual({ fase: 'folicular', previsto: true })
   })

@@ -67,13 +67,14 @@ export function CicloHumor({ pacienteId, paciente }: { pacienteId: string; pacie
   const [dias, setDias] = useState(60)
   const [visao, setVisao] = useState<Visao>('linha')
   const [dataRegistro, setDataRegistro] = useState(hoje)
-  // Com contracepção hormonal, as fases naturais não se aplicam: ficam de fora as visões e marcações de fase.
-  const mostrarFases = paciente.acompanharCiclo && paciente.situacaoReprodutiva !== 'contracepcao-hormonal'
-  const opcoesVisao = VISOES.filter((v) => (v.id === 'fases' ? mostrarFases : !v.soCiclo || paciente.acompanharCiclo))
 
   const ms = menstruacoes.map((m) => m.dados)
-  const regs = diario.map((d) => d.dados)
+  // Com contracepção hormonal, as fases naturais não se aplicam: ficam de fora as visões e marcações de fase.
   const estado = paciente.acompanharCiclo ? estadoAtual(ms, hoje, paciente.situacaoReprodutiva) : null
+  // Só com ciclo ativo e sem contracepção hormonal: gestação, menopausa e "não se aplica" não têm fases a mostrar.
+  const mostrarFases = estado?.tipo === 'ativo' && !estado.hormonal
+  const opcoesVisao = VISOES.filter((v) => (v.id === 'fases' ? mostrarFases : !v.soCiclo || (paciente.acompanharCiclo && estado?.tipo !== 'nao-se-aplica')))
+  const regs = diario.map((d) => d.dados)
   const existente = diario.find((d) => d.dados.data === dataRegistro)
   const inicios = [...menstruacoes].sort((a, b) => (a.dados.inicio < b.dados.inicio ? 1 : -1))
   const pm = paciente.acompanharCiclo ? analisarPreMenstrual(ms, regs) : null

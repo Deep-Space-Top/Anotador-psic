@@ -39,6 +39,8 @@ export function GraficoCiclos({ menstruacoes }: { menstruacoes: Menstruacao[] })
   const yMax = Math.max(PASSO_GRADE * 4, Math.ceil((maiorDuracao + 2) / PASSO_GRADE) * PASSO_GRADE)
   const Y = (dias: number) => MARGEM.topo + plotH - (dias / yMax) * plotH
   const slot = plotW / ciclos.length
+  // Em tela estreita os rótulos de mês se sobrepõem: mostra um a cada dois, sempre incluindo o mais recente.
+  const apertado = slot < 46
   const largBarra = Math.min(36, slot * 0.6)
   const grades: number[] = []
   for (let v = 0; v <= yMax; v += PASSO_GRADE) grades.push(v)
@@ -74,9 +76,11 @@ export function GraficoCiclos({ menstruacoes }: { menstruacoes: Menstruacao[] })
               <text x={x + largBarra / 2} y={Y(c.duracao) - 6} textAnchor="middle" className={`rotulo-halo ${c.dentroDaFaixa ? 'txt-medio' : 'txt-fraco'}`}>
                 {c.duracao}
               </text>
-              <text x={x + largBarra / 2} y={H - 18} textAnchor="middle" className="txt-fraco">
-                {rotuloMes(c.inicio)}
-              </text>
+              {(!apertado || (ciclos.length - 1 - i) % 2 === 0) && (
+                <text x={x + largBarra / 2} y={H - 18} textAnchor="middle" className="txt-fraco">
+                  {rotuloMes(c.inicio)}
+                </text>
+              )}
             </g>
           )
         })}

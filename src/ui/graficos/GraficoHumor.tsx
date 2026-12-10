@@ -39,6 +39,13 @@ const H = Y_EIXO + 8
 const OPACIDADE_NIVEL = [0, 0.3, 0.6, 0.95]
 const ROTULO_ADESAO = { total: 'tomou tudo', parcial: 'tomou parte', nenhuma: 'não tomou' } as const
 
+/** Balão perto da borda do gráfico se alinha para dentro, para não sair da área visível no celular. */
+function ancoraDica(fracao: number): string {
+  if (fracao > 0.6) return 'translateX(calc(-100% + 14px))'
+  if (fracao < 0.15) return 'translateX(-14px)'
+  return 'translateX(-50%)'
+}
+
 export function GraficoHumor({ registros, menstruacoes, medicacoes, hoje, dias = 60, mostrarCiclo }: Props) {
   const [foco, setFoco] = useState<number | null>(null)
   const [tabela, setTabela] = useState(false)
@@ -223,7 +230,7 @@ export function GraficoHumor({ registros, menstruacoes, medicacoes, hoje, dias =
           </svg>
 
           {foco !== null && diaFoco && (
-            <div className="dica-grafico" style={{ left: `${((X(foco) + dw / 2) / W) * 100}%` }}>
+            <div className="dica-grafico" style={{ left: `${((X(foco) + dw / 2) / W) * 100}%`, transform: ancoraDica(((X(foco) + dw / 2) / W)) }}>
               <strong>{formatarDia(diaFoco)}</strong>
               {faseFoco && <div>Fase: {ROTULO_FASE[faseFoco.fase]}{faseFoco.previsto ? ' (prevista)' : ''}</div>}
               {regFoco ? (

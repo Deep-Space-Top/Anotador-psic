@@ -24,10 +24,12 @@ O desenho completo (referências, ciclos clínicos e evidências, algoritmos, mo
 
 Sem instalador: o app roda no navegador a partir do código. Precisa de Node 22 e de Chrome ou Chromium.
 
+O repositório é privado. Clone com a CLI do GitHub (`gh auth login`, depois `gh repo clone Deep-Space-Top/anotador-psic`) ou com `git clone` usando seu token.
+
 ```bash
-git clone https://github.com/Deep-Space-Top/anotador-psic.git
+gh repo clone Deep-Space-Top/anotador-psic
 cd anotador-psic
-git checkout claude/project-thread-y3xkb9   # estado atual; depois que entrar na main, use main
+git checkout claude/project-thread-y3xkb9   # só enquanto este ramo não entrar na main; depois use main
 npm ci
 npm run build
 npm run preview -- --host 127.0.0.1 --port 4173

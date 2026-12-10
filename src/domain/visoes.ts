@@ -1,5 +1,5 @@
 import { estatisticaCiclo, faseNoDia, iniciosOrdenados, PARAMETROS_CICLO, type FaseOuIndeterminada } from './ciclo'
-import { diferencaDias, type DiaISO } from './datas'
+import { diferencaDias, somarDias, type DiaISO } from './datas'
 import type { Menstruacao, RegistroDiario } from './tipos'
 
 /**
@@ -111,6 +111,8 @@ export function faseProjetada(
   const registro = passadas.find((m) => m.inicio === ultimo)
   const L = estatisticaCiclo(passadas).duracaoTipica
   const diasMenstruacao = registro?.fim ? diferencaDias(registro.fim, ultimo) + 1 : PARAMETROS_CICLO.menstruacaoPadrao
+  // Atrasada: a data prevista já passou, então o futuro não tem ciclo para projetar até uma nova menstruação.
+  if (somarDias(ultimo, L) <= hoje) return { fase: 'indeterminada', previsto: true }
   const posicao = ((diferencaDias(dia, ultimo) % L) + L) % L
   return { fase: faseNoDia(posicao + 1, L, diasMenstruacao), previsto: true }
 }
