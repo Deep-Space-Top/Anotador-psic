@@ -15,7 +15,7 @@ O mesmo código roda como app instalável no navegador (Android, Chromebook, qua
 - **Humor e sono:** registro diário no formato do NIMH Life Chart (elevado, deprimido, irritabilidade, ansiedade de 0 a 3, energia, sono, adesão, álcool e drogas) e gráfico com a fase do ciclo por baixo. Mudanças de dose aparecem marcadas.
 - **Sinais para avaliar:** padrão pré-menstrual adaptado do C-PASS, sequências hipomaníacas/maníacas/depressivas, dias mistos, possível ciclagem rápida, queda de sono, falha de adesão. São padrões nos registros, nunca diagnósticos.
 - **Cofre cifrado:** AES-GCM 256 com a WebCrypto; a chave fica embrulhada pela senha de cada aparelho (PBKDF2, 600 mil iterações). Bloqueio após 10 min em segundo plano.
-- **Sincronização:** pareamento por QR code e relay que só vê dados cifrados. Backup cifrado em arquivo como alternativa sem servidor.
+- **Sincronização:** pareamento por QR code lido pela câmera dentro do próprio app. A sincronização mora no mesmo endereço do app (Cloudflare, plano gratuito) e só vê dados cifrados; ninguém precisa montar servidor. Backup cifrado em arquivo como alternativa sem internet.
 - **Paciente de exemplo** fictícia, para conhecer os gráficos sem digitar dados reais.
 
 O desenho completo (referências, ciclos clínicos e evidências, algoritmos, modelo de dados, LGPD e CFP) está em [docs/PROJETO.md](docs/PROJETO.md).
@@ -24,7 +24,7 @@ O desenho completo (referências, ciclos clínicos e evidências, algoritmos, mo
 
 ### Android, Chromebook, notebook com Android
 
-1. Publique o app num endereço HTTPS (veja "Publicar o app" abaixo).
+1. Publique o app (veja "Publicar o app com sincronização" abaixo). Isso é feito uma vez só.
 2. Abra o endereço no Chrome e toque em **Instalar app** (menu ⋮ ou ícone na barra de endereço).
 3. O app fica na tela inicial e abre sem internet.
 
@@ -37,32 +37,41 @@ Os instaladores ainda não têm assinatura de código: na primeira abertura o Wi
 
 ## Sincronizar celular e computador
 
-1. Crie o cofre no computador.
-2. Configure o endereço do relay em **Sincronização** (veja [relay/README.md](relay/README.md)).
-3. Ainda em Sincronização, informe o endereço público do app e toque em **Mostrar QR code**.
-4. No celular, leia o QR com a câmera. O link abre o app, que pede uma senha para o celular e baixa os dados.
+1. Abra o app pelo endereço publicado e crie o cofre. A sincronização liga sozinha: o app acha o servidor no próprio endereço.
+2. Em **Sincronização**, digite a senha e toque em **Mostrar QR code**.
+3. No outro aparelho, abra o app, toque em **Parear com outro aparelho** e depois em **Ler QR code com a câmera**. Crie a senha desse aparelho e pronto: os dados descem cifrados.
 
-Dali em diante cada aparelho sincroniza sozinho ao abrir, alguns segundos depois de cada alteração e a cada minuto. Sem relay, use **Baixar backup** num aparelho e **Importar backup deste cofre** no outro.
+No iPhone, faça o passo 3 **dentro do app instalado na Tela de Início**, não pela câmera do sistema: o Safari e o app instalado guardam os dados separados, e o QR lido pela câmera do sistema abriria o Safari.
+
+Dali em diante cada aparelho sincroniza sozinho ao abrir, alguns segundos depois de cada alteração e a cada minuto. Sem internet, use **Baixar backup** num aparelho e **Importar backup deste cofre** no outro.
 
 <img src="docs/img/celular.png" alt="App no celular" width="300">
 
-## Publicar o app (PWA)
+## Publicar o app com sincronização (Cloudflare, grátis)
 
-O site entrega só o código: os dados nunca passam por ele.
+Um único Worker da Cloudflare entrega o app e guarda os dados cifrados para a sincronização, no mesmo endereço. O servidor nunca recebe a chave do cofre. Cada cofre fica num Durable Object com SQLite próprio.
 
-- **Cloudflare Pages:** conecte este repositório, comando de build `npm run build`, pasta de saída `dist`.
-- **Netlify:** mesmo comando e pasta; ou rode `npm run build` e arraste a pasta `dist` em app.netlify.com/drop.
-- O GitHub Pages só publica repositório privado em plano pago.
+1. Crie uma conta gratuita em [dash.cloudflare.com](https://dash.cloudflare.com/sign-up).
+2. No painel, vá em **Workers & Pages** → **Create application** → **GitHub**, autorize o acesso a este repositório e escolha-o.
+3. Dê ao projeto o nome **anotador** (precisa ser igual ao `name` do `wrangler.jsonc`) e clique em **Save and Deploy**. Não precisa preencher comando de build: o `wrangler.jsonc` já diz para rodar `npm run build`.
+4. O endereço fica parecido com `https://anotador.<sua-conta>.workers.dev`. É ele que você abre no celular e no computador.
+
+A cada push na `main` a Cloudflare publica de novo sozinha, usando os minutos de build da Cloudflare (não os do GitHub Actions).
+
+O plano gratuito permite 100 mil requisições por dia ao servidor de sincronização, folga para vários consultórios (arquivos do app não contam). Se um dia precisar, o mesmo servidor existe em Node para hospedar por conta própria: veja [relay/README.md](relay/README.md).
+
+**Programa de desktop achando o servidor sozinho:** em *Settings → Secrets and variables → Actions → Variables* do GitHub, crie `ENDERECO_APP` com o endereço do app. Os próximos instaladores já saem configurados. Sem isso, o programa pega o servidor do QR code no pareamento, ou você digita o endereço em Sincronização.
 
 ## Desenvolvimento
 
 ```bash
 npm install
 npm run dev          # app em http://localhost:5173
-npm test             # 56 testes: ciclo, sinais, criptografia, cofre, sincronização, relay
+npm test             # 62 testes: ciclo, sinais, criptografia, cofre, sincronização, relay
+npm run site:dev     # app + sincronização como na Cloudflare, em http://localhost:8787
 npm run typecheck
 npm run build        # PWA em dist/
-npm run relay        # relay local na porta 8787
+npm run relay        # relay em Node na porta 8787 (o npm run dev manda /api para ele)
 npm run desktop:dev  # programa de desktop (precisa do Rust e, no Linux, do WebKitGTK)
 ```
 
@@ -72,7 +81,8 @@ npm run desktop:dev  # programa de desktop (precisa do Rust e, no Linux, do WebK
 | `src/cofre` | Criptografia, relógio lógico híbrido, armazenamento IndexedDB, cofre |
 | `src/sync` | Cliente do relay, rodada de sincronização, link de pareamento |
 | `src/ui` | Telas em React e gráficos em SVG |
-| `relay` | Servidor de sincronização sem dependências, com Dockerfile |
+| `relay` | Núcleo do servidor de sincronização (comum ao Worker e ao Node) e versão em Node com Dockerfile |
+| `worker` | Worker da Cloudflare: entrega o app e a sincronização em `/api` (Durable Objects) |
 | `src-tauri` | Empacotamento de desktop (Tauri 2) |
 
 ## Privacidade

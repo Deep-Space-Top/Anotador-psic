@@ -10,14 +10,22 @@ export interface ResultadoSync {
 const META_CURSOR = 'sync-cursor'
 const META_RELAY = 'sync-relay'
 const META_ULTIMA = 'sync-ultima'
-const LOTE_ENVIO = 200
+// Lotes pequenos deixam cada requisição leve (o plano gratuito da Cloudflare limita o tempo de CPU).
+const LOTE_ENVIO = 100
 
+/** Endereço do relay em uso, ou undefined se a sincronização está desligada ou ainda não foi configurada. */
 export async function relayConfigurado(cofre: Cofre): Promise<string | undefined> {
-  return cofre.arm.lerMeta<string>(META_RELAY)
+  return (await cofre.arm.lerMeta<string>(META_RELAY)) || undefined
 }
 
+/** true quando a pessoa desligou a sincronização de propósito: aí o app não configura sozinho. */
+export async function relayDesligado(cofre: Cofre): Promise<boolean> {
+  return (await cofre.arm.lerMeta<string>(META_RELAY)) === ''
+}
+
+/** Define o relay. null desliga a sincronização (e impede a configuração automática). */
 export async function configurarRelay(cofre: Cofre, url: string | null): Promise<void> {
-  await cofre.arm.gravarMeta(META_RELAY, url ? url.trim().replace(/\/+$/, '') : undefined)
+  await cofre.arm.gravarMeta(META_RELAY, url ? url.trim().replace(/\/+$/, '') : '')
   await cofre.arm.gravarMeta(META_CURSOR, 0)
 }
 

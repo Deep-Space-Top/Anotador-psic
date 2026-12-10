@@ -1,0 +1,22 @@
+// Publicação na Cloudflare (plano gratuito): o app e a sincronização no mesmo endereço.
+// Passo a passo no README, seção "Publicar o app com sincronização".
+// O wrangler não fica nas dependências (pesa ~200 MB e deixaria o CI mais lento): a Cloudflare e o
+// "npm run site:dev" baixam sob demanda.
+{
+  "name": "anotador",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  // A Cloudflare roda o build antes de publicar; não é preciso configurar comando de build no painel.
+  "build": { "command": "npm run build" },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Só /api passa pelo Worker; o resto é arquivo estático e não conta no limite de requisições.
+    "run_worker_first": ["/api", "/api/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "COFRES", "class_name": "CofreRelay" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CofreRelay"] }]
+}

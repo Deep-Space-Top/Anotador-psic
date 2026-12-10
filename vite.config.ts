@@ -31,6 +31,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: 'index.html',
+        // /api é o servidor de sincronização (Worker da Cloudflare): nunca responder do cache.
+        navigateFallbackDenylist: [/^\/api\//],
       },
     }),
   ],
@@ -38,6 +40,8 @@ export default defineConfig({
     // Tauri usa a porta fixa em desenvolvimento.
     port: 5173,
     strictPort: true,
+    // Em desenvolvimento, /api vai para o relay local (npm run relay), como no site publicado.
+    proxy: { '/api': 'http://127.0.0.1:8787' },
   },
   test: {
     environment: 'node',

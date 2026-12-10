@@ -1,0 +1,40 @@
+/* Leitor de QR code dentro do app (pareamento). */
+.leitor-qr {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+
+.leitor-qr-visor {
+  position: relative;
+  width: min(100%, 360px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #111;
+}
+
+.leitor-qr-visor video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Moldura que mostra onde enquadrar o QR. */
+.leitor-qr-mira {
+  position: absolute;
+  inset: 16%;
+  border: 3px solid rgb(255 255 255 / 0.9);
+  border-radius: 12px;
+  box-shadow: 0 0 0 999px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}
+
+.leitor-qr-estado {
+  position: absolute;
+  inset: auto 0 0.75rem;
+  text-align: center;
+  color: #fff;
+  font-size: 0.9rem;
+}

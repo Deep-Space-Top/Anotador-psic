@@ -11,17 +11,21 @@
     "typecheck": "tsc -b",
     "lint": "oxlint",
     "relay": "node relay/server.mjs",
+    "site:dev": "npx wrangler@4 dev",
+    "site:deploy": "npx wrangler@4 deploy",
     "tauri": "tauri",
     "desktop:dev": "tauri dev",
     "desktop:build": "tauri build"
   },
   "dependencies": {
     "dexie": "^4.4.7",
+    "jsqr": "^1.4.0",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261208.1",
     "@tauri-apps/cli": "^2.13.0",
     "@types/node": "^26.6.6",
     "@types/qrcode": "^1.5.6",

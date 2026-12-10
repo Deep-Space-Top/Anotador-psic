@@ -1,10 +1,12 @@
-import { useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent } from 'react'
 import type { Armazenamento } from '../cofre/armazenamento'
 import { Cofre } from '../cofre/cofre'
 import { SenhaIncorreta } from '../cofre/cripto'
+import { configurarRelayAutomatico } from '../sync/descoberta'
 import { configurarRelay, sincronizar } from '../sync/sincronizar'
 import { lerLinkPareamento } from '../sync/pareamento'
 import { Campo } from './comum'
+import { LeitorQR } from './LeitorQR'
 import { ir, useRota } from './rotas'
 
 interface Props {
@@ -117,40 +119,92 @@ function CriarCofre({ arm, aoAbrir, voltar }: { arm: Armazenamento; aoAbrir: (c:
   )
 }
 
+/** iPhone ou iPad no Safari, fora do app instalado na Tela de Início. */
+function iosNoNavegador(): boolean {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  const instalado = (navigator as Navigator & { standalone?: boolean }).standalone === true || matchMedia('(display-mode: standalone)').matches
+  return ios && !instalado
+}
+
 function ParearAparelho({ arm, aoAbrir, linkInicial, voltar }: { arm: Armazenamento; aoAbrir: (c: Cofre) => void; linkInicial: string; voltar: () => void }) {
   const { erro, ocupado, enviar } = useEnvio()
+  const [link, setLink] = useState(linkInicial)
+  const [lendo, setLendo] = useState(false)
+  const [copiado, setCopiado] = useState(false)
+  const [colando, setColando] = useState(() => linkInicial !== '' && lerLinkPareamento(linkInicial) === null)
+  const linkValido = lerLinkPareamento(link) !== null
+  const noSafari = iosNoNavegador()
+
+  const aoLer = useCallback((texto: string) => {
+    if (!lerLinkPareamento(texto)) return false
+    setLink(texto)
+    setLendo(false)
+    return true
+  }, [])
+
   return (
     <form
       className="cartao"
       onSubmit={enviar(async (form) => {
-        const link = String(new FormData(form).get('link') ?? '')
         const dados = lerLinkPareamento(link)
         if (!dados) throw new Error('Link de pareamento inválido. Gere outro QR code no aparelho de origem.')
         const cofre = await Cofre.instalarChave(arm, dados.chave, lerSenhaNova(form))
-        if (dados.relay) {
-          await configurarRelay(cofre, dados.relay)
-          try {
-            await sincronizar(cofre)
-          } catch {
-            /* a sincronização automática tenta de novo depois */
-          }
+        try {
+          // O link traz o servidor de sincronização; se não trouxer, procura no próprio site.
+          if (dados.relay) await configurarRelay(cofre, dados.relay)
+          else await configurarRelayAutomatico(cofre)
+          await sincronizar(cofre)
+        } catch {
+          /* a sincronização automática tenta de novo depois */
         }
         aoAbrir(cofre)
         ir('/')
       })}
     >
       <h2>Parear com outro aparelho</h2>
-      <p>No aparelho que já tem o cofre, abra Sincronização e toque em "Mostrar QR code". Leia o QR com a câmera deste aparelho, ou cole aqui o link que aparece embaixo dele.</p>
-      <Campo rotulo="Link de pareamento">
-        <textarea name="link" rows={3} defaultValue={linkInicial} required />
-      </Campo>
+      <p>No aparelho que já tem o cofre, abra Sincronização e toque em "Mostrar QR code". Depois leia o QR por aqui.</p>
+      {noSafari && (
+        <div className="aviso">
+          <p>
+            <strong>No iPhone, faça o pareamento dentro do app instalado.</strong> O Safari e o app da Tela de Início guardam os dados separados. Se ainda não
+            instalou, toque em Compartilhar, depois em "Adicionar à Tela de Início", abra o app por lá e pareie de novo.
+          </p>
+          {linkValido && (
+            <button
+              type="button"
+              className="botao-secundario"
+              onClick={async () => {
+                await navigator.clipboard.writeText(link)
+                setCopiado(true)
+              }}
+            >
+              {copiado ? 'Link copiado. Cole no app instalado.' : 'Copiar o link para colar no app instalado'}
+            </button>
+          )}
+        </div>
+      )}
+      {lendo ? (
+        <LeitorQR aoLer={aoLer} aoFechar={() => setLendo(false)} />
+      ) : linkValido ? (
+        <p className="ok-texto">QR code lido. Agora crie a senha deste aparelho.</p>
+      ) : (
+        <button type="button" className="botao" onClick={() => setLendo(true)}>
+          Ler QR code com a câmera
+        </button>
+      )}
+      <details open={colando} onToggle={(e) => setColando(e.currentTarget.open)}>
+        <summary>Colar o link em vez de usar a câmera</summary>
+        <Campo rotulo="Link de pareamento">
+          <textarea name="link" rows={3} value={link} onChange={(e) => setLink(e.target.value)} />
+        </Campo>
+      </details>
       <SenhaNova />
       {erro && <p className="erro">{erro}</p>}
       <div className="acoes">
         <button type="button" className="botao-secundario" onClick={voltar}>
           Voltar
         </button>
-        <button className="botao" disabled={ocupado}>
+        <button className="botao" disabled={ocupado || !linkValido}>
           {ocupado ? 'Pareando…' : 'Parear'}
         </button>
       </div>

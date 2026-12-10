@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import { SenhaIncorreta } from '../cofre/cripto'
 import { hojeLocal } from '../domain/datas'
+import { descobrirRelay, enderecoDoSite, enderecoPublicoPadrao } from '../sync/descoberta'
 import { configurarRelay } from '../sync/sincronizar'
 import { criarLinkPareamento } from '../sync/pareamento'
 import { baixarArquivo, Campo, Secao } from './comum'
@@ -11,12 +12,18 @@ import { useSync } from './sincronizacaoAuto'
 const META_ENDERECO_APP = 'endereco-app'
 const SEGUNDOS_QR = 120
 
-/** Endereço que o outro aparelho deve abrir: o próprio site, ou o configurado quando estamos no programa de desktop. */
-function enderecoAtualPublico(): string | null {
-  const { protocol, hostname, origin, pathname } = window.location
-  if (protocol !== 'https:' && protocol !== 'http:') return null
-  if (hostname === 'tauri.localhost') return null
-  return origin + pathname
+/** O relay em uso é o do próprio site de onde o app foi aberto? */
+function relayDoProprioSite(relay: string | undefined): boolean {
+  const site = enderecoDoSite()
+  return !!relay && !!site && relay === `${site.replace(/\/+$/, '')}/api`
+}
+
+function host(url: string): string {
+  try {
+    return new URL(url).host
+  } catch {
+    return url
+  }
 }
 
 export function Sincronizacao() {
@@ -36,10 +43,10 @@ export function Sincronizacao() {
   }, [sync.relay])
 
   useEffect(() => {
-    void cofre.arm.lerMeta<string>(META_ENDERECO_APP).then((v) => setEnderecoApp(v ?? enderecoAtualPublico() ?? ''))
+    void cofre.arm.lerMeta<string>(META_ENDERECO_APP).then((v) => setEnderecoApp(v ?? enderecoPublicoPadrao(sync.relay)))
     void cofre.pendentes().then((p) => setPendentes(p.length))
     void navigator.storage?.persisted?.().then(setPersistente)
-  }, [cofre, sync.ultima])
+  }, [cofre, sync.ultima, sync.relay])
 
   useEffect(() => {
     if (!qr) return
@@ -71,35 +78,60 @@ export function Sincronizacao() {
       {mensagem && <p className="ok-texto">{mensagem}</p>}
       {erro && <p className="erro">{erro}</p>}
 
-      <Secao titulo="Relay">
-        <p className="txt-fraco nota">O relay é o servidor que passa os dados cifrados de um aparelho para o outro. Ele não tem a chave e não consegue ler nada.</p>
-        <form
-          className="linha-form"
-          onSubmit={async (e) => {
-            e.preventDefault()
-            try {
-              if (relay && !/^https?:\/\//.test(relay)) throw new Error('O endereço precisa começar com https://')
-              await configurarRelay(cofre, relay || null)
-              await sync.recarregar()
-              await sync.sincronizarAgora()
-              avisar(relay ? 'Relay salvo.' : 'Sincronização desligada.')
-            } catch (err) {
-              falhar(err)
-            }
-          }}
-        >
-          <Campo rotulo="Endereço do relay">
-            <input type="url" value={relay} onChange={(e) => setRelay(e.target.value)} placeholder="https://relay.seudominio.com.br" />
-          </Campo>
-          <button className="botao-secundario">Salvar</button>
+      <Secao titulo="Servidor de sincronização">
+        <p className="txt-fraco nota">
+          O servidor só passa os dados cifrados de um aparelho para o outro. Ele não tem a chave e não consegue ler nada.
+        </p>
+        <p>
+          {sync.relay ? (
+            <>
+              Sincronizando por <strong>{host(sync.relay)}</strong>
+              {relayDoProprioSite(sync.relay) && ', o mesmo endereço do app'}.
+            </>
+          ) : (
+            'Sincronização desligada. Os dados ficam só neste aparelho.'
+          )}
+        </p>
+        <div className="linha-form">
           <button type="button" className="botao" disabled={!sync.relay || sync.rodando} onClick={() => void sync.sincronizarAgora()}>
             {sync.rodando ? 'Sincronizando…' : 'Sincronizar agora'}
           </button>
-        </form>
+        </div>
         <p className="txt-fraco">
           {sync.ultima ? `Última sincronização: ${new Date(sync.ultima).toLocaleString('pt-BR')}` : 'Ainda não sincronizou.'} · {pendentes} alteração(ões) aguardando envio
           {sync.erro && <span className="alerta-texto"> · Erro: {sync.erro}</span>}
         </p>
+        <details>
+          <summary>Trocar ou desligar o servidor</summary>
+          <form
+            className="linha-form"
+            onSubmit={async (e) => {
+              e.preventDefault()
+              try {
+                if (!relay.trim()) {
+                  await configurarRelay(cofre, null)
+                  await sync.recarregar()
+                  avisar('Sincronização desligada.')
+                  return
+                }
+                const achado = await descobrirRelay(relay)
+                if (!achado) throw new Error('Não encontrei o servidor de sincronização nesse endereço. Confira se é o endereço do app publicado (ou do relay próprio).')
+                await configurarRelay(cofre, achado)
+                setRelay(achado)
+                await sync.recarregar()
+                await sync.sincronizarAgora()
+                avisar(`Sincronizando por ${host(achado)}.`)
+              } catch (err) {
+                falhar(err)
+              }
+            }}
+          >
+            <Campo rotulo="Endereço do app ou do relay" dica="Normalmente é o mesmo endereço onde o app está publicado. Deixe em branco para desligar.">
+              <input type="url" value={relay} onChange={(e) => setRelay(e.target.value)} placeholder="https://anotador.seunome.workers.dev" />
+            </Campo>
+            <button className="botao-secundario">Salvar</button>
+          </form>
+        </details>
       </Secao>
 
       <Secao titulo="Parear outro aparelho">
@@ -137,8 +169,8 @@ export function Sincronizacao() {
         ) : (
           <div className="qr">
             <img src={qr.imagem} alt="QR code de pareamento" width={320} height={320} />
-            <p>Leia com a câmera do outro aparelho. Some em {restante} s.</p>
-            {!sync.relay && <p className="alerta-texto">Sem relay configurado, o outro aparelho recebe a chave mas não os dados. Configure o relay ou use o backup.</p>}
+            <p>No outro aparelho, abra o app, toque em "Parear com outro aparelho" e depois em "Ler QR code com a câmera". Some em {restante} s.</p>
+            {!sync.relay && <p className="alerta-texto">Sem servidor de sincronização, o outro aparelho recebe a chave mas não os dados. Use o backup em arquivo para levar os dados.</p>}
             <details>
               <summary>Copiar link em vez de usar a câmera</summary>
               <textarea readOnly rows={3} value={qr.link} onFocus={(e) => e.currentTarget.select()} />
@@ -152,7 +184,7 @@ export function Sincronizacao() {
 
       <Secao titulo="Backup em arquivo">
         <p className="txt-fraco nota">
-          O arquivo sai cifrado. Para restaurar num aparelho novo, use a senha deste aparelho. Também serve para levar os dados a outro aparelho pareado sem relay.
+          O arquivo sai cifrado. Para restaurar num aparelho novo, use a senha deste aparelho. Também serve para levar os dados a outro aparelho pareado sem servidor de sincronização.
         </p>
         <div className="linha-form">
           <button

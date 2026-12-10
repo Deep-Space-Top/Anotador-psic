@@ -18,19 +18,26 @@ let n = 0
 const novoArm = () => new ArmazenamentoIndexedDB(`teste-sync-${n++}`)
 const paciente = (nome: string): Paciente => ({ tipo: 'paciente', nome, acompanharCiclo: true, situacaoReprodutiva: 'ciclando', status: 'ativa' })
 
-let servidor: Server
+// RELAY_EXTERNO=http://127.0.0.1:8788/api roda os mesmos testes contra outro relay (por exemplo, o Worker em `wrangler dev`).
+const externo = process.env.RELAY_EXTERNO
+let servidor: Server | undefined
 let dir: string
 let url: string
 
 beforeAll(async () => {
+  if (externo) {
+    url = externo
+    return
+  }
   dir = await mkdtemp(join(tmpdir(), 'relay-'))
   servidor = criarRelay({ dir })
-  await new Promise<void>((ok) => servidor.listen(0, '127.0.0.1', ok))
+  await new Promise<void>((ok) => servidor!.listen(0, '127.0.0.1', ok))
   url = `http://127.0.0.1:${(servidor.address() as AddressInfo).port}`
 })
 
 afterAll(async () => {
-  await new Promise((ok) => servidor.close(ok))
+  if (!servidor) return
+  await new Promise((ok) => servidor!.close(ok))
   await rm(dir, { recursive: true, force: true })
 })
 
@@ -87,7 +94,7 @@ describe('sincronização pelo relay', () => {
     expect(await sincronizar(computador)).toMatchObject({ enviados: 0, recebidos: 0 })
   })
 
-  it('o relay guarda só texto cifrado', async () => {
+  it.skipIf(externo)('o relay guarda só texto cifrado', async () => {
     const { computador } = await parear()
     await computador.salvar(paciente('Nome Secreto Da Paciente'))
     await sincronizar(computador)
