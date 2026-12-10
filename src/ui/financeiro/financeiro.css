@@ -1,0 +1,349 @@
+/* Pagamentos: selos, bloco do formulário de sessão, aba da paciente e página Financeiro. */
+
+.selo-pago {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.selo-pendente {
+  border-color: var(--aviso, #8a5a00);
+  color: var(--aviso, #8a5a00);
+  background: var(--alergia-fundo);
+}
+
+.selo-pacote {
+  border-color: var(--primaria);
+  color: var(--primaria);
+}
+
+.selo-neutro {
+  color: var(--texto-fraco);
+}
+
+@media (prefers-color-scheme: dark) {
+  .selo-pendente {
+    color: var(--aviso, #e0a440);
+    border-color: var(--aviso, #e0a440);
+  }
+}
+
+/* Controle segmentado com rádios (ex.: Por sessão | Pacote | Sem cobrança) */
+.segmentado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.segmentado label {
+  position: relative;
+  display: inline-flex;
+}
+
+.segmentado input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.segmentado span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0.3rem 0.9rem;
+  border: 1px solid var(--borda-campo, var(--borda));
+  border-radius: 999px;
+  background: var(--superficie);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.segmentado input:checked + span {
+  background: var(--primaria);
+  border-color: var(--primaria);
+  color: var(--primaria-texto);
+  font-weight: 600;
+}
+
+.segmentado input:focus-visible + span {
+  outline: 2px solid var(--primaria);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .segmentado span {
+    min-height: 2.75rem;
+  }
+}
+
+/* Bloco de pagamento no formulário de sessão */
+.pagamento-sessao {
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 0.6rem 0.75rem 0.75rem;
+  margin: 0;
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.pagamento-sessao legend {
+  font-size: 0.85rem;
+  color: var(--texto-fraco);
+  padding: 0 0.3rem;
+}
+
+.pagamento-linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: end;
+}
+
+.pagamento-linha .campo {
+  flex: 1 1 9rem;
+}
+
+.pagamento-linha .campo-valor {
+  flex: 0 1 8rem;
+}
+
+.opcao-paga {
+  min-height: 2.5rem;
+}
+
+.pagamento-info {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+/* Números de destaque (recebido, a receber, sessões) */
+.numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.numero {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.secao .numero {
+  background: var(--fundo);
+}
+
+.numero-rotulo {
+  font-size: 0.85rem;
+  color: var(--texto-fraco);
+}
+
+.numero-valor {
+  font-size: 1.35rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.numero-detalhe {
+  font-size: 0.8125rem;
+  color: var(--texto-fraco);
+}
+
+.numero.pendente .numero-valor {
+  color: var(--aviso, #8a5a00);
+}
+
+@media (prefers-color-scheme: dark) {
+  .numero.pendente .numero-valor {
+    color: var(--aviso, #e0a440);
+  }
+}
+
+/* Pacotes */
+.lista-pacotes {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.75rem;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.pacote {
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 0.6rem 0.75rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.pacote.esgotado {
+  color: var(--texto-fraco);
+}
+
+.pacote-topo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: baseline;
+}
+
+.pacote-barra {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--grade);
+  overflow: hidden;
+}
+
+.pacote-barra > span {
+  display: block;
+  height: 100%;
+  background: var(--primaria);
+}
+
+.pacote.esgotado .pacote-barra > span {
+  background: var(--eixo);
+}
+
+/* Lista de sessões não pagas, com seleção */
+.lista-pendentes {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.75rem;
+  display: grid;
+}
+
+.lista-pendentes li {
+  border-bottom: 1px solid var(--grade);
+}
+
+.lista-pendentes label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.6rem;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.25rem 0;
+  cursor: pointer;
+}
+
+.lista-pendentes input[type='checkbox'] {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  flex: none;
+}
+
+.lista-pendentes .valor {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Navegação de período (‹ março de 2026 ›) */
+.periodo-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.periodo-nav .periodo-nome {
+  font-weight: 600;
+  min-width: 9rem;
+  text-align: center;
+}
+
+.periodo-nav button.seta {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--borda-campo, var(--borda));
+  border-radius: 8px;
+  background: var(--superficie);
+  cursor: pointer;
+  font-size: 1.1rem;
+}
+
+.periodo-nav .espaco {
+  flex: 1;
+}
+
+/* Tabelas de valores */
+.tabela td.num,
+.tabela th.num {
+  text-align: right;
+}
+
+.tabela tfoot td {
+  font-weight: 650;
+  border-top: 2px solid var(--borda);
+}
+
+.tabela .barra-mes {
+  display: inline-block;
+  height: 0.6rem;
+  border-radius: 2px;
+  background: var(--primaria);
+  vertical-align: middle;
+}
+
+.fechamento {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.aviso-fechamento {
+  border-left: 4px solid var(--aviso, #8a5a00);
+  background: var(--alergia-fundo);
+  padding: 0.5rem 0.75rem;
+  border-radius: 4px;
+  margin: 0;
+}
+
+.problemas {
+  margin: 0.25rem 0 0.5rem;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.acoes-esquerda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+@media (max-width: 600px) {
+  .botao,
+  .botao-secundario {
+    white-space: normal;
+  }
+}
+
+/* Bloco "Outra pessoa paga" dentro do combinado */
+.detalhes-pagador summary {
+  cursor: pointer;
+  padding: 0.4rem 0;
+  font-size: 0.95rem;
+}
+
+.detalhes-pagador summary:focus-visible {
+  outline: 2px solid var(--primaria);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .detalhes-pagador summary {
+    min-height: 2.75rem;
+    display: flex;
+    align-items: center;
+  }
+}

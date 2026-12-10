@@ -4,6 +4,9 @@ import { formatarDia, hojeLocal } from '../../domain/datas'
 import type { NivelRisco, Paciente, Sessao } from '../../domain/tipos'
 import { Campo, Dia, Secao, Vazio } from '../comum'
 import { useCofre, useRegistros } from '../contexto'
+import { CamposPagamento, lerPagamento } from '../financeiro/CamposPagamento'
+import { useSituacao } from '../financeiro/dados'
+import { SeloPagamento } from '../financeiro/SeloPagamento'
 import { ir } from '../rotas'
 
 const ROTULO_RISCO: Record<NivelRisco, string> = {
@@ -17,6 +20,7 @@ const ROTULO_RISCO: Record<NivelRisco, string> = {
 /** Evolução primeiro. Data, modalidade, duração e risco ficam numa linha que abre os campos. */
 function FormularioSessao({
   pacienteId,
+  paciente,
   id,
   sessao,
   ultimoPlano,
@@ -24,6 +28,7 @@ function FormularioSessao({
   aoCancelar,
 }: {
   pacienteId: string
+  paciente: Paciente
   id?: string
   sessao?: Sessao
   ultimoPlano?: Sessao
@@ -55,6 +60,8 @@ function FormularioSessao({
           intervencoes: String(f.get('intervencoes') ?? '').trim() || undefined,
           plano: String(f.get('plano') ?? '').trim() || undefined,
           risco,
+          pagamento: lerPagamento(f, data),
+          importadoDe: sessao?.importadoDe,
         }
         await cofre.salvar(registro, id)
         aoConcluir(registro)
@@ -100,6 +107,7 @@ function FormularioSessao({
       <Campo rotulo="Plano para a próxima sessão">
         <textarea name="plano" rows={2} defaultValue={sessao?.plano} />
       </Campo>
+      <CamposPagamento pacienteId={pacienteId} sessaoId={id} cobranca={paciente.cobranca} atual={sessao?.pagamento} dataSessao={data} />
       <div className="acoes">
         <button type="button" className="botao-secundario" onClick={aoCancelar}>
           Cancelar
@@ -151,23 +159,29 @@ export function Sessoes({
   const ordenadas = [...sessoes].sort((a, b) => (a.dados.data < b.dados.data ? 1 : -1))
   const sessaoEditada = editando ? cofre.obter(editando, 'sessao')?.dados : undefined
   const ultimoPlano = ordenadas.map((s) => s.dados).find((s) => s.plano)
+  const situacao = useSituacao(pacienteId)
 
   return (
     <div ref={raiz} className="ancora">
       <Secao
         titulo="Evolução das sessões"
         acao={
-          !novaAberta && (
-            <button
-              className="botao"
-              onClick={() => {
-                setNovaAberta(true)
-                setSalva(null)
-              }}
-            >
-              Nova sessão
+          <div className="acoes-esquerda">
+            <button className="botao-secundario" onClick={() => ir(`/paciente/${pacienteId}/importar?t=${Date.now()}`)}>
+              Importar anotações
             </button>
-          )
+            {!novaAberta && (
+              <button
+                className="botao"
+                onClick={() => {
+                  setNovaAberta(true)
+                  setSalva(null)
+                }}
+              >
+                Nova sessão
+              </button>
+            )}
+          </div>
         }
       >
         {salva && (
@@ -192,6 +206,7 @@ export function Sessoes({
         {novaAberta && (
           <FormularioSessao
             pacienteId={pacienteId}
+            paciente={paciente}
             ultimoPlano={ultimoPlano}
             aoConcluir={(s) => {
               setNovaAberta(false)
@@ -208,6 +223,7 @@ export function Sessoes({
                 <li key={id}>
                   <FormularioSessao
                     pacienteId={pacienteId}
+                    paciente={paciente}
                     id={id}
                     sessao={sessaoEditada}
                     aoConcluir={() => setEditando(null)}
@@ -228,6 +244,8 @@ export function Sessoes({
                   </span>
                   {fase && fase !== 'indeterminada' && <span className={`selo selo-fase fase-borda-${fase}`}>{ROTULO_FASE[fase]}</span>}
                   {(s.risco === 'moderado' || s.risco === 'alto') && <span className="selo selo-risco">Risco {ROTULO_RISCO[s.risco].toLowerCase()}</span>}
+                  <SeloPagamento estado={situacao.porSessao.get(id)} />
+                  {s.importadoDe && <span className="selo selo-neutro" title={`Importado de ${s.importadoDe}`}>Importada</span>}
                   <span className="espaco" />
                   <button className="botao-link" onClick={() => setEditando(id)}>
                     Editar

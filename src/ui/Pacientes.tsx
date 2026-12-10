@@ -36,9 +36,14 @@ export function Pacientes() {
     <div>
       <div className="barra-titulo">
         <h1>Pacientes</h1>
-        <button type="button" className="botao" onClick={() => setCriando((c) => !c)}>
-          {criando ? 'Cancelar' : 'Adicionar paciente'}
-        </button>
+        <div className="acoes-barra-titulo">
+          <button type="button" className="botao-secundario" onClick={() => ir(`/importar?t=${Date.now()}`)}>
+            Importar
+          </button>
+          <button type="button" className="botao" onClick={() => setCriando((c) => !c)}>
+            {criando ? 'Cancelar' : 'Adicionar paciente'}
+          </button>
+        </div>
       </div>
 
       {criando && (

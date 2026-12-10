@@ -9,12 +9,16 @@ import { Resumo } from './abas/Resumo'
 import { Sessoes } from './abas/Sessoes'
 import { CicloHumor } from './abas/CicloHumor'
 import { Ficha } from './abas/Ficha'
+import { AbaPagamentos } from './financeiro/AbaPagamentos'
+import { Importar } from './importar/Importar'
+import { Encaminhar } from './exportar/Encaminhar'
 
 const ABAS = [
   { id: 'resumo', rotulo: 'Resumo' },
   { id: 'sessoes', rotulo: 'Sessões' },
   { id: 'ciclo', rotulo: 'Ciclo e humor', curto: 'Ciclo' },
   { id: 'ficha', rotulo: 'Ficha' },
+  { id: 'pagamentos', rotulo: 'Pagamentos', curto: 'R$' },
 ] as const
 
 export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: string }) {
@@ -57,9 +61,14 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
       onFocus={(e) => /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && setEditando(true)}
       onBlur={(e) => /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && setEditando(false)}
     >
-      <button type="button" className="botao-link" onClick={() => irSeguro('/', '')}>
-        ← Pacientes
-      </button>
+      <div className="linha-voltar">
+        <button type="button" className="botao-link" onClick={() => irSeguro('/', '')}>
+          ← Pacientes
+        </button>
+        <button type="button" className="botao-link" onClick={() => irSeguro(`/paciente/${id}/encaminhar`, 'encaminhar')}>
+          Encaminhar ou exportar
+        </button>
+      </div>
       <header className="cabecalho-paciente">
         <h1>
           {nomeExibido(p)} {p.pronomes && <span className="txt-fraco">({p.pronomes})</span>}
@@ -112,6 +121,7 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
             aria-current={aba === a.id ? 'page' : undefined}
             className={aba === a.id ? 'aba ativa' : 'aba'}
             onClick={() => irSeguro(`/paciente/${id}/${a.id}`, a.id)}
+            aria-label={'curto' in a && a.curto.length < 3 ? a.rotulo : undefined}
           >
             <span className="rotulo-longo">{a.rotulo}</span>
             <span className="rotulo-curto">{'curto' in a ? a.curto : a.rotulo}</span>
@@ -132,6 +142,9 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
         />
       )}
       {aba === 'ficha' && <Ficha pacienteId={id} paciente={p} />}
+      {aba === 'pagamentos' && <AbaPagamentos pacienteId={id} paciente={p} />}
+      {aba === 'importar' && <Importar key={pedido} pacienteId={id} />}
+      {aba === 'encaminhar' && <Encaminhar pacienteId={id} paciente={p} />}
     </div>
   )
 }

@@ -6,9 +6,12 @@ import { Entrada } from './ui/Entrada'
 import { Pacientes } from './ui/Pacientes'
 import { PacienteDetalhe } from './ui/PacienteDetalhe'
 import { Sincronizacao } from './ui/Sincronizacao'
+import { PaginaFinanceiro } from './ui/financeiro/PaginaFinanceiro'
+import { Importar } from './ui/importar/Importar'
 import { useLinkDePareamento } from './ui/linkPareamento'
 import { ir, useRota } from './ui/rotas'
 import { SyncContexto, useSincronizacaoAuto } from './ui/sincronizacaoAuto'
+import './ui/modulos.css'
 
 const arm = new ArmazenamentoIndexedDB()
 
@@ -86,6 +89,8 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
   let conteudo
   if (secao === 'paciente' && id) conteudo = <PacienteDetalhe id={id} aba={aba} />
   else if (secao === 'sincronizacao') conteudo = <Sincronizacao />
+  else if (secao === 'financeiro') conteudo = <PaginaFinanceiro />
+  else if (secao === 'importar') conteudo = <Importar key={rota.params.get('t') ?? 'inicial'} />
   else if (secao === 'parear') conteudo = <p className="aviso">Este aparelho já tem um cofre. Para parear, abra o link num aparelho sem cofre.</p>
   else conteudo = <Pacientes />
 
@@ -99,6 +104,12 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
           Anotador
         </button>
         <nav className="topo-nav">
+          <button type="button" className={`botao-secundario botao-financeiro${secao === 'financeiro' ? ' ativo' : ''}`} onClick={() => ir('/financeiro')} aria-label="Financeiro" aria-current={secao === 'financeiro' ? 'page' : undefined}>
+            <span className="icone-financeiro" aria-hidden="true">
+              R$
+            </span>
+            <span className="texto-financeiro">Financeiro</span>
+          </button>
           <button
             type="button"
             className={`indicador-sync ${sync.erro ? 'com-erro' : sync.relay && !sync.rodando ? 'sincronizado' : ''}`}
