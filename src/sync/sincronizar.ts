@@ -1,4 +1,5 @@
 import type { Cofre } from '../cofre/cofre'
+import type { Envelope } from '../cofre/cripto'
 import { ClienteRelay } from './cliente'
 
 export interface ResultadoSync {
@@ -10,8 +11,29 @@ export interface ResultadoSync {
 const META_CURSOR = 'sync-cursor'
 const META_RELAY = 'sync-relay'
 const META_ULTIMA = 'sync-ultima'
-// Lotes pequenos deixam cada requisição leve (o plano gratuito da Cloudflare limita o tempo de CPU).
+// Lotes pequenos deixam cada requisição leve (o plano gratuito da Cloudflare limita o tempo de CPU)
+// e longe do limite de 5 MB por envio do relay, mesmo com anotações longas.
 const LOTE_ENVIO = 100
+const LOTE_BYTES = 1_000_000
+
+/** Divide os envelopes em lotes de até `maxItens` itens e cerca de `maxBytes` bytes. */
+export function dividirEmLotes<T extends Envelope>(envelopes: T[], maxItens = LOTE_ENVIO, maxBytes = LOTE_BYTES): T[][] {
+  const lotes: T[][] = []
+  let atual: T[] = []
+  let bytes = 0
+  for (const e of envelopes) {
+    const tamanho = e.id.length + e.hlc.length + e.iv.length + e.ct.length + 40
+    if (atual.length > 0 && (atual.length >= maxItens || bytes + tamanho > maxBytes)) {
+      lotes.push(atual)
+      atual = []
+      bytes = 0
+    }
+    atual.push(e)
+    bytes += tamanho
+  }
+  if (atual.length > 0) lotes.push(atual)
+  return lotes
+}
 
 /** Endereço do relay em uso, ou undefined se a sincronização está desligada ou ainda não foi configurada. */
 export async function relayConfigurado(cofre: Cofre): Promise<string | undefined> {
@@ -45,8 +67,7 @@ export async function sincronizar(cofre: Cofre, cliente?: ClienteRelay): Promise
   }
 
   const pendentes = await cofre.pendentes()
-  for (let i = 0; i < pendentes.length; i += LOTE_ENVIO) {
-    const lote = pendentes.slice(i, i + LOTE_ENVIO)
+  for (const lote of dividirEmLotes(pendentes)) {
     await cliente.enviar(lote)
     await cofre.marcarEnviados(lote)
   }

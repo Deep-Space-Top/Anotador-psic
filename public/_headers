@@ -1,7 +1,10 @@
 # Cabeçalhos de segurança do site publicado na Cloudflare (também valem na Netlify).
+# connect-src 'self': o app só conversa com o próprio endereço, onde fica a sincronização (/api).
+# É a principal barreira contra vazamento se algum código malicioso entrar no app. Quem usar um relay
+# próprio em outro domínio precisa acrescentar o endereço dele em connect-src.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   X-Frame-Options: DENY
   Permissions-Policy: camera=(self), microphone=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'

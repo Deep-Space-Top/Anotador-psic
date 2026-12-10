@@ -1,4 +1,4 @@
-import { useCallback, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import type { Armazenamento } from '../cofre/armazenamento'
 import { Cofre } from '../cofre/cofre'
 import { SenhaIncorreta } from '../cofre/cripto'
@@ -130,10 +130,14 @@ function ParearAparelho({ arm, aoAbrir, linkInicial, voltar }: { arm: Armazename
   const { erro, ocupado, enviar } = useEnvio()
   const [link, setLink] = useState(linkInicial)
   const [lendo, setLendo] = useState(false)
-  const [copiado, setCopiado] = useState(false)
   const [colando, setColando] = useState(() => linkInicial !== '' && lerLinkPareamento(linkInicial) === null)
   const linkValido = lerLinkPareamento(link) !== null
   const noSafari = iosNoNavegador()
+
+  // O link do QR traz a chave do cofre: tira da barra de endereço e do histórico assim que foi lido.
+  useEffect(() => {
+    if (linkInicial) history.replaceState(null, '', window.location.pathname + window.location.search)
+  }, [linkInicial])
 
   const aoLer = useCallback((texto: string) => {
     if (!lerLinkPareamento(texto)) return false
@@ -141,6 +145,18 @@ function ParearAparelho({ arm, aoAbrir, linkInicial, voltar }: { arm: Armazename
     setLendo(false)
     return true
   }, [])
+
+  const camposSenha = (
+    <>
+      <SenhaNova />
+      {erro && <p className="erro">{erro}</p>}
+    </>
+  )
+  const botaoParear = (
+    <button className="botao" disabled={ocupado || !linkValido}>
+      {ocupado ? 'Pareando…' : 'Parear'}
+    </button>
+  )
 
   return (
     <form
@@ -164,29 +180,22 @@ function ParearAparelho({ arm, aoAbrir, linkInicial, voltar }: { arm: Armazename
       <h2>Parear com outro aparelho</h2>
       <p>No aparelho que já tem o cofre, abra Sincronização e toque em "Mostrar QR code". Depois leia o QR por aqui.</p>
       {noSafari && (
-        <div className="aviso">
+        <div className="aviso-pareamento">
           <p>
-            <strong>No iPhone, faça o pareamento dentro do app instalado.</strong> O Safari e o app da Tela de Início guardam os dados separados. Se ainda não
-            instalou, toque em Compartilhar, depois em "Adicionar à Tela de Início", abra o app por lá e pareie de novo.
+            <strong>No iPhone, faça o pareamento dentro do app instalado.</strong> O Safari e o app da Tela de Início guardam os dados separados.
           </p>
-          {linkValido && (
-            <button
-              type="button"
-              className="botao-secundario"
-              onClick={async () => {
-                await navigator.clipboard.writeText(link)
-                setCopiado(true)
-              }}
-            >
-              {copiado ? 'Link copiado. Cole no app instalado.' : 'Copiar o link para colar no app instalado'}
-            </button>
-          )}
+          <p>
+            Se ainda não instalou: toque em Compartilhar (no iOS 26 ele fica no menu •••), depois em "Adicionar à Tela de Início", deixe ligado "Abrir como app
+            web" e abra o app pela Tela de Início. Lá dentro, gere um QR novo no outro aparelho e leia por ali.
+          </p>
         </div>
       )}
       {lendo ? (
         <LeitorQR aoLer={aoLer} aoFechar={() => setLendo(false)} />
       ) : linkValido ? (
-        <p className="ok-texto">QR code lido. Agora crie a senha deste aparelho.</p>
+        <p className="ok-texto">
+          {noSafari ? 'QR code lido aqui no Safari. Para usar o app instalado, leia um QR novo por lá.' : 'QR code lido. Agora crie a senha deste aparelho.'}
+        </p>
       ) : (
         <button type="button" className="botao" onClick={() => setLendo(true)}>
           Ler QR code com a câmera
@@ -198,15 +207,20 @@ function ParearAparelho({ arm, aoAbrir, linkInicial, voltar }: { arm: Armazename
           <textarea name="link" rows={3} value={link} onChange={(e) => setLink(e.target.value)} />
         </Campo>
       </details>
-      <SenhaNova />
-      {erro && <p className="erro">{erro}</p>}
+      {noSafari ? (
+        <details>
+          <summary>Parear aqui no Safari mesmo assim</summary>
+          {camposSenha}
+          <div className="acoes">{botaoParear}</div>
+        </details>
+      ) : (
+        camposSenha
+      )}
       <div className="acoes">
         <button type="button" className="botao-secundario" onClick={voltar}>
           Voltar
         </button>
-        <button className="botao" disabled={ocupado || !linkValido}>
-          {ocupado ? 'Pareando…' : 'Parear'}
-        </button>
+        {!noSafari && botaoParear}
       </div>
     </form>
   )

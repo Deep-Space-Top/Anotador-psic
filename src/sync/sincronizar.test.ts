@@ -10,7 +10,7 @@ import { ArmazenamentoIndexedDB } from '../cofre/armazenamento'
 import { Cofre } from '../cofre/cofre'
 import type { Paciente, Sessao } from '../domain/tipos'
 import { ClienteRelay, ErroRelay } from './cliente'
-import { configurarRelay, sincronizar } from './sincronizar'
+import { configurarRelay, dividirEmLotes, sincronizar } from './sincronizar'
 import { criarLinkPareamento, lerLinkPareamento } from './pareamento'
 
 const rapido = { iteracoes: 1000 }
@@ -142,5 +142,20 @@ describe('link de pareamento', () => {
   it('recusa links estranhos', () => {
     expect(lerLinkPareamento('#/pacientes')).toBeNull()
     expect(lerLinkPareamento('#/parear?k=curta')).toBeNull()
+  })
+})
+
+describe('lotes de envio', () => {
+  const env = (i: number, ct: string) => ({ id: `id${i}`, hlc: '0000000001-00000-a', iv: 'iv', ct })
+
+  it('limita a quantidade por lote', () => {
+    const lotes = dividirEmLotes(Array.from({ length: 250 }, (_, i) => env(i, 'x')))
+    expect(lotes.map((l) => l.length)).toEqual([100, 100, 50])
+  })
+
+  it('separa anotações grandes para não passar do limite do relay', () => {
+    const grande = 'a'.repeat(600_000)
+    const lotes = dividirEmLotes([env(1, grande), env(2, grande), env(3, 'x'), env(4, grande)])
+    expect(lotes.map((l) => l.map((e) => e.id))).toEqual([['id1'], ['id2', 'id3'], ['id4']])
   })
 })

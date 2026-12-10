@@ -115,7 +115,15 @@ export function Sincronizacao() {
                   return
                 }
                 const achado = await descobrirRelay(relay)
-                if (!achado) throw new Error('Não encontrei o servidor de sincronização nesse endereço. Confira se é o endereço do app publicado (ou do relay próprio).')
+                if (!achado) {
+                  const site = enderecoDoSite()
+                  const outroDominio = site !== null && new URL(relay, site).origin !== new URL(site).origin
+                  throw new Error(
+                    outroDominio
+                      ? 'Não consegui falar com esse endereço. Por segurança, o app publicado só se conecta ao próprio endereço; para usar um relay em outro domínio, acrescente-o em connect-src no arquivo public/_headers e publique de novo.'
+                      : 'Não encontrei o servidor de sincronização nesse endereço. Confira se é o endereço do app publicado (ou do relay próprio).',
+                  )
+                }
                 await configurarRelay(cofre, achado)
                 setRelay(achado)
                 await sync.recarregar()
