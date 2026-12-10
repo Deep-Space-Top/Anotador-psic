@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { interpretarMenstrua, respostasDe } from '../../domain/cadastro'
 import { hojeLocal } from '../../domain/datas'
-import type { Alerta, Alergia, Menstrua, Paciente } from '../../domain/tipos'
+import { TIPOS_DA_PACIENTE, type Alerta, type Alergia, type Menstrua, type Paciente } from '../../domain/tipos'
 import { CamposCiclo, CampoGenero, CampoPronomes } from '../CamposCadastro'
 import { lerPronomes } from '../pronomes'
 import { Campo, Dia, lerFormulario, Secao, Vazio } from '../comum'
@@ -250,6 +250,13 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
               {paciente.encerramento.encaminhamento && ` · Encaminhamento: ${paciente.encerramento.encaminhamento}`}
             </p>
             <p className="txt-fraco nota">O prontuário fica guardado por pelo menos 5 anos a partir do encerramento.</p>
+            <p className="nota">
+              Para mandar um relatório ao novo profissional ou o arquivo de transferência ao novo psicólogo, use{' '}
+              <button type="button" className="botao-link" onClick={() => ir(`/paciente/${pacienteId}/encaminhar`)}>
+                Encaminhar ou exportar
+              </button>
+              .
+            </p>
             <button className="botao-secundario" onClick={() => cofre.salvar({ ...paciente, status: 'ativa', encerramento: undefined }, pacienteId)}>
               Reabrir acompanhamento
             </button>
@@ -271,7 +278,7 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
             <Campo rotulo="Motivo">
               <input name="motivo" required />
             </Campo>
-            <Campo rotulo="Encaminhamento">
+            <Campo rotulo="Encaminhamento" dica="O relatório para o profissional sai em Encaminhar ou exportar">
               <input name="encaminhamento" />
             </Campo>
             <div className="acoes">
@@ -290,7 +297,7 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
           className="botao-perigo"
           onClick={async () => {
             if (prompt(`Para excluir ${paciente.nome} e todos os registros dela, digite EXCLUIR`) !== 'EXCLUIR') return
-            const tipos = ['medicacao', 'alergia', 'alerta', 'sessao', 'restrito', 'menstruacao', 'diario'] as const
+            const tipos = TIPOS_DA_PACIENTE
             for (const t of tipos) for (const item of cofre.listar(t)) if (item.dados.pacienteId === pacienteId) await cofre.excluir(item.id)
             await cofre.excluir(pacienteId)
             ir('/')

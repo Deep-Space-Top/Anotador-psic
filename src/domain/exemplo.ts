@@ -23,6 +23,7 @@ export async function criarPacienteExemplo(cofre: Cofre, hoje: DiaISO): Promise<
     acompanharCiclo: true,
     situacaoReprodutiva: 'ciclando',
     status: 'ativa',
+    cobranca: { modo: 'pacote', pagaNaSessao: false, valorSessaoCentavos: 20000, formaPadrao: 'pix' },
   })
 
   const duracoes = [29, 27, 30, 28]
@@ -67,8 +68,19 @@ export async function criarPacienteExemplo(cofre: Cofre, hoje: DiaISO): Promise<
     [28, 'Semana pré-menstrual difícil, com irritabilidade e choro. Revisamos o plano de segurança.'],
     [7, 'Rotina mais regular. Usando o diário todos os dias.'],
   ]
+  // Pacote de 3 sessões pago no início: a 4ª sessão aparece como não paga (o pacote acabou).
+  await cofre.salvar({ tipo: 'pacote', pacienteId, sessoes: 3, valorCentavos: 54000, inicio: somarDias(hoje, -84), pagoEm: somarDias(hoje, -84), forma: 'pix' })
   for (const [dias, resumo] of sessoes) {
-    await cofre.salvar({ tipo: 'sessao', pacienteId, data: somarDias(hoje, -dias), modalidade: 'presencial', duracaoMin: 50, resumo, risco: dias === 28 ? 'baixo' : 'ausente' })
+    await cofre.salvar({
+      tipo: 'sessao',
+      pacienteId,
+      data: somarDias(hoje, -dias),
+      modalidade: 'presencial',
+      duracaoMin: 50,
+      resumo,
+      risco: dias === 28 ? 'baixo' : 'ausente',
+      pagamento: { modo: 'pacote', valorCentavos: 20000 },
+    })
   }
   return pacienteId
 }
