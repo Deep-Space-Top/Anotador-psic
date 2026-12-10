@@ -20,6 +20,23 @@ O mesmo código roda como app instalável no navegador (Android, Chromebook, qua
 
 O desenho completo (referências, ciclos clínicos e evidências, algoritmos, modelo de dados, LGPD e CFP) está em [docs/PROJETO.md](docs/PROJETO.md).
 
+## Abrir no Linux agora
+
+Sem instalador: o app roda no navegador a partir do código. Precisa de Node 22 e de Chrome ou Chromium.
+
+```bash
+git clone https://github.com/Deep-Space-Top/anotador-psic.git
+cd anotador-psic
+git checkout claude/project-thread-y3xkb9   # estado atual; depois que entrar na main, use main
+npm ci
+npm run build
+npm run preview -- --host 127.0.0.1 --port 4173
+```
+
+Abra http://127.0.0.1:4173 no Chrome ou Chromium. Para instalar como app, use o ícone de instalar na barra de endereço ou o menu ⋮ → **Instalar Anotador**. Use `npm run preview` e não `npm run dev` para isso, porque o service worker só roda no build.
+
+Para parar, use Ctrl+C no terminal. Para atualizar depois: `git pull && npm ci && npm run build`.
+
 ## Instalar
 
 ### Android, Chromebook, notebook com Android
