@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent } from 'react'
 import type { Armazenamento } from '../cofre/armazenamento'
 import { Cofre } from '../cofre/cofre'
 import { SenhaIncorreta } from '../cofre/cripto'
@@ -7,7 +7,8 @@ import { configurarRelay, sincronizar } from '../sync/sincronizar'
 import { lerLinkPareamento } from '../sync/pareamento'
 import { Campo } from './comum'
 import { LeitorQR } from './LeitorQR'
-import { ir, useRota } from './rotas'
+import { useLinkDePareamento } from './linkPareamento'
+import { ir } from './rotas'
 
 interface Props {
   arm: Armazenamento
@@ -24,9 +25,14 @@ function mensagemDeErro(e: unknown): string {
 }
 
 export function Entrada({ arm, existe, aoAbrir, aoApagar }: Props) {
-  const rota = useRota()
-  const pareamento = rota.partes[0] === 'parear' ? lerLinkPareamento(window.location.hash) : null
-  const [modo, setModo] = useState<'inicio' | 'criar' | 'parear' | 'restaurar'>(pareamento ? 'parear' : 'inicio')
+  const recebido = useLinkDePareamento()
+  const [modo, setModo] = useState<'inicio' | 'criar' | 'parear' | 'restaurar'>(recebido ? 'parear' : 'inicio')
+  // Um link de pareamento que chega com o app aberto leva direto para a tela de pareamento.
+  const [vezVista, setVezVista] = useState(recebido?.vez ?? -1)
+  if (recebido && recebido.vez !== vezVista) {
+    setVezVista(recebido.vez)
+    setModo('parear')
+  }
 
   if (existe) return <Desbloqueio arm={arm} aoAbrir={aoAbrir} aoApagar={aoApagar} />
 
@@ -48,7 +54,9 @@ export function Entrada({ arm, existe, aoAbrir, aoApagar }: Props) {
         </div>
       )}
       {modo === 'criar' && <CriarCofre arm={arm} aoAbrir={aoAbrir} voltar={() => setModo('inicio')} />}
-      {modo === 'parear' && <ParearAparelho arm={arm} aoAbrir={aoAbrir} linkInicial={pareamento ? window.location.href : ''} voltar={() => setModo('inicio')} />}
+      {modo === 'parear' && (
+        <ParearAparelho key={recebido?.vez ?? 'manual'} arm={arm} aoAbrir={aoAbrir} linkInicial={recebido?.link ?? ''} voltar={() => setModo('inicio')} />
+      )}
       {modo === 'restaurar' && <RestaurarBackup arm={arm} aoAbrir={aoAbrir} voltar={() => setModo('inicio')} />}
     </div>
   )
@@ -133,11 +141,6 @@ function ParearAparelho({ arm, aoAbrir, linkInicial, voltar }: { arm: Armazename
   const [colando, setColando] = useState(() => linkInicial !== '' && lerLinkPareamento(linkInicial) === null)
   const linkValido = lerLinkPareamento(link) !== null
   const noSafari = iosNoNavegador()
-
-  // O link do QR traz a chave do cofre: tira da barra de endereço e do histórico assim que foi lido.
-  useEffect(() => {
-    if (linkInicial) history.replaceState(null, '', window.location.pathname + window.location.search)
-  }, [linkInicial])
 
   const aoLer = useCallback((texto: string) => {
     if (!lerLinkPareamento(texto)) return false
