@@ -1422,6 +1422,8 @@ textarea {
 .relato-lista dd {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
 /* ---- Rodada 1 do design (DESIGN.md) ---- */
 
 /* Títulos: h1 é o nome da tela (paciente ou Pacientes); seções são h2 com o tamanho de antes. */
