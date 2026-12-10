@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest'
+import { historicoCiclos, matrizSonoHumor, semanasDoMes } from './visoes'
+import type { RegistroDiario } from './tipos'
+
+const reg = (data: string, p: Partial<RegistroDiario>): RegistroDiario => ({ tipo: 'diario', pacienteId: 'p', data, fonte: 'paciente', ...p })
+
+describe('semanasDoMes', () => {
+  it('posiciona o dia 1 no dia da semana certo e completa a última semana com vazios', () => {
+    // 1 de dezembro de 2026 é terça-feira: duas células vazias antes.
+    const dez = semanasDoMes(2026, 12)
+    expect(dez).toHaveLength(5)
+    expect(dez[0].slice(0, 3)).toEqual([null, null, '2026-12-01'])
+    expect(dez[4][4]).toBe('2026-12-31')
+    expect(dez[4][5]).toBeNull()
+    expect(dez[4][6]).toBeNull()
+  })
+
+  it('fevereiro de 2026 começa no domingo e cabe em quatro semanas', () => {
+    const fev = semanasDoMes(2026, 2)
+    expect(fev).toHaveLength(4)
+    expect(fev[0][0]).toBe('2026-02-01')
+    expect(fev[3][6]).toBe('2026-02-28')
+  })
+
+  it('lista cada dia do mês uma única vez', () => {
+    const dias = semanasDoMes(2028, 2).flat().filter((d) => d !== null)
+    expect(dias).toHaveLength(29) // 2028 é bissexto
+    expect(new Set(dias).size).toBe(29)
+  })
+})
+
+describe('matrizSonoHumor', () => {
+  const registros = [
+    reg('2026-01-01', { elevado: 2, horasSono: 4.5 }),
+    reg('2026-01-02', { elevado: 2, horasSono: 7.5 }),
+    reg('2026-01-03', { horasSono: 7 }), // sem nível de humor: fica de fora
+    reg('2026-01-04', { elevado: 0, horasSono: 9 }),
+    reg('2026-01-05', { elevado: 1, horasSono: 0 }), // sono zero é não informado
+    reg('2025-12-31', { elevado: 3, horasSono: 6 }), // fora do período
+  ]
+
+  it('cruza nível de humor com faixa de sono e ignora registros incompletos ou fora do período', () => {
+    const m = matrizSonoHumor(registros, 'elevado', '2026-01-01', '2026-01-31')
+    expect(m.total).toBe(3)
+    expect(m.contagem[2][0]).toBe(1)
+    expect(m.contagem[2][3]).toBe(1)
+    expect(m.contagem[0][5]).toBe(1)
+    expect(m.maximo).toBe(1)
+  })
+})
+
+describe('historicoCiclos', () => {
+  const menstruacoes = [{ inicio: '2026-01-01' }, { inicio: '2026-01-29' }, { inicio: '2026-02-26' }, { inicio: '2026-03-26' }, { inicio: '2026-04-01' }]
+
+  it('calcula a duração entre inícios consecutivos e marca o que sai da faixa esperada', () => {
+    const ciclos = historicoCiclos(menstruacoes)
+    expect(ciclos).toHaveLength(4)
+    expect(ciclos[0]).toEqual({ inicio: '2026-01-01', duracao: 28, dentroDaFaixa: true })
+    expect(ciclos.at(-1)).toEqual({ inicio: '2026-03-26', duracao: 6, dentroDaFaixa: false })
+  })
+
+  it('devolve só os mais recentes quando há limite', () => {
+    const ciclos = historicoCiclos(menstruacoes, 2)
+    expect(ciclos.map((c) => c.inicio)).toEqual(['2026-02-26', '2026-03-26'])
+  })
+
+  it('sem duas menstruações não há ciclo fechado', () => {
+    expect(historicoCiclos([{ inicio: '2026-01-01' }])).toEqual([])
+  })
+})

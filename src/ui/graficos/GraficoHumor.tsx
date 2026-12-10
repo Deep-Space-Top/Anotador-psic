@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ROTULO_FASE, segmentosDeFase, type FaseOuIndeterminada, type SegmentoFase } from '../../domain/ciclo'
 import { diferencaDias, formatarDia, somarDias, type DiaISO } from '../../domain/datas'
 import type { Medicacao, Menstruacao, RegistroDiario } from '../../domain/tipos'
+import { barra } from './geometria'
+import { EscalaIntensidade, LegendaFases } from './Legendas'
 
 /**
  * Linha do tempo no formato do NIMH Life Chart: humor elevado para cima, deprimido para baixo (0 a 3),
@@ -36,14 +38,6 @@ const H = Y_EIXO + 8
 
 const OPACIDADE_NIVEL = [0, 0.3, 0.6, 0.95]
 const ROTULO_ADESAO = { total: 'tomou tudo', parcial: 'tomou parte', nenhuma: 'não tomou' } as const
-
-/** Barra com a ponta arredondada e a base reta, ancorada na linha do zero. */
-function barra(x: number, w: number, y0: number, altura: number, paraCima: boolean): string {
-  const r = Math.min(3, w / 2, altura)
-  const y1 = paraCima ? y0 - altura : y0 + altura
-  const s = paraCima ? 1 : -1
-  return `M${x} ${y0}V${y1 + s * r}Q${x} ${y1} ${x + r} ${y1}H${x + w - r}Q${x + w} ${y1} ${x + w} ${y1 + s * r}V${y0}Z`
-}
 
 export function GraficoHumor({ registros, menstruacoes, medicacoes, hoje, dias = 60, mostrarCiclo }: Props) {
   const [foco, setFoco] = useState<number | null>(null)
@@ -89,14 +83,10 @@ export function GraficoHumor({ registros, menstruacoes, medicacoes, hoje, dias =
     <figure className="grafico">
       <div className="grafico-topo">
         <div className="legenda">
-          {fasesPresentes.map((f) => (
-            <span key={f} className="legenda-item">
-              <span className={`amostra fase-${f}`} /> {ROTULO_FASE[f]}
-            </span>
-          ))}
-          {fasesPresentes.length > 0 && <span className="legenda-item txt-fraco">mais claro = previsto</span>}
+          <LegendaFases fases={fasesPresentes} />
+          {fasesPresentes.length > 0 && <span className="legenda-item txt-fraco">faixa mais fraca = prevista</span>}
           <span className="legenda-item">
-            <span className="amostra amostra-intensidade" /> intensidade 1 a 3
+            <EscalaIntensidade passos={OPACIDADE_NIVEL.slice(1)} rotulos={['leve', 'moderado', 'grave']} />
           </span>
         </div>
         <button type="button" className="botao-link" onClick={() => setTabela((t) => !t)}>

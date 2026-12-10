@@ -7,7 +7,33 @@ import type { Nivel, Paciente, RegistroDiario } from '../../domain/tipos'
 import { Campo, Dia, Secao, Vazio } from '../comum'
 import { useCofre, useRegistros } from '../contexto'
 import { FaixaCiclo } from '../graficos/FaixaCiclo'
+import { GraficoCalendario } from '../graficos/GraficoCalendario'
+import { GraficoCiclos } from '../graficos/GraficoCiclos'
+import { GraficoFases } from '../graficos/GraficoFases'
 import { GraficoHumor } from '../graficos/GraficoHumor'
+import { GraficoSonoHumor } from '../graficos/GraficoSonoHumor'
+
+type Visao = 'linha' | 'calendario' | 'fases' | 'ciclos' | 'sono'
+
+const VISOES: { id: Visao; rotulo: string; soCiclo: boolean }[] = [
+  { id: 'linha', rotulo: 'Linha do tempo', soCiclo: false },
+  { id: 'calendario', rotulo: 'Calendário', soCiclo: false },
+  { id: 'sono', rotulo: 'Sono × humor', soCiclo: false },
+  { id: 'fases', rotulo: 'Média por fase', soCiclo: true },
+  { id: 'ciclos', rotulo: 'Duração dos ciclos', soCiclo: true },
+]
+
+function SeletorVisao({ opcoes, atual, aoEscolher }: { opcoes: typeof VISOES; atual: Visao; aoEscolher: (v: Visao) => void }) {
+  return (
+    <div className="seletor-visoes" role="group" aria-label="Tipo de gráfico">
+      {opcoes.map((o) => (
+        <button key={o.id} type="button" className="visao-botao" aria-pressed={atual === o.id} onClick={() => aoEscolher(o.id)}>
+          {o.rotulo}
+        </button>
+      ))}
+    </div>
+  )
+}
 
 const NIVEIS: { v: Nivel; r: string }[] = [
   { v: 0, r: 'Nada' },
@@ -39,7 +65,9 @@ export function CicloHumor({ pacienteId, paciente }: { pacienteId: string; pacie
   const medicacoes = useRegistros('medicacao', pacienteId)
   const hoje = hojeLocal()
   const [dias, setDias] = useState(60)
+  const [visao, setVisao] = useState<Visao>('linha')
   const [dataRegistro, setDataRegistro] = useState(hoje)
+  const opcoesVisao = VISOES.filter((v) => !v.soCiclo || paciente.acompanharCiclo)
 
   const ms = menstruacoes.map((m) => m.dados)
   const regs = diario.map((d) => d.dados)
@@ -116,15 +144,24 @@ export function CicloHumor({ pacienteId, paciente }: { pacienteId: string; pacie
       <Secao
         titulo="Humor, sono e fases"
         acao={
-          <select value={dias} onChange={(e) => setDias(Number(e.target.value))} aria-label="Período do gráfico">
-            <option value={30}>30 dias</option>
-            <option value={60}>60 dias</option>
-            <option value={90}>90 dias</option>
-            <option value={180}>180 dias</option>
-          </select>
+          visao === 'linha' || visao === 'sono' ? (
+            <select value={dias} onChange={(e) => setDias(Number(e.target.value))} aria-label="Período do gráfico">
+              <option value={30}>30 dias</option>
+              <option value={60}>60 dias</option>
+              <option value={90}>90 dias</option>
+              <option value={180}>180 dias</option>
+            </select>
+          ) : undefined
         }
       >
-        <GraficoHumor registros={regs} menstruacoes={ms} medicacoes={medicacoes.map((m) => m.dados)} hoje={hoje} dias={dias} mostrarCiclo={paciente.acompanharCiclo} />
+        <SeletorVisao opcoes={opcoesVisao} atual={visao} aoEscolher={setVisao} />
+        {visao === 'linha' && (
+          <GraficoHumor registros={regs} menstruacoes={ms} medicacoes={medicacoes.map((m) => m.dados)} hoje={hoje} dias={dias} mostrarCiclo={paciente.acompanharCiclo} />
+        )}
+        {visao === 'calendario' && <GraficoCalendario registros={regs} menstruacoes={ms} hoje={hoje} mostrarCiclo={paciente.acompanharCiclo} />}
+        {visao === 'sono' && <GraficoSonoHumor registros={regs} hoje={hoje} dias={dias} />}
+        {visao === 'fases' && <GraficoFases registros={regs} menstruacoes={ms} hoje={hoje} />}
+        {visao === 'ciclos' && <GraficoCiclos menstruacoes={ms} />}
       </Secao>
 
       <Secao titulo="Registro do dia">
