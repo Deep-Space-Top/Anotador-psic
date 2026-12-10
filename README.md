@@ -16,43 +16,74 @@ O mesmo código roda como app instalável no navegador (Android, Chromebook, qua
 - **Sinais para avaliar:** padrão pré-menstrual adaptado do C-PASS, sequências hipomaníacas/maníacas/depressivas, dias mistos, possível ciclagem rápida, queda de sono, falha de adesão. São padrões nos registros, nunca diagnósticos.
 - **Cofre cifrado:** AES-GCM 256 com a WebCrypto; a chave fica embrulhada pela senha de cada aparelho (PBKDF2, 600 mil iterações). Bloqueio após 10 min em segundo plano.
 - **Sincronização:** pareamento por QR code lido pela câmera dentro do próprio app. A sincronização mora no mesmo endereço do app (Cloudflare, plano gratuito) e só vê dados cifrados; ninguém precisa montar servidor. Backup cifrado em arquivo como alternativa sem internet.
+- **Gráficos:** linha do tempo, calendário do mês, sono × humor, média por fase e duração dos ciclos, com a fase prevista nos próximos dias.
+- **Celular:** instala como app no Android, no Chromebook e no iPhone/iPad (pela Tela de Início do Safari).
 - **Paciente de exemplo** fictícia, para conhecer os gráficos sem digitar dados reais.
 
 O desenho completo (referências, ciclos clínicos e evidências, algoritmos, modelo de dados, LGPD e CFP) está em [docs/PROJETO.md](docs/PROJETO.md).
 
-## Abrir no Linux agora
+## Instalar
 
-Sem instalador: o app roda no navegador a partir do código. Precisa de Node 22 e de Chrome ou Chromium.
+Antes de tudo, publique o app uma vez (seção [Publicar o app com sincronização](#publicar-o-app-com-sincronização-cloudflare-grátis), abaixo). Depois disso, em qualquer aparelho o caminho mais simples é abrir o endereço publicado e instalar pelo navegador. Os instaladores de desktop são opcionais.
 
-O repositório é privado. Clone com a CLI do GitHub (`gh auth login`, depois `gh repo clone Deep-Space-Top/anotador-psic`) ou com `git clone` usando seu token.
+### iPhone e iPad
+
+1. Abra o endereço do app no **Safari**.
+2. Toque em **Compartilhar** (quadrado com seta para cima). No iOS 26 ele fica dentro do menu **•••**, ao lado do endereço.
+3. Toque em **Adicionar à Tela de Início** e deixe ligado **Abrir como app web**.
+4. Use o Anotador sempre pelo ícone da Tela de Início. O Safari e o app instalado guardam os dados separados, e o Safari pode apagar dados de sites pouco usados.
+
+### Android e Chromebook
+
+1. Abra o endereço do app no Chrome.
+2. Toque em **Instalar app** (menu ⋮ ou ícone na barra de endereço).
+3. O app fica na tela inicial e abre sem internet.
+
+### Linux
+
+Escolha um dos três caminhos, do mais fácil para o mais trabalhoso.
+
+**A. Pelo navegador (recomendado).** Abra o endereço do app no Chrome ou no Chromium e clique no ícone de instalar, no fim da barra de endereço (ou menu ⋮ → **Instalar Anotador**). O app abre em janela própria e aparece no menu de aplicativos, como os outros programas.
+
+**B. Instalador.** Baixe os instaladores de Linux (veja [Gerar instaladores](#gerar-instaladores-windows-linux-macos)) e, no terminal, dentro da pasta onde eles estão:
 
 ```bash
+# Ubuntu, Debian, Mint, Pop!_OS
+sudo apt install ./Anotador_*_amd64.deb
+
+# Fedora
+sudo dnf install ./Anotador-*.x86_64.rpm
+
+# Qualquer distribuição, sem instalar nada
+chmod +x Anotador_*_amd64.AppImage
+./Anotador_*_amd64.AppImage
+```
+
+Se o AppImage não abrir no Ubuntu 22.04 ou mais novo, instale a FUSE 2: `sudo apt install libfuse2` (no 24.04 o pacote se chama `libfuse2t64`).
+
+**C. Direto do código, sem publicar nada.** Só para quem ainda não publicou o app. Precisa do Node 22 ([nodejs.org](https://nodejs.org/pt/download), opção Linux) e da CLI do GitHub (`gh`), porque o repositório é privado:
+
+```bash
+gh auth login
 gh repo clone Deep-Space-Top/anotador-psic
 cd anotador-psic
-git checkout claude/project-thread-y3xkb9   # só enquanto este ramo não entrar na main; depois use main
 npm ci
 npm run build
 npm run preview -- --host 127.0.0.1 --port 4173
 ```
 
-Abra http://127.0.0.1:4173 no Chrome ou Chromium. Para instalar como app, use o ícone de instalar na barra de endereço ou o menu ⋮ → **Instalar Anotador**. Use `npm run preview` e não `npm run dev` para isso, porque o service worker só roda no build.
+Abra http://127.0.0.1:4173 no Chrome ou no Chromium e instale como no caminho A. Use `npm run preview`, e não `npm run dev`, porque o modo offline só funciona no build. Para parar, use Ctrl+C. Para atualizar: `git pull && npm ci && npm run build`. Nesse modo não há sincronização com o celular.
 
-Para parar, use Ctrl+C no terminal. Para atualizar depois: `git pull && npm ci && npm run build`.
+### Windows e macOS
 
-## Instalar
+Baixe o instalador (veja [Gerar instaladores](#gerar-instaladores-windows-linux-macos)): no Windows, o `.msi` ou o `-setup.exe`; no macOS, o `.dmg`. Os instaladores ainda não têm assinatura de código: na primeira abertura, o Windows mostra o aviso do SmartScreen ("Mais informações" → "Executar assim mesmo") e o macOS bloqueia a abertura: vá em **Ajustes do Sistema → Privacidade e Segurança** e clique em **Abrir Mesmo Assim**.
 
-### Android, Chromebook, notebook com Android
+### Gerar instaladores (Windows, Linux, macOS)
 
-1. Publique o app (veja "Publicar o app com sincronização" abaixo). Isso é feito uma vez só.
-2. Abra o endereço no Chrome e toque em **Instalar app** (menu ⋮ ou ícone na barra de endereço).
-3. O app fica na tela inicial e abre sem internet.
+Cada geração gasta minutos do GitHub Actions. Gere só quando houver uma versão nova.
 
-### Windows (e macOS, Linux)
-
-- **Versão publicada:** crie uma tag (`git tag v0.1.0 && git push --tags`). O GitHub Actions gera os instaladores num rascunho em *Releases*; publique o rascunho e baixe o `.msi` ou o `-setup.exe`.
-- **Teste rápido:** aba *Actions* → *Desktop* → *Run workflow*. Ao terminar, os instaladores ficam em *Artifacts*.
-
-Os instaladores ainda não têm assinatura de código: na primeira abertura o Windows mostra o aviso do SmartScreen ("Mais informações" → "Executar assim mesmo").
+- **Versão publicada:** crie uma tag (`git tag v0.1.0 && git push --tags`). O GitHub Actions gera os instaladores de Windows, Linux e macOS num rascunho em *Releases*. Publique o rascunho e baixe o arquivo do seu sistema.
+- **Teste rápido:** aba *Actions* → *Desktop* → *Run workflow*. Ao terminar, os instaladores ficam em *Artifacts* (`instaladores-windows-latest` e `instaladores-ubuntu-latest`). O macOS só entra marcando a opção dele, que gasta bem mais minutos.
 
 ## Sincronizar celular e computador
 
@@ -86,7 +117,7 @@ O plano gratuito permite 100 mil requisições por dia ao servidor de sincroniza
 ```bash
 npm install
 npm run dev          # app em http://localhost:5173
-npm test             # 62 testes: ciclo, sinais, criptografia, cofre, sincronização, relay
+npm test             # testes: ciclo, sinais, gráficos, criptografia, cofre, sincronização, relay
 npm run site:dev     # app + sincronização como na Cloudflare, em http://localhost:8787
 npm run typecheck
 npm run build        # PWA em dist/
