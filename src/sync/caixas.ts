@@ -3,11 +3,12 @@
 
 import type { Cofre, Item } from '../cofre/cofre'
 import type { Envelope } from '../cofre/cripto'
+import { hlcNoFuturo } from '../cofre/hlc'
 import { caixaEncerrada, ClienteCaixa } from '../convite/caixa'
 import { decifrarDoConvite, gerarParConvite, gerarSegredoConvite, gerarTokenLeitura, hashDoToken, identidadeCaixa, importarPrivada } from '../convite/cripto'
 import { criarLinkConvite } from '../convite/link'
 import type { ConteudoCaixa, Modulo } from '../convite/tipos'
-import { chaveIdDaMenstruacao, chaveIdDoDia, episodiosDoDiario, planejarMenstruacoes, registroDaEntrada, sanearEntrada } from '../domain/diarioPaciente'
+import { APARELHO_SEM_ID, chaveIdDaMenstruacao, chaveIdDoDia, episodiosDoDiario, planejarMenstruacoes, registroDaEntrada, sanearEntrada } from '../domain/diarioPaciente'
 import type { Convite } from '../domain/tipos'
 
 /**
@@ -102,13 +103,20 @@ export async function importarDaCaixa(cofre: Cofre, conviteId: string, itens: { 
   let dias = 0
   let mudouConvite = false
   const convite = { ...item.dados }
+  const agora = Date.now()
   for (const { env, conteudo } of itens) {
-    if (conteudo.aparelho && !convite.aparelhos?.includes(conteudo.aparelho)) {
-      convite.aparelhos = [...(convite.aparelhos ?? []), conteudo.aparelho]
+    // Horário mais de 1 dia no futuro: forjado (ou celular com a data errada). Entraria e venceria
+    // qualquer versão verdadeira do mesmo dia depois dele. O relay já recusa; aqui é a segunda barreira.
+    if (hlcNoFuturo(env.hlc, agora)) continue
+    // Sem o id do celular conta como suspeito: o diário sempre manda. O dia entra mesmo assim, com o aviso.
+    const aparelho = typeof conteudo.aparelho === 'string' && conteudo.aparelho ? conteudo.aparelho : APARELHO_SEM_ID
+    if (!convite.aparelhos?.includes(aparelho)) {
+      convite.aparelhos = [...(convite.aparelhos ?? []), aparelho]
       mudouConvite = true
     }
     if (conteudo.tipo === 'dia') {
-      const entrada = sanearEntrada(conteudo)
+      // Só os módulos ligados no convite: um campo de outro módulo não veio da tela do diário.
+      const entrada = sanearEntrada(conteudo, convite.modulos)
       if (!entrada) continue
       const id = await cofre.idDeterministico(chaveIdDoDia(pacienteId, entrada.data))
       const atual = cofre.obter(id, 'diario')

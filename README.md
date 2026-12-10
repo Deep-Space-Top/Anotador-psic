@@ -14,7 +14,7 @@ O mesmo código roda como app instalável no navegador (Android, Chromebook, qua
 - **Ciclo menstrual:** fase atual estimada com grau de confiança, previsão da próxima menstruação, faixa do ciclo, situação reprodutiva (contracepção hormonal, gestação, pós-parto, perimenopausa, menopausa).
 - **Humor e sono:** registro diário no formato do NIMH Life Chart (elevado, deprimido, irritabilidade, ansiedade de 0 a 3, energia, sono, adesão, álcool e drogas) e gráfico com a fase do ciclo por baixo. Mudanças de dose aparecem marcadas.
 - **Sinais para avaliar:** padrão pré-menstrual adaptado do C-PASS, sequências hipomaníacas/maníacas/depressivas, dias mistos, possível ciclagem rápida, queda de sono, falha de adesão. São padrões nos registros, nunca diagnósticos.
-- **Cofre cifrado:** AES-GCM 256 com a WebCrypto; a chave fica embrulhada pela senha de cada aparelho (PBKDF2, 600 mil iterações). Bloqueio após 10 min em segundo plano.
+- **Cofre cifrado:** AES-GCM 256 com a WebCrypto; a chave fica embrulhada pela senha de cada aparelho (PBKDF2, 600 mil iterações). Bloqueio após 10 min sem toque nem tecla, ou 10 min em segundo plano. Senha nova com pelo menos 12 caracteres (uma frase de 4 ou mais palavras serve).
 - **Sincronização:** pareamento por QR code lido pela câmera dentro do próprio app. A sincronização mora no mesmo endereço do app (Cloudflare, plano gratuito) e só vê dados cifrados; ninguém precisa montar servidor. Backup cifrado em arquivo como alternativa sem internet.
 - **Gráficos:** linha do tempo, calendário do mês, sono × humor, média por fase e duração dos ciclos, com a fase prevista nos próximos dias.
 - **Celular:** instala como app no Android, no Chromebook e no iPhone/iPad (pela Tela de Início do Safari).
@@ -101,7 +101,7 @@ Dali em diante cada aparelho sincroniza sozinho ao abrir, alguns segundos depois
 ## Convidar a paciente para o diário
 
 1. Na paciente, aba **Ciclo e humor**, toque em **Convidar** na faixa **Diário da paciente**, no topo. Escolha o que a pessoa vai registrar, confirme a idade e que explicou o termo, e toque em **Gerar convite**. Precisa da sincronização ligada (o diário usa o mesmo servidor).
-2. A pessoa lê o QR code com a câmera do celular, ou abre o link que você mandou (**Copiar link** ou **Enviar pelo WhatsApp**). Quem tiver o link consegue escrever no diário: mande só para ela. Depois que ela aceita o termo, o QR e o link somem da tela; **Gerenciar** › **Mostrar QR de novo** traz de volta.
+2. A pessoa lê o QR code com a câmera do celular, ou abre o link que você mandou (**Copiar link** ou **Compartilhar…**, que abre o menu de compartilhar do celular quando existe). Quem tiver o link consegue escrever no diário: mande só para ela. Depois que ela aceita o termo, o QR e o link somem da tela; **Gerenciar** › **Mostrar QR de novo** traz de volta.
 3. No celular, o app (`<endereço do app>/diario/`) mostra o termo, pede um PIN opcional (6 a 8 números) e ensina a pôr na tela inicial e a criar um lembrete diário no calendário.
 4. O que ela registra aparece na faixa do diário, no **Registro do dia** (só para leitura), nos gráficos e nos sinais. Os dias com sangramento viram registros de menstruação sozinhos.
 
@@ -150,6 +150,8 @@ npm run desktop:dev  # programa de desktop (precisa do Rust e, no Linux, do WebK
 - Nenhum dado sai do aparelho sem cifra. O relay e o site nunca recebem a chave do cofre.
 - O QR code de pareamento leva a chave: ele só aparece depois da senha e some em 2 minutos.
 - Não há recuperação de senha por desenho. Mantenha um segundo aparelho pareado ou backups.
+- Em **Sincronização → Apagar os dados do servidor**, a cópia cifrada do cofre sai do servidor. Os aparelhos continuam com os dados, e a sincronização é desligada naquele aparelho; desligue também nos outros, senão eles voltam a enviar.
+- O servidor de sincronização precisa de endereço `https://`. Endereço `http://` só é aceito no próprio computador (`localhost`, `127.0.0.1`), para desenvolvimento.
 - O CFP exige guardar o prontuário por pelo menos 5 anos; encerrar uma paciente não apaga nada.
 
 Este software organiza registros clínicos e não substitui avaliação profissional, orientação jurídica nem do CRP.

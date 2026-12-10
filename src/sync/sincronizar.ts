@@ -4,6 +4,7 @@
 import type { Cofre } from '../cofre/cofre'
 import type { Envelope } from '../cofre/cripto'
 import { ClienteRelay } from './cliente'
+import { ERRO_RELAY_HTTP, relayPermitido } from './enderecoRelay'
 
 export interface ResultadoSync {
   enviados: number
@@ -50,8 +51,30 @@ export async function relayDesligado(cofre: Cofre): Promise<boolean> {
 
 /** Define o relay. null desliga a sincronização (e impede a configuração automática). */
 export async function configurarRelay(cofre: Cofre, url: string | null): Promise<void> {
+  if (url && !relayPermitido(url)) throw new Error(ERRO_RELAY_HTTP)
   await cofre.arm.gravarMeta(META_RELAY, url ? url.trim().replace(/\/+$/, '') : '')
   await cofre.arm.gravarMeta(META_CURSOR, 0)
+}
+
+/**
+ * Apaga no relay tudo o que este cofre guardou lá e desliga a sincronização neste aparelho.
+ * Os dados continuam nos aparelhos. Se outro aparelho seguir com a sincronização ligada, o próximo
+ * envio dele registra o cofre de novo no relay. Devolve false se o relay já não tinha o cofre.
+ */
+export async function apagarCofreNoRelay(cofre: Cofre, cliente?: ClienteRelay): Promise<boolean> {
+  const url = await relayConfigurado(cofre)
+  if (!cliente) {
+    if (!url) throw new Error('Nenhum relay configurado.')
+    cliente = new ClienteRelay(url, cofre.identidade)
+  }
+  // Desliga antes, para uma sincronização automática não mandar nada entre o apagar e o desligar.
+  await configurarRelay(cofre, null)
+  try {
+    return await cliente.apagarCofre()
+  } catch (e) {
+    if (url) await configurarRelay(cofre, url)
+    throw e
+  }
 }
 
 export async function ultimaSincronizacao(cofre: Cofre): Promise<string | undefined> {

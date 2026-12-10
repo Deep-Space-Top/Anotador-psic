@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { Cofre } from '../cofre/cofre'
+import { relayPermitido } from './enderecoRelay'
 import { configurarRelay, relayConfigurado, relayDesligado } from './sincronizar'
 
 /** Nome que o relay devolve em /saude, para não confundir com uma página qualquer que responda 200. */
@@ -16,7 +17,8 @@ function normalizar(endereco: string): string | null {
   } catch {
     return null
   }
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
+  // http só no próprio computador: fora dele, o token do cofre passaria aberto pela rede.
+  if (!relayPermitido(url.href)) return null
   url.hash = ''
   url.search = ''
   url.pathname = url.pathname.replace(/\/[^/]*\.[^/]*$/, '/')

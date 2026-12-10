@@ -4,9 +4,11 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import { SenhaIncorreta } from '../cofre/cripto'
+import { DICA_SENHA_NOVA, problemaSenhaNova, SENHA_MINIMA } from '../cofre/senha'
 import { hojeLocal } from '../domain/datas'
 import { descobrirRelay, enderecoDoSite, enderecoPublicoPadrao } from '../sync/descoberta'
-import { configurarRelay } from '../sync/sincronizar'
+import { ERRO_RELAY_HTTP, relayPermitido } from '../sync/enderecoRelay'
+import { apagarCofreNoRelay, configurarRelay } from '../sync/sincronizar'
 import { criarLinkPareamento } from '../sync/pareamento'
 import { baixarArquivo, Campo, Secao } from './comum'
 import { useCofre } from './contexto'
@@ -40,6 +42,7 @@ export function Sincronizacao() {
   const [restante, setRestante] = useState(0)
   const [mensagem, setMensagem] = useState<string | null>(null)
   const [erro, setErro] = useState<string | null>(null)
+  const [apagandoServidor, setApagandoServidor] = useState<'pergunta' | 'apagando' | null>(null)
 
   useEffect(() => {
     setRelay(sync.relay ?? '')
@@ -117,6 +120,7 @@ export function Sincronizacao() {
                   avisar('Sincronização desligada.')
                   return
                 }
+                if (/^http:/i.test(relay.trim()) && !relayPermitido(relay)) throw new Error(ERRO_RELAY_HTTP)
                 const achado = await descobrirRelay(relay)
                 if (!achado) {
                   const site = enderecoDoSite()
@@ -144,6 +148,62 @@ export function Sincronizacao() {
           </form>
         </details>
       </Secao>
+
+      {sync.relay && (
+        <Secao titulo="Apagar os dados do servidor">
+          <p className="txt-fraco nota">
+            Apaga a cópia cifrada deste cofre guardada em {host(sync.relay)}. Os dados continuam em todos os aparelhos.
+          </p>
+          {!apagandoServidor ? (
+            <button type="button" className="botao-secundario texto-perigo" onClick={() => setApagandoServidor('pergunta')}>
+              Apagar os dados deste cofre no servidor
+            </button>
+          ) : (
+            <div role="group" aria-labelledby="apagar-servidor-titulo">
+              <p id="apagar-servidor-titulo">
+                <strong>Apagar os dados deste cofre no servidor?</strong>
+              </p>
+              <ul className="lista-simples">
+                <li>Os aparelhos continuam com todos os dados. Só a cópia do servidor some.</li>
+                <li>Neste aparelho, a sincronização é desligada.</li>
+                <li>
+                  Outro aparelho que continuar com a sincronização ligada volta a enviar as alterações dele para o servidor. Para o servidor ficar vazio, desligue a
+                  sincronização nos outros aparelhos também.
+                </li>
+              </ul>
+              <div className="acoes">
+                <button type="button" className="botao-secundario" disabled={apagandoServidor === 'apagando'} onClick={() => setApagandoServidor(null)}>
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="botao-perigo"
+                  disabled={apagandoServidor === 'apagando'}
+                  onClick={async () => {
+                    setApagandoServidor('apagando')
+                    try {
+                      const existia = await apagarCofreNoRelay(cofre)
+                      await sync.recarregar()
+                      avisar(
+                        existia
+                          ? 'Dados apagados do servidor. A sincronização foi desligada neste aparelho.'
+                          : 'O servidor já não tinha dados deste cofre. A sincronização foi desligada neste aparelho.',
+                      )
+                    } catch (err) {
+                      await sync.recarregar()
+                      falhar(err)
+                    } finally {
+                      setApagandoServidor(null)
+                    }
+                  }}
+                >
+                  {apagandoServidor === 'apagando' ? 'Apagando…' : 'Apagar os dados do servidor'}
+                </button>
+              </div>
+            </div>
+          )}
+        </Secao>
+      )}
 
       <Secao titulo="Parear outro aparelho">
         <p className="txt-fraco nota">
@@ -246,8 +306,8 @@ export function Sincronizacao() {
             const d = new FormData(form)
             try {
               const nova = String(d.get('nova') ?? '')
-              if (nova.length < 6) throw new Error('A nova senha precisa de pelo menos 6 caracteres.')
-              if (nova !== d.get('confirmacao')) throw new Error('As senhas novas não conferem.')
+              const problema = problemaSenhaNova(nova, String(d.get('confirmacao') ?? ''))
+              if (problema) throw new Error(problema)
               await cofre.trocarSenha(String(d.get('atual') ?? ''), nova)
               form.reset()
               avisar('Senha trocada.')
@@ -259,11 +319,11 @@ export function Sincronizacao() {
           <Campo rotulo="Senha atual">
             <input name="atual" type="password" autoComplete="current-password" required />
           </Campo>
-          <Campo rotulo="Nova senha">
-            <input name="nova" type="password" autoComplete="new-password" required />
+          <Campo rotulo="Nova senha" dica={DICA_SENHA_NOVA}>
+            <input name="nova" type="password" autoComplete="new-password" minLength={SENHA_MINIMA} required />
           </Campo>
           <Campo rotulo="Repita a nova">
-            <input name="confirmacao" type="password" autoComplete="new-password" required />
+            <input name="confirmacao" type="password" autoComplete="new-password" minLength={SENHA_MINIMA} required />
           </Campo>
           <button className="botao-secundario">Trocar</button>
         </form>

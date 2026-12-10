@@ -10,6 +10,7 @@ import { NavegacaoPrincipal } from './ui/NavegacaoPrincipal'
 import { secaoAtual, useSemRegistro } from './ui/navegacao'
 import { ListaLateral } from './ui/ListaLateral'
 import { irComAviso, temTextoNaoSalvo } from './ui/textoNaoSalvo'
+import { useBloqueioAutomatico } from './ui/bloqueioAuto'
 import { Entrada } from './ui/Entrada'
 import { Pacientes } from './ui/Pacientes'
 import { PacienteDetalhe } from './ui/PacienteDetalhe'
@@ -26,9 +27,6 @@ import './ui/modulos.css'
 
 const arm = new ArmazenamentoIndexedDB()
 
-/** Tranca o cofre se o app ficar escondido por mais de 10 minutos. */
-const BLOQUEIO_MS = 10 * 60_000
-
 async function pedirArmazenamentoPersistente() {
   try {
     if (navigator.storage?.persist && !(await navigator.storage.persisted())) await navigator.storage.persist()
@@ -41,20 +39,14 @@ export default function App() {
   const rotaAberta = useRota()
   const [cofre, setCofre] = useState<Cofre | null>(null)
   const [existe, setExiste] = useState<boolean | null>(null)
-  const escondidoEm = useRef<number | null>(null)
 
   useEffect(() => {
     void Cofre.existe(arm).then(setExiste)
   }, [])
 
-  useEffect(() => {
-    const aoMudar = () => {
-      if (document.visibilityState === 'hidden') escondidoEm.current = Date.now()
-      else if (escondidoEm.current && Date.now() - escondidoEm.current > BLOQUEIO_MS) setCofre(null)
-    }
-    document.addEventListener('visibilitychange', aoMudar)
-    return () => document.removeEventListener('visibilitychange', aoMudar)
-  }, [])
+  // Tranca depois de 10 minutos sem toque nem tecla, ou 10 minutos escondido (ui/bloqueioAuto.ts).
+  // Com texto não salvo tranca do mesmo jeito: segurança vem antes.
+  useBloqueioAutomatico(cofre !== null, () => setCofre(null))
 
   if (existe === null) return <div className="carregando">Abrindo…</div>
 

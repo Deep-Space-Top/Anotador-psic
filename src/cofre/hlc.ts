@@ -19,6 +19,15 @@ export function lerHLC(hlc: string): { ms: number; contador: number; aparelho: s
   return { ms: parseInt(ms, 36), contador: parseInt(contador, 36), aparelho: resto.join('-') }
 }
 
+/** Folga para relógio adiantado. Um HLC além disso foi forjado ou veio de um aparelho com a data errada. */
+export const FUTURO_MAXIMO_MS = 24 * 60 * 60 * 1000
+
+/** true se o horário do HLC passa de 1 dia à frente de `agora` (ou se não dá para ler o horário). */
+export function hlcNoFuturo(hlc: string, agora: number = Date.now()): boolean {
+  const { ms } = lerHLC(hlc)
+  return !Number.isFinite(ms) || ms > agora + FUTURO_MAXIMO_MS
+}
+
 export class RelogioHLC {
   private ms = 0
   private contador = 0

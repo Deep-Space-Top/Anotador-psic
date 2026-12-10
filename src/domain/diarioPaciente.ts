@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { ROTULO_SANGRAMENTO, SINTOMAS_CICLO, type EntradaDiario, type Sangramento, type SintomaCiclo } from '../convite/tipos'
+import { ROTULO_SANGRAMENTO, SINTOMAS_CICLO, type EntradaDiario, type Modulo, type Sangramento, type SintomaCiclo } from '../convite/tipos'
 import { diferencaDias, ehDiaValido, type DiaISO } from './datas'
 import { compararSemanas, type AnalisePreMenstrual, type Dimensao } from './premenstrual'
 import type { Menstruacao, RegistroDiario } from './tipos'
@@ -20,11 +20,21 @@ export const chaveIdDaMenstruacao = (pacienteId: string, inicio: DiaISO) => `dia
 const ehNivel = (v: unknown): v is 0 | 1 | 2 | 3 => v === 0 || v === 1 || v === 2 || v === 3
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/
 
+/** Campos de cada módulo do convite. Humor e a nota livre estão sempre ligados. */
+const CAMPOS_DO_MODULO: Record<Modulo, (keyof EntradaDiario)[]> = {
+  sono: ['horasSono', 'deitar', 'levantar'],
+  menstruacao: ['sangramento'],
+  sintomas: ['sintomas'],
+  medicacao: ['adesao'],
+  substancias: ['alcool', 'drogas'],
+}
+
 /**
  * Quem tem o link do convite escreve na caixa: o que chega é validado campo a campo antes de entrar no
- * prontuário. Data inválida descarta o dia; campo fora do formato é ignorado.
+ * prontuário. Data inválida descarta o dia; campo fora do formato é ignorado. Com `modulos` (os do
+ * convite), some também o campo de um módulo que a psicóloga não ligou.
  */
-export function sanearEntrada(e: unknown): EntradaDiario | null {
+export function sanearEntrada(e: unknown, modulos?: readonly Modulo[]): EntradaDiario | null {
   if (!e || typeof e !== 'object') return null
   const x = e as Record<string, unknown>
   if (x.tipo !== 'dia' || typeof x.data !== 'string' || !ehDiaValido(x.data)) return null
@@ -43,7 +53,26 @@ export function sanearEntrada(e: unknown): EntradaDiario | null {
   if (typeof x.alcool === 'boolean') out.alcool = x.alcool
   if (typeof x.drogas === 'boolean') out.drogas = x.drogas
   if (typeof x.nota === 'string') out.nota = x.nota.slice(0, 2000)
+  if (modulos) {
+    for (const [modulo, campos] of Object.entries(CAMPOS_DO_MODULO) as [Modulo, (keyof EntradaDiario)[]][]) {
+      if (!modulos.includes(modulo)) for (const k of campos) delete out[k]
+    }
+  }
   return out
+}
+
+/**
+ * Marca, na lista de aparelhos do convite, que chegou algo sem o id do celular. O diário sempre manda
+ * esse id; sem ele, o registro pode não ter vindo do app da paciente.
+ */
+export const APARELHO_SEM_ID = 'sem-identificacao'
+
+/** Leitura da lista de aparelhos do convite para o aviso de link vazado. */
+export function situacaoAparelhos(aparelhos: readonly string[] | undefined): { celulares: number; semIdentificacao: boolean; suspeito: boolean } {
+  const lista = aparelhos ?? []
+  const semIdentificacao = lista.includes(APARELHO_SEM_ID)
+  const celulares = lista.filter((a) => a !== APARELHO_SEM_ID).length
+  return { celulares, semIdentificacao, suspeito: semIdentificacao || celulares > 1 }
 }
 
 /** Converte o dia preenchido pela paciente no registro diário do prontuário. */

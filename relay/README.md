@@ -20,7 +20,9 @@ PORT=8787 DADOS=./dados-relay node relay/server.mjs
 | --- | --- | --- |
 | `PORT` | `8787` | Porta HTTP |
 | `DADOS` | `./dados-relay` | Pasta onde fica um arquivo `.json` por cofre |
-| `ORIGEM` | `*` | Valor de `Access-Control-Allow-Origin`. Coloque o endereço do app para restringir |
+| `ORIGEM` | `*` | Valor de `Access-Control-Allow-Origin`. Convém definir com o endereço do app (por exemplo `ORIGEM=https://anotador.seudominio.com.br`), para que só ele chame o relay pelo navegador |
+
+Defina `ORIGEM` sempre que o relay ficar exposto na internet. O padrão `*` existe para facilitar o primeiro teste. O Worker da Cloudflare já faz isso sozinho: responde só para o próprio endereço (onde ficam o app e o diário) e para o programa de desktop.
 
 O relay precisa ficar atrás de **HTTPS** (o app no navegador não aceita falar com `http://` a partir de um site `https://`).
 
@@ -56,6 +58,8 @@ Todas as rotas também respondem com o prefixo `/api` (é onde ficam no Worker).
 - `GET /saude` responde `{ "ok": true, "servico": "anotador-relay", "versao": 1 }`. O app usa o campo `servico` para achar o relay sozinho.
 - `POST /v1/cofres/:cofreId/envelopes` com `Authorization: Bearer <token>` e corpo `{ "envelopes": [...] }`. O primeiro envio registra o token do cofre; os seguintes precisam do mesmo token. Para cada `id`, fica a versão com `hlc` maior.
 - `GET /v1/cofres/:cofreId/envelopes?desde=<cursor>` devolve `{ envelopes, cursor, maisDados }`, em páginas de 300.
+- `DELETE /v1/cofres/:cofreId` com o mesmo `Authorization: Bearer <token>` apaga o cofre inteiro no servidor e responde `{ "ok": true, "existia": true|false }`. Token diferente recebe 403. No Node, some o arquivo do cofre; no Worker, o Durable Object do cofre fica vazio (`deleteAll`). Depois disso, um `POST` novo registra o cofre de novo, como no primeiro envio: um aparelho que continuar com a sincronização ligada volta a mandar tudo.
+- As rotas `/v1/caixas/...` são do diário da paciente (ver `docs/DIARIO.md`). Lá, um envelope com `hlc` mais de 1 dia no futuro é recusado com 400.
 
 `cofreId` e `token` são derivados da chave do cofre por HKDF no aparelho. O relay guarda só o SHA-256 do token.
 

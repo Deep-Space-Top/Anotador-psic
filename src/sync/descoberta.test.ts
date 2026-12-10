@@ -12,6 +12,7 @@ import { criarRelay } from '../../relay/server.mjs'
 import { ArmazenamentoIndexedDB } from '../cofre/armazenamento'
 import { Cofre } from '../cofre/cofre'
 import { configurarRelayAutomatico, descobrirRelay, enderecoPublicoPadrao } from './descoberta'
+import { relayPermitido } from './enderecoRelay'
 import { configurarRelay, relayConfigurado } from './sincronizar'
 
 let servidor: Server
@@ -50,6 +51,26 @@ describe('descoberta do relay', () => {
     expect(await descobrirRelay('https://site.exemplo', siteSemRelay)).toBeNull()
     expect(await descobrirRelay('isso não é endereço')).toBeNull()
     expect(await descobrirRelay('ftp://site.exemplo')).toBeNull()
+  })
+
+  it('recusa relay em http fora do próprio computador', async () => {
+    expect(relayPermitido('https://relay.exemplo/api')).toBe(true)
+    expect(relayPermitido('http://localhost:8787')).toBe(true)
+    expect(relayPermitido('http://127.0.0.1:8787/api')).toBe(true)
+    expect(relayPermitido('http://[::1]:8787')).toBe(true)
+    expect(relayPermitido('http://192.168.0.10:8787')).toBe(false)
+    expect(relayPermitido('http://relay.exemplo')).toBe(false)
+    expect(relayPermitido('http://localhost.exemplo.com')).toBe(false)
+    let pedidos = 0
+    const contar: typeof fetch = async () => {
+      pedidos++
+      return new Response('{}')
+    }
+    expect(await descobrirRelay('http://relay.exemplo', contar)).toBeNull()
+    expect(pedidos).toBe(0)
+    const cofre = await novoCofre()
+    await expect(configurarRelay(cofre, 'http://relay.exemplo/api')).rejects.toThrow(/https/)
+    expect(await relayConfigurado(cofre)).toBeUndefined()
   })
 
   it('configura sozinho o relay do próprio site', async () => {
