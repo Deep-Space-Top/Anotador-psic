@@ -16,10 +16,11 @@ import { PacienteDetalhe } from './ui/PacienteDetalhe'
 import { Sincronizacao } from './ui/Sincronizacao'
 import { useDiariosAuto } from './ui/diariosAuto'
 import { Sobre, URL_CODIGO } from './ui/Sobre'
+import { Aparencia } from './ui/Aparencia'
 import { PaginaFinanceiro } from './ui/financeiro/PaginaFinanceiro'
 import { Importar } from './ui/importar/Importar'
 import { useLinkDePareamento } from './ui/linkPareamento'
-import { useRota } from './ui/rotas'
+import { ir, useRota } from './ui/rotas'
 import { SyncContexto, useSincronizacaoAuto } from './ui/sincronizacaoAuto'
 import './ui/modulos.css'
 
@@ -37,6 +38,7 @@ async function pedirArmazenamentoPersistente() {
 }
 
 export default function App() {
+  const rotaAberta = useRota()
   const [cofre, setCofre] = useState<Cofre | null>(null)
   const [existe, setExiste] = useState<boolean | null>(null)
   const escondidoEm = useRef<number | null>(null)
@@ -57,7 +59,15 @@ export default function App() {
   if (existe === null) return <div className="carregando">Abrindo…</div>
 
   if (!cofre) {
+    // Aparência abre também antes do desbloqueio: quem precisa de texto maior ou mais contraste ajusta antes de digitar a senha.
+    if (rotaAberta.partes[0] === 'aparencia')
+      return (
+        <main className="conteudo">
+          <Aparencia />
+        </main>
+      )
     return (
+      <>
       <Entrada
         arm={arm}
         existe={existe}
@@ -68,6 +78,12 @@ export default function App() {
         }}
         aoApagar={() => setExiste(false)}
       />
+      <p className="rodape-entrada">
+        <button type="button" className="botao-link" onClick={() => ir('/aparencia')}>
+          Aparência e acessibilidade
+        </button>
+      </p>
+      </>
     )
   }
 
@@ -111,6 +127,7 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
   else if (secao === 'financeiro') conteudo = <PaginaFinanceiro />
   else if (secao === 'importar') conteudo = <Importar key={rota.params.get('t') ?? 'inicial'} />
   else if (secao === 'sobre') conteudo = <Sobre />
+  else if (secao === 'aparencia') conteudo = <Aparencia />
   else if (secao === 'parear') conteudo = <p className="aviso">Este aparelho já tem um cofre. Para parear, abra o link num aparelho sem cofre.</p>
   else conteudo = <Pacientes />
 
@@ -160,6 +177,10 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
         <main className="conteudo">{conteudo}</main>
       )}
       <footer className="rodape-app">
+        <button type="button" className="botao-link" onClick={() => irComAviso('/aparencia')}>
+          Aparência e acessibilidade
+        </button>
+        <span aria-hidden="true"> · </span>
         <button type="button" className="botao-link" onClick={() => irComAviso('/sobre')}>
           Sobre o Anotador
         </button>

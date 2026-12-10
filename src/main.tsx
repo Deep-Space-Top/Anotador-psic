@@ -4,7 +4,12 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
+import { aplicarAparencia, lerAparencia } from './ui/aparencia'
 import './estilos.css'
+import './ui/aparencia.css'
+
+// Antes do primeiro desenho, para a tela não piscar no tema ou tamanho errado.
+aplicarAparencia(lerAparencia())
 
 // No programa de desktop (Tauri) o service worker não é necessário: os arquivos já vêm no instalador.
 const noTauri = '__TAURI_INTERNALS__' in window

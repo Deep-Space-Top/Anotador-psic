@@ -23,13 +23,6 @@
   color: var(--texto-fraco);
 }
 
-@media (prefers-color-scheme: dark) {
-  .selo-pendente {
-    color: var(--aviso, #e0a440);
-    border-color: var(--aviso, #e0a440);
-  }
-}
-
 /* Controle segmentado com rádios (ex.: Por sessão | Pacote | Sem cobrança) */
 .segmentado {
   display: flex;
@@ -162,12 +155,6 @@
 
 .numero.pendente .numero-valor {
   color: var(--aviso, #8a5a00);
-}
-
-@media (prefers-color-scheme: dark) {
-  .numero.pendente .numero-valor {
-    color: var(--aviso, #e0a440);
-  }
 }
 
 /* Pacotes */
