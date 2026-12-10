@@ -30,7 +30,7 @@ export function Pin({ aparelho, aoAbrir, aoApagar }: { aparelho: Aparelho; aoAbr
       >
         <label className="d-campo">
           <span className="d-campo-rotulo">PIN</span>
-          <input type="password" inputMode="numeric" autoComplete="current-password" maxLength={8} autoFocus value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} />
+          <input type="password" inputMode="numeric" autoComplete="off" pattern="[0-9]*" maxLength={8} autoFocus value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} />
         </label>
         {erro && (
           <p className="d-erro" role="alert">

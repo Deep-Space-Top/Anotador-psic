@@ -7,13 +7,14 @@ import { analisarPreMenstrual, DIMENSOES, ROTULO_DIMENSAO } from '../../domain/p
 import type { Nivel, Paciente, RegistroDiario } from '../../domain/tipos'
 import { Campo, Dia, Secao, Vazio } from '../comum'
 import { useCofre, useRegistros } from '../contexto'
-import { DiarioPaciente } from '../DiarioPaciente'
+import { DiarioPaciente, RelatoDaPaciente } from '../DiarioPaciente'
 import { FaixaCiclo } from '../graficos/FaixaCiclo'
 import { GraficoCalendario } from '../graficos/GraficoCalendario'
 import { GraficoCiclos } from '../graficos/GraficoCiclos'
 import { GraficoFases } from '../graficos/GraficoFases'
 import { GraficoHumor } from '../graficos/GraficoHumor'
 import { GraficoSonoHumor } from '../graficos/GraficoSonoHumor'
+import { SintomasDoCiclo } from '../SintomasCiclo'
 
 type Visao = 'linha' | 'calendario' | 'fases' | 'ciclos' | 'sono'
 
@@ -87,6 +88,8 @@ export function CicloHumor({ pacienteId, paciente }: { pacienteId: string; pacie
 
   return (
     <div>
+      <DiarioPaciente pacienteId={pacienteId} paciente={paciente} />
+
       {paciente.acompanharCiclo && (
         <Secao titulo="Ciclo menstrual">
           {estado?.tipo === 'ativo' && <FaixaCiclo estado={estado} />}
@@ -149,7 +152,6 @@ export function CicloHumor({ pacienteId, paciente }: { pacienteId: string; pacie
         </Secao>
       )}
 
-      <DiarioPaciente pacienteId={pacienteId} paciente={paciente} />
 
       <Secao
         titulo="Humor, sono e fases"
@@ -214,8 +216,9 @@ export function CicloHumor({ pacienteId, paciente }: { pacienteId: string; pacie
               </select>
             </Campo>
           </div>
-          {daPaciente && <p className="txt-fraco nota">A paciente registrou este dia pelo diário. Nos gráficos vale o registro dela; o daqui só completa o que faltar.</p>}
-          {existente && <p className="txt-fraco nota">Já existe registro neste dia: salvar substitui.</p>}
+          {daPaciente && <RelatoDaPaciente registro={daPaciente.dados} />}
+          {daPaciente && <p className="nota">Relato da sessão, à parte: não muda o relato da paciente. Nos gráficos vale o dela, e o da sessão completa o que faltar.</p>}
+          {existente && <p className="txt-fraco nota">{daPaciente ? 'Já existe um relato da sessão neste dia: salvar substitui esse relato, não o da paciente.' : 'Já existe registro neste dia: salvar substitui.'}</p>}
           <div className="grade-niveis">
             <SeletorNivel nome="elevado" rotulo="Humor elevado (mais alto do dia)" valor={existente?.dados.elevado} />
             <SeletorNivel nome="deprimido" rotulo="Humor deprimido (mais baixo do dia)" valor={existente?.dados.deprimido} />
@@ -331,6 +334,8 @@ export function CicloHumor({ pacienteId, paciente }: { pacienteId: string; pacie
           </div>
         </Secao>
       )}
+
+      {pm && <SintomasDoCiclo menstruacoes={ms} registros={regs} humor={pm} />}
     </div>
   )
 }

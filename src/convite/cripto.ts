@@ -111,3 +111,48 @@ export async function hashDoToken(token: string): Promise<string> {
   const d = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(token)))
   return Array.from(d, (b) => b.toString(16).padStart(2, '0')).join('')
 }
+
+/*
+ * Ids opacos. O relay do cofre e o da caixa veem os ids dos envelopes em claro; com a data ou o id da
+ * paciente no id, o operador do servidor saberia os dias de diário e as datas de menstruação de cada
+ * paciente. Os ids são HMAC-SHA-256 (128 bits, base64url): continuam determinísticos (dois aparelhos
+ * chegam ao mesmo id e uma correção substitui o dia), mas só quem tem a chave liga um id a uma data.
+ */
+
+const chavesHmac = new Map<string, Promise<CryptoKey>>()
+
+function chaveHmac(bruta: string, info: string | null): Promise<CryptoKey> {
+  const k = `${info ?? ''}|${bruta}`
+  let p = chavesHmac.get(k)
+  if (!p) {
+    p = (async () => {
+      let bytes = deBase64Url(bruta)
+      if (info !== null) {
+        const base = await crypto.subtle.importKey('raw', bytes, 'HKDF', false, ['deriveBits'])
+        bytes = new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: enc.encode(info) }, base, 256))
+      }
+      return crypto.subtle.importKey('raw', bytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+    })()
+    chavesHmac.set(k, p)
+  }
+  return p
+}
+
+async function hmacCurto(chave: CryptoKey, texto: string): Promise<string> {
+  return paraBase64Url(new Uint8Array(await crypto.subtle.sign('HMAC', chave, enc.encode(texto))).slice(0, 16))
+}
+
+/** Chave dos ids no cofre: uma por paciente, guardada no convite (passa de um convite para o seguinte). */
+export function gerarChaveIds(): string {
+  return paraBase64Url(bytesAleatorios(32))
+}
+
+/** Id no cofre de um dia importado (`dp-`) ou de uma menstruação derivada do diário (`mp-`). */
+export async function idNoCofre(chaveIds: string, tipo: 'dia' | 'menstruacao', pacienteId: string, data: string): Promise<string> {
+  return `${tipo === 'dia' ? 'dp' : 'mp'}-${await hmacCurto(await chaveHmac(chaveIds, null), `${tipo}|${pacienteId}|${data}`)}`
+}
+
+/** Id do envelope de um dia na caixa, derivado do segredo do convite (a paciente e a psicóloga têm). */
+export async function idDoDiaNaCaixa(segredo: string, data: string): Promise<string> {
+  return `d-${await hmacCurto(await chaveHmac(segredo, 'anotador/caixa/ids'), data)}`
+}

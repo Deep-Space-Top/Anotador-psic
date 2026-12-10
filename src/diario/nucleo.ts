@@ -3,10 +3,10 @@ import { deBase64Url, paraBase64Url } from '../cofre/base64'
 import { cifrar, decifrar, desembrulharChave, embrulharChave, gerarChaveCofre, importarChaveAes, bytesAleatorios, ITERACOES_PBKDF2, type ChaveEmbrulhada, type Envelope } from '../cofre/cripto'
 import { RelogioHLC } from '../cofre/hlc'
 import { caixaEncerrada, ClienteCaixa } from '../convite/caixa'
-import { cifrarParaConvite, identidadeCaixa } from '../convite/cripto'
+import { cifrarParaConvite, idDoDiaNaCaixa, identidadeCaixa } from '../convite/cripto'
 import type { DadosConvite } from '../convite/link'
 import { VERSAO_TERMO } from '../convite/termo'
-import { ID_CONSENTIMENTO, ID_SAIDA, idDoDia, type ConteudoCaixa, type EntradaDiario } from '../convite/tipos'
+import { ID_CONSENTIMENTO, ID_SAIDA, type ConteudoCaixa, type EntradaDiario } from '../convite/tipos'
 import type { DiaISO } from '../domain/datas'
 
 /**
@@ -89,6 +89,8 @@ export class Aparelho {
 
   /** Aceite do convite: grava a configuração, a chave local e põe o aceite do termo na fila. */
   async aceitar(convite: DadosConvite, pin: string | null): Promise<Diario> {
+    // 6 dígitos: com o banco copiado, 10^6 tentativas de PBKDF2 a 600 mil iterações já levam dias.
+    if (pin !== null && !/^\d{6,8}$/.test(pin)) throw new Error('O PIN precisa ter de 6 a 8 números.')
     if ((await this.situacao()) !== 'sem-convite') throw new Error('Este aparelho já tem um diário.')
     const { caixaId, escrita } = await identidadeCaixa(convite.segredo)
     const bruta = gerarChaveCofre()
@@ -192,11 +194,11 @@ export class Diario {
     const local = await cifrar(this.chave, completa.data, hlc, completa)
     await this.aparelho.db.dias.put({ data: completa.data, hlc, iv: local.iv, ct: local.ct })
     this.dias.set(completa.data, { hlc, entrada: completa })
-    await this.enfileirar(idDoDia(completa.data), completa, hlc)
+    await this.enfileirar(await idDoDiaNaCaixa(this.config.segredo, completa.data), completa, hlc)
   }
 
   async enfileirar(id: string, conteudo: ConteudoCaixa, hlc = this.relogio.gerar()): Promise<void> {
-    const env = await cifrarParaConvite(this.config.publica, this.config.caixaId, id, hlc, conteudo)
+    const env = await cifrarParaConvite(this.config.publica, this.config.caixaId, id, hlc, { ...conteudo, aparelho: this.config.aparelho })
     await this.aparelho.db.fila.put(env)
     this.notificar()
   }

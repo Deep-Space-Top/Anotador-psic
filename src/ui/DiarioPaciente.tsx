@@ -2,13 +2,13 @@ import QRCode from 'qrcode'
 import { useEffect, useState } from 'react'
 import type { Item } from '../cofre/cofre'
 import { enderecoDoDiario } from '../convite/link'
+import { rotulosModulos } from '../convite/termo'
 import { MODULOS, ROTULO_SANGRAMENTO, SINTOMAS_CICLO, type Modulo } from '../convite/tipos'
 import { diferencaDias, formatarDia, hojeLocal } from '../domain/datas'
 import { preenchidoDepois } from '../domain/diarioPaciente'
 import type { Convite, Paciente, RegistroDiario } from '../domain/tipos'
 import { conviteAtivo, criarConvite, encerrarConvite, linkDoConvite, receberDiarios } from '../sync/caixas'
 import { enderecoPublicoPadrao } from '../sync/descoberta'
-import { Secao } from './comum'
 import { useCofre, useRegistros, useVersaoCofre } from './contexto'
 import { ir } from './rotas'
 import { useSync } from './sincronizacaoAuto'
@@ -17,9 +17,27 @@ const META_ENDERECO_APP = 'endereco-app'
 const META_NOME_PROFISSIONAL = 'diario-nome-profissional'
 
 const dataHora = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+const hora = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
 const NIVEL_CURTO = ['0', '1', '2', '3']
+/** Escala do app da paciente; o formulário da sessão usa Nada, Leve, Moderado e Grave nos mesmos 0 a 3. */
+const NIVEL_PACIENTE = ['Nada', 'Leve', 'Médio', 'Forte']
+const NOTA_ESCALA = 'Escala do diário: Nada, Leve, Médio e Forte (0 a 3). No registro da sessão, os mesmos 0 a 3 se chamam Nada, Leve, Moderado e Grave.'
 
-/** Seção "Diário da paciente" na aba Ciclo e humor: convite, estado e os últimos dias registrados por ela. */
+/** "hoje, 11:56", "ontem, 21:03" ou "08/12, 21:03". */
+function quandoCurto(iso: string): string {
+  const dia = new Date(iso).toLocaleDateString('sv-SE')
+  const d = diferencaDias(hojeLocal(), dia)
+  return d === 0 ? `hoje, ${hora(iso)}` : d === 1 ? `ontem, ${hora(iso)}` : dataHora(iso)
+}
+
+/** Menstruação e sintomas do ciclo só fazem sentido quando a ficha acompanha um ciclo. */
+const SEM_CICLO: Paciente['situacaoReprodutiva'][] = ['gestante', 'menopausa', 'nao-se-aplica']
+const cicloDisponivel = (p: Paciente) => p.acompanharCiclo && !SEM_CICLO.includes(p.situacaoReprodutiva)
+
+/**
+ * Diário da paciente no topo da aba Ciclo e humor: uma faixa de estado e, em "Gerenciar", o convite
+ * (QR, link, busca manual, encerramento) e a tabela dos últimos dias. Busca sozinho ao abrir a aba.
+ */
 export function DiarioPaciente({ pacienteId, paciente }: { pacienteId: string; paciente: Paciente }) {
   const cofre = useCofre()
   useVersaoCofre()
@@ -29,40 +47,89 @@ export function DiarioPaciente({ pacienteId, paciente }: { pacienteId: string; p
   const dias = useRegistros('diario', pacienteId)
     .filter((d) => d.dados.origem)
     .sort((a, b) => (a.dados.data < b.dados.data ? 1 : -1))
+    .map((d) => d.dados)
   const [formAberto, setFormAberto] = useState(false)
+  const conviteId = convite?.id
+
+  useEffect(() => {
+    if (conviteId) void receberDiarios(cofre).catch(() => undefined)
+  }, [cofre, conviteId])
+
+  if (convite) return <FaixaComConvite key={convite.id} item={convite} dias={dias} />
+
+  const estado =
+    anterior?.dados.status === 'encerrado'
+      ? `sem convite ativo. O último foi encerrado em ${formatarDia((anterior.dados.encerradoEm ?? anterior.dados.criadoEm).slice(0, 10))}.`
+      : 'sem convite. A pessoa registra humor e sono no próprio celular, e os registros chegam aqui cifrados.'
+  return (
+    <section className="faixa-diario" aria-labelledby="titulo-diario">
+      <div className="faixa-diario-topo">
+        <p className="faixa-diario-estado">
+          <strong id="titulo-diario">Diário da paciente:</strong> {estado}
+        </p>
+        {!formAberto && (
+          <button type="button" className="botao-secundario" onClick={() => setFormAberto(true)}>
+            Convidar
+          </button>
+        )}
+      </div>
+      {formAberto && <NovoConvite pacienteId={pacienteId} paciente={paciente} relay={sync.relay} aoCancelar={() => setFormAberto(false)} />}
+      {!formAberto && dias.length > 0 && <UltimosDias dias={dias} />}
+    </section>
+  )
+}
+
+/** Faixa com convite ativo. Montada por convite: antes do aceite o painel abre com o QR e fica aberto até a profissional fechar. */
+function FaixaComConvite({ item, dias }: { item: Item<Convite>; dias: RegistroDiario[] }) {
+  const c = item.dados
+  const [aberto, setAberto] = useState(() => !c.consentimento)
+  const hoje = hojeLocal()
+  const ultimos30 = dias.filter((d) => diferencaDias(hoje, d.data) < 30).length
+  const ultimoEnvio = dias.map((d) => d.origem!.preenchidoEm).sort().at(-1)
+  const aparelhos = c.aparelhos?.length ?? 0
+  const estado = c.saidaEm
+    ? `a pessoa saiu do diário em ${dataHora(c.saidaEm)}. Nada mais chega por este convite.`
+    : !c.consentimento
+      ? `convite gerado em ${formatarDia(c.criadoEm.slice(0, 10))}, ainda não aberto.`
+      : [
+          `ativo desde ${formatarDia(c.criadoEm.slice(0, 10)).slice(0, 5)}`,
+          `${ultimos30} ${ultimos30 === 1 ? 'dia' : 'dias'} nos últimos 30`,
+          ultimoEnvio ? `último registro ${quandoCurto(ultimoEnvio)}` : 'nenhum dia registrado ainda',
+        ].join(' · ')
 
   return (
-    <Secao titulo="Diário da paciente">
-      {convite ? (
-        <ConviteAtivo item={convite} dias={dias.map((d) => d.dados)} />
-      ) : formAberto ? (
-        <NovoConvite pacienteId={pacienteId} paciente={paciente} relay={sync.relay} aoCancelar={() => setFormAberto(false)} />
-      ) : (
-        <div className="diario-convidar">
-          <p>A paciente registra humor, sono e menstruação no próprio celular, todo dia, e os registros chegam aqui cifrados. Ela não vê nada do prontuário.</p>
-          {anterior?.dados.status === 'encerrado' && (
-            <p className="txt-fraco nota">Último convite encerrado em {formatarDia((anterior.dados.encerradoEm ?? anterior.dados.criadoEm).slice(0, 10))}. Os dias recebidos continuam abaixo e nos gráficos.</p>
-          )}
-          <div className="acoes acoes-inicio">
-            <button type="button" className="botao" onClick={() => setFormAberto(true)}>
-              Convidar para o diário
-            </button>
-          </div>
+    <section className="faixa-diario" aria-labelledby="titulo-diario">
+      <div className="faixa-diario-topo">
+        <p className="faixa-diario-estado">
+          <strong id="titulo-diario">Diário da paciente:</strong> {estado}
+          {aparelhos > 1 && <span className="alerta-texto"> Registros de {aparelhos} celulares neste convite.</span>}
+        </p>
+        <button type="button" className="botao-secundario" aria-expanded={aberto} aria-controls="painel-diario" onClick={() => setAberto(!aberto)}>
+          {aberto ? 'Fechar' : 'Gerenciar'}
+        </button>
+      </div>
+      {aberto && (
+        <div id="painel-diario" className="painel-diario">
+          <ConviteAtivo item={item} />
+          {dias.length > 0 && <UltimosDias dias={dias} />}
         </div>
       )}
-      {dias.length > 0 && <UltimosDias dias={dias.map((d) => d.dados)} />}
-    </Secao>
+    </section>
   )
 }
 
 function NovoConvite({ pacienteId, paciente, relay, aoCancelar }: { pacienteId: string; paciente: Paciente; relay?: string; aoCancelar: () => void }) {
   const cofre = useCofre()
   const medicacoes = useRegistros('medicacao', pacienteId)
+  const comCiclo = cicloDisponivel(paciente)
+  // Sintomas do ciclo começam desligados: são 9 perguntas a mais por dia, úteis para investigar TDPM.
   const [modulos, setModulos] = useState<Modulo[]>(() => [
     'sono',
-    ...(paciente.acompanharCiclo ? (['menstruacao', 'sintomas'] as const) : []),
+    ...(comCiclo ? (['menstruacao'] as const) : []),
     ...(medicacoes.length ? (['medicacao'] as const) : []),
   ])
+  const opcoes = MODULOS.filter((m) => comCiclo || (m.id !== 'menstruacao' && m.id !== 'sintomas'))
+  const escolhidos = modulos.filter((m) => opcoes.some((o) => o.id === m))
   const [nome, setNome] = useState('')
   const [autorizacao, setAutorizacao] = useState<Convite['autorizacao'] | null>(null)
   const [explicou, setExplicou] = useState(false)
@@ -78,7 +145,7 @@ function NovoConvite({ pacienteId, paciente, relay, aoCancelar }: { pacienteId: 
   if (!relay) {
     return (
       <div>
-        <p>O diário usa o mesmo servidor da sincronização. Ligue a sincronização para convidar a paciente.</p>
+        <p>O diário usa o mesmo servidor da sincronização. Ligue a sincronização para mandar o convite.</p>
         <div className="acoes acoes-inicio">
           <button type="button" className="botao-secundario" onClick={aoCancelar}>
             Cancelar
@@ -101,7 +168,7 @@ function NovoConvite({ pacienteId, paciente, relay, aoCancelar }: { pacienteId: 
         setOcupado(true)
         try {
           await cofre.arm.gravarMeta(META_NOME_PROFISSIONAL, nome.trim())
-          await criarConvite(cofre, pacienteId, { modulos, nomeProfissional: nome, autorizacao: autorizacao!, relay, enderecoDiario: enderecoDoDiario(endereco) })
+          await criarConvite(cofre, pacienteId, { modulos: escolhidos, nomeProfissional: nome, autorizacao: autorizacao!, relay, enderecoDiario: enderecoDoDiario(endereco) })
         } catch (x) {
           setErro(`Não deu para criar o convite no servidor: ${x instanceof Error ? x.message : String(x)}`)
         } finally {
@@ -110,25 +177,30 @@ function NovoConvite({ pacienteId, paciente, relay, aoCancelar }: { pacienteId: 
       }}
     >
       <fieldset className="grupo-opcoes">
-        <legend>O que a paciente vai registrar</legend>
+        <legend>O que a pessoa vai registrar</legend>
         <label className="opcao">
           <input type="checkbox" checked disabled /> Humor (sempre)
         </label>
-        {MODULOS.map((m) => (
+        {opcoes.map((m) => (
           <label key={m.id} className="opcao">
             <input type="checkbox" checked={modulos.includes(m.id)} onChange={(e) => setModulos((x) => (e.target.checked ? [...x, m.id] : x.filter((y) => y !== m.id)))} />{' '}
             {m.rotulo}
+            {m.id === 'sintomas' && <span className="txt-fraco"> (ligue para investigar TDPM: pede registro diário por 2 ciclos)</span>}
           </label>
         ))}
+        <p className="txt-fraco nota">
+          {escolhidos.includes('sintomas') ? 'Cerca de 1 minuto por dia com os sintomas do ciclo.' : 'Cerca de 30 segundos por dia.'}
+          {!comCiclo && ' Menstruação e sintomas do ciclo aparecem quando a ficha acompanha o ciclo.'}
+        </p>
       </fieldset>
       <label className="campo">
-        <span className="campo-rotulo">Seu nome, como a paciente vai ver (opcional)</span>
+        <span className="campo-rotulo">Seu nome, como vai aparecer no diário (opcional)</span>
         <input value={nome} maxLength={60} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Ana Souza" />
       </label>
       <fieldset className="grupo-opcoes">
         <legend>Idade</legend>
         <label className="opcao">
-          <input type="radio" name="autorizacao" checked={autorizacao === 'maior'} onChange={() => setAutorizacao('maior')} required /> A paciente é maior de idade
+          <input type="radio" name="autorizacao" checked={autorizacao === 'maior'} onChange={() => setAutorizacao('maior')} required /> Quem vai usar é maior de idade
         </label>
         <label className="opcao">
           <input type="radio" name="autorizacao" checked={autorizacao === 'responsavel'} onChange={() => setAutorizacao('responsavel')} /> É menor de idade, e o responsável
@@ -136,8 +208,8 @@ function NovoConvite({ pacienteId, paciente, relay, aoCancelar }: { pacienteId: 
         </label>
       </fieldset>
       <label className="opcao">
-        <input type="checkbox" checked={explicou} onChange={(e) => setExplicou(e.target.checked)} required /> Expliquei para que serve o diário. Ela vai ler e aceitar o termo no
-        celular.
+        <input type="checkbox" checked={explicou} onChange={(e) => setExplicou(e.target.checked)} required /> Expliquei para que serve o diário. A pessoa vai ler e aceitar o
+        termo no celular.
       </label>
       {erro && (
         <p className="erro" role="alert">
@@ -156,18 +228,18 @@ function NovoConvite({ pacienteId, paciente, relay, aoCancelar }: { pacienteId: 
   )
 }
 
-function ConviteAtivo({ item, dias }: { item: Item<Convite>; dias: RegistroDiario[] }) {
+function ConviteAtivo({ item }: { item: Item<Convite> }) {
   const cofre = useCofre()
   const c = item.dados
   const [qr, setQr] = useState<string | null>(null)
-  const [mostrar, setMostrar] = useState(!c.consentimento)
+  const [qrPedido, setQrPedido] = useState(false)
   const [copiado, setCopiado] = useState(false)
   const [buscando, setBuscando] = useState(false)
   const [mensagem, setMensagem] = useState<string | null>(null)
   const link = linkDoConvite(c)
-  const hoje = hojeLocal()
-  const ultimo = dias[0]
-  const ultimos30 = dias.filter((d) => diferencaDias(hoje, d.data) < 30).length
+  // Depois do aceite, o QR e o link ficam escondidos: quem vê a tela (ou uma captura dela) poderia escrever no diário.
+  const mostrar = !c.consentimento || qrPedido
+  const aparelhos = c.aparelhos?.length ?? 0
 
   useEffect(() => {
     if (!mostrar) return
@@ -183,22 +255,23 @@ function ConviteAtivo({ item, dias }: { item: Item<Convite>; dias: RegistroDiari
   return (
     <div className="convite-ativo">
       <ul className="lista-simples estado-convite">
-        <li>Convite ativo desde {formatarDia(c.criadoEm.slice(0, 10))}.</li>
-        <li>{c.consentimento ? `Termo aceito pela paciente em ${dataHora(c.consentimento.aceitoEm)} (versão ${c.consentimento.versao}).` : 'A paciente ainda não abriu o convite.'}</li>
-        {c.saidaEm && <li className="alerta-texto">A paciente saiu do diário em {dataHora(c.saidaEm)}. Nada mais chega por este convite.</li>}
-        {ultimo ? (
-          <li>
-            Último dia registrado: {formatarDia(ultimo.data)}, preenchido em {dataHora(ultimo.origem!.preenchidoEm)}. {ultimos30} {ultimos30 === 1 ? 'dia' : 'dias'} nos
-            últimos 30.
+        <li>Convite criado em {dataHora(c.criadoEm)}. Registra: {rotulosModulos(c.modulos).join(', ').toLowerCase()}.</li>
+        <li>{c.consentimento ? `Termo aceito em ${dataHora(c.consentimento.aceitoEm)} (versão ${c.consentimento.versao}).` : 'O convite ainda não foi aberto.'}</li>
+        {c.saidaEm && <li className="alerta-texto">A pessoa saiu do diário em {dataHora(c.saidaEm)}. Nada mais chega por este convite.</li>}
+        {aparelhos > 1 && (
+          <li className="alerta-texto">
+            Chegaram registros de {aparelhos} celulares por este convite. Pode ser só a troca de celular, ou o iPhone com o diário no Safari e na Tela de Início, que contam
+            como dois. Se não for isso, o link pode ter vazado: encerre o convite e gere outro.
           </li>
-        ) : (
-          c.consentimento && <li>Nenhum dia registrado ainda.</li>
         )}
       </ul>
 
       {mostrar && (
         <div className="convite-link">
-          <p className="nota">Mostre o QR para a paciente ler com a câmera do celular, ou mande o link. O link deixa escrever no diário dela: mande só para ela.</p>
+          <p className="nota">
+            Mostre o QR para a pessoa ler com a câmera do celular, ou mande o link só para ela. O link vale enquanto o convite estiver ativo: quem tiver o link consegue
+            escrever neste diário, mas não lê nada. Se ele vazar, encerre o convite e gere outro.
+          </p>
           {qr && <img src={qr} width={280} height={280} alt="QR code do convite para o diário" className="qr-convite" />}
           <div className="acoes acoes-inicio">
             <button
@@ -220,9 +293,18 @@ function ConviteAtivo({ item, dias }: { item: Item<Convite>; dias: RegistroDiari
       )}
 
       <div className="acoes acoes-inicio">
-        <button type="button" className="botao-secundario" onClick={() => setMostrar((m) => !m)}>
-          {mostrar ? 'Esconder QR e link' : 'Mostrar QR e link'}
-        </button>
+        {c.consentimento && (
+          <button
+            type="button"
+            className="botao-secundario"
+            onClick={() => {
+              if (qrPedido) return setQrPedido(false)
+              if (confirm('Mostrar o QR e o link de novo? Quem tiver o link consegue escrever neste diário. Use só para a própria pessoa, por exemplo num celular novo.')) setQrPedido(true)
+            }}
+          >
+            {qrPedido ? 'Esconder QR e link' : 'Mostrar QR de novo'}
+          </button>
+        )}
         <button
           type="button"
           className="botao-secundario"
@@ -244,9 +326,9 @@ function ConviteAtivo({ item, dias }: { item: Item<Convite>; dias: RegistroDiari
         </button>
         <button
           type="button"
-          className="botao-link texto-perigo espaco-perigo"
+          className="botao-secundario texto-perigo espaco-perigo"
           onClick={async () => {
-            if (!confirm('Encerrar o convite? O app da paciente para de enviar. Os dias já recebidos continuam no prontuário.')) return
+            if (!confirm('Encerrar o convite? O diário no celular para de enviar. Os dias já recebidos continuam no prontuário.')) return
             try {
               await encerrarConvite(cofre, item)
             } catch (x) {
@@ -272,9 +354,9 @@ function UltimosDias({ dias }: { dias: RegistroDiario[] }) {
   const lista = recentes.length ? recentes : dias.slice(0, 7)
   const nv = (v?: number) => (v === undefined ? '—' : NIVEL_CURTO[v])
   return (
-    <details className="historico" open>
+    <details className="historico">
       <summary>{recentes.length ? `Últimos 14 dias (${recentes.length} registrados)` : 'Últimos dias registrados'}</summary>
-      <p className="txt-fraco nota">Humor de 0 (nada) a 3 (forte). Os dias também entram nos gráficos e nos sinais acima, como registro da própria paciente.</p>
+      <p className="txt-fraco nota">{NOTA_ESCALA} Os dias também entram nos gráficos e nos sinais, como relato da paciente.</p>
       <div className="tabela-rolagem" tabIndex={0} role="region" aria-label="Últimos dias do diário da paciente">
         <table className="tabela">
           <thead>
@@ -318,7 +400,51 @@ function UltimosDias({ dias }: { dias: RegistroDiario[] }) {
           </tbody>
         </table>
       </div>
-      <p className="txt-fraco nota">Sintomas: só os marcados como moderado ou forte. "(depois)": preenchido mais de um dia depois.</p>
+      <p className="txt-fraco nota">Sintomas: só os marcados como Médio ou Forte. "(depois)": preenchido mais de um dia depois.</p>
     </details>
+  )
+}
+
+/**
+ * O dia que veio do diário, só para leitura no "Registro do dia". A correção vem da própria pessoa,
+ * pelo diário; o relato da sessão é outro registro e não substitui este.
+ */
+export function RelatoDaPaciente({ registro: r }: { registro: RegistroDiario }) {
+  const nv = (v?: number) => (v === undefined ? null : `${NIVEL_PACIENTE[v]} (${v})`)
+  const sintomas = SINTOMAS_CICLO.filter((s) => (r.sintomas?.[s.id] ?? 0) > 0).map((s) => `${s.curto}: ${NIVEL_PACIENTE[r.sintomas![s.id]!]}`)
+  const nenhumSintoma = r.sintomas && SINTOMAS_CICLO.every((s) => r.sintomas?.[s.id] === 0)
+  const sono =
+    r.horasSono === undefined ? null : `${String(r.horasSono).replace('.', ',')} h${r.deitar || r.levantar ? ` (${r.deitar ?? '?'} às ${r.levantar ?? '?'})` : ''}`
+  const adesao = r.adesao && { total: 'tomou toda', parcial: 'tomou parte', nenhuma: 'não tomou' }[r.adesao]
+  const itens: [string, string | null | undefined][] = [
+    ['Tristeza', nv(r.deprimido)],
+    ['Euforia', nv(r.elevado)],
+    ['Irritação', nv(r.irritavel)],
+    ['Ansiedade', nv(r.ansioso)],
+    ['Sono', sono],
+    ['Sangramento', r.sangramento ? ROTULO_SANGRAMENTO[r.sangramento] : null],
+    ['Sintomas do ciclo', sintomas.length ? sintomas.join(', ') : nenhumSintoma ? 'nenhum' : null],
+    ['Medicação', adesao],
+    ['Álcool e drogas', [r.alcool && 'álcool', r.drogas && 'outras drogas'].filter(Boolean).join(', ') || null],
+    ['Nota', r.nota],
+  ]
+  return (
+    <div className="relato-paciente">
+      <p className="selo-paciente">
+        Relato da paciente · preenchido {dataHora(r.origem!.preenchidoEm)}
+        {preenchidoDepois(r) && ' (depois)'}
+      </p>
+      <dl className="relato-lista">
+        {itens
+          .filter(([, v]) => v)
+          .map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+      </dl>
+      <p className="txt-fraco nota">Só leitura: a pessoa corrige pelo diário, em até 7 dias. {NOTA_ESCALA}</p>
+    </div>
   )
 }

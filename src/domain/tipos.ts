@@ -126,6 +126,11 @@ export interface Convite {
   leitura: string
   chavePrivada: JsonWebKey
   chavePublica: string
+  /**
+   * Chave dos ids opacos no cofre (32 bytes, base64url), uma por paciente: o convite novo herda a do
+   * anterior. Falta só nos convites de teste anteriores a ela; aí vale o segredo (chaveIdsDoPaciente).
+   */
+  chaveIds?: string
   relay: string
   /** Endereço do app da paciente usado no link. */
   enderecoDiario: string
@@ -140,6 +145,8 @@ export interface Convite {
   consentimento?: { versao: number; aceitoEm: string }
   /** A paciente saiu do diário pelo próprio app. */
   saidaEm?: string
+  /** Ids aleatórios dos celulares que já enviaram por este convite. Mais de um pode ser link vazado. */
+  aparelhos?: string[]
 }
 
 export type Registro =

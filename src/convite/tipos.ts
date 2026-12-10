@@ -81,9 +81,12 @@ export interface EventoSaida {
   em: string
 }
 
-export type ConteudoCaixa = EntradaDiario | EventoConsentimento | EventoSaida
+/**
+ * O que vai cifrado na caixa. `aparelho` é o id aleatório do celular que enviou: o prontuário avisa
+ * quando um convite recebe de mais de um (link vazado, ou o iPhone com o diário no Safari e na Tela de Início).
+ */
+export type ConteudoCaixa = (EntradaDiario | EventoConsentimento | EventoSaida) & { aparelho?: string }
 
-/** Ids dos envelopes na caixa: um por dia, mais o aceite do termo e a saída. */
-export const idDoDia = (data: DiaISO) => `d-${data.replaceAll('-', '')}`
+/** Ids dos envelopes na caixa: um por dia (opaco, ver idDoDiaNaCaixa em cripto.ts), mais o aceite do termo e a saída. */
 export const ID_CONSENTIMENTO = 'consentimento'
 export const ID_SAIDA = 'saida'

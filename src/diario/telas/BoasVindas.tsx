@@ -41,7 +41,7 @@ export function BoasVindas({ convite, aparelho, aoComecar }: { convite: DadosCon
   async function criar(comPin: boolean) {
     setErro(null)
     if (comPin) {
-      if (!/^\d{4,8}$/.test(pin)) return setErro('O PIN precisa ter de 4 a 8 números.')
+      if (!/^\d{6,8}$/.test(pin)) return setErro('O PIN precisa ter de 6 a 8 números.')
       if (pin !== pin2) return setErro('Os dois PINs não são iguais.')
     }
     setOcupado(true)
@@ -124,12 +124,12 @@ export function BoasVindas({ convite, aparelho, aoComecar }: { convite: DadosCon
           <p>Com PIN, quem pegar o seu celular não abre o diário. Se esquecer o PIN, só dá para apagar o diário deste celular e começar de novo.</p>
           <div className="d-linha-campos">
             <label className="d-campo">
-              <span className="d-campo-rotulo">PIN (4 a 8 números)</span>
-              <input type="password" inputMode="numeric" autoComplete="new-password" pattern="\d*" maxLength={8} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} />
+              <span className="d-campo-rotulo">PIN (6 a 8 números)</span>
+              <input type="password" inputMode="numeric" autoComplete="off" pattern="[0-9]*" maxLength={8} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} />
             </label>
             <label className="d-campo">
               <span className="d-campo-rotulo">Repita o PIN</span>
-              <input type="password" inputMode="numeric" autoComplete="new-password" pattern="\d*" maxLength={8} value={pin2} onChange={(e) => setPin2(e.target.value.replace(/\D/g, ''))} />
+              <input type="password" inputMode="numeric" autoComplete="off" pattern="[0-9]*" maxLength={8} value={pin2} onChange={(e) => setPin2(e.target.value.replace(/\D/g, ''))} />
             </label>
           </div>
           {erro && (

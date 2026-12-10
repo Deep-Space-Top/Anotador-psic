@@ -268,6 +268,26 @@ a.d-botao-sec {
   background: var(--risco-fundo);
   padding: 0.75rem 1rem;
   border-radius: 8px;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.d-crise p {
+  margin: 0;
+}
+
+.d-crise-tels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.d-crise-tels a {
+  flex: 1 1 12em;
+  text-decoration: none;
+  color: var(--texto);
+  border-color: var(--perigo);
+  background: var(--fundo);
 }
 
 /* Pergunta com níveis (Nada, Leve, Médio, Forte) e outras escolhas em botões */
@@ -313,6 +333,12 @@ a.d-botao-sec {
   border-color: var(--primaria);
   color: var(--primaria-texto);
   font-weight: 600;
+}
+
+.d-nenhum {
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.4rem 0.75rem;
 }
 
 /* Cinco opções (sangramento): 3 + 2 até a coluna ficar larga o bastante para "Moderado". */

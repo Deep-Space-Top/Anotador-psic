@@ -47,6 +47,7 @@ export function Instalar() {
 
       <h2>Lembrete diário</h2>
       <p>O diário não manda notificações. Para lembrar, ponha um evento que se repete todo dia no calendário do celular.</p>
+      <p className="d-fraco">O horário vem com 21:00. Você pode mudar: escolha uma hora em que costuma ter um minuto livre, como antes de dormir.</p>
       <div className="d-linha-campos">
         <label className="d-campo">
           <span className="d-campo-rotulo">Horário</span>

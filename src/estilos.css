@@ -1108,7 +1108,7 @@ textarea {
 .form-convite,
 .convite-ativo,
 .convite-link,
-.diario-convidar {
+.painel-diario {
   display: grid;
   gap: 0.75rem;
   min-width: 0;
@@ -1163,6 +1163,10 @@ textarea {
   color: var(--perigo);
 }
 
+.botao-secundario.texto-perigo {
+  border-color: var(--perigo);
+}
+
 .espaco-perigo {
   margin-left: auto;
 }
@@ -1177,9 +1181,81 @@ textarea {
   .form-convite .opcao,
   .convite-ativo .botao-secundario,
   .convite-ativo .botao-link,
-  .diario-convidar .botao,
+  .faixa-diario-topo .botao-secundario,
   .form-convite .botao,
   .form-convite .botao-secundario {
     min-height: 44px;
   }
+}
+
+/* Faixa de estado do diário no topo da aba Ciclo e humor; "Gerenciar" abre o painel embaixo. */
+.faixa-diario {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-left: 4px solid var(--primaria);
+  border-radius: 12px;
+  padding: 0.6rem 0.75rem 0.6rem 1rem;
+  margin-bottom: 1rem;
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.faixa-diario-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.faixa-diario-estado {
+  margin: 0;
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.faixa-diario-topo .botao-secundario {
+  flex: none;
+}
+
+.painel-diario {
+  border-top: 1px solid var(--borda);
+  padding-top: 0.75rem;
+}
+
+/* Dia que veio do diário: só leitura no "Registro do dia". */
+.relato-paciente {
+  border: 1px solid var(--borda);
+  border-left: 4px solid var(--primaria);
+  border-radius: 8px;
+  background: var(--superficie);
+  padding: 0.6rem 0.75rem;
+  margin: 0.5rem 0;
+}
+
+.selo-paciente {
+  margin: 0 0 0.4rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.relato-lista {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: 0.35rem 1rem;
+}
+
+.relato-lista div {
+  min-width: 0;
+}
+
+.relato-lista dt {
+  font-size: 0.8rem;
+  color: var(--texto-fraco);
+}
+
+.relato-lista dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }

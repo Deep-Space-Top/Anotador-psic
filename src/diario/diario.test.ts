@@ -9,7 +9,8 @@ import { criarRelay } from '../../relay/server.mjs'
 import { ArmazenamentoIndexedDB } from '../cofre/armazenamento'
 import { Cofre } from '../cofre/cofre'
 import { lerLinkConvite } from '../convite/link'
-import { idRegistroDoDia } from '../domain/diarioPaciente'
+import { ClienteCaixa } from '../convite/caixa'
+import { identidadeCaixa, idNoCofre } from '../convite/cripto'
 import type { Paciente } from '../domain/tipos'
 import { configurarRelay, sincronizar } from '../sync/sincronizar'
 import { conviteAtivo, criarConvite, encerrarConvite, linkDoConvite, receberDiarios } from '../sync/caixas'
@@ -68,7 +69,8 @@ describe('diário da paciente de ponta a ponta', () => {
 
     const r = await receberDiarios(cofre)
     expect(r.recebidos).toBe(3)
-    const dia = cofre.obter(idRegistroDoDia(pacienteId, '2026-12-01'), 'diario')!
+    const idDia = (data: string) => idNoCofre(convite.dados.chaveIds!, 'dia', pacienteId, data)
+    const dia = cofre.obter(await idDia('2026-12-01'), 'diario')!
     expect(dia.dados).toMatchObject({ fonte: 'paciente', deprimido: 2, sangramento: 'moderado', sintomas: { cansaco: 2 }, nota: 'dia difícil' })
     expect(dia.dados.origem?.convite).toBe(convite.id)
     const ms = cofre.listar('menstruacao').map((m) => m.dados)
@@ -79,8 +81,43 @@ describe('diário da paciente de ponta a ponta', () => {
     await diario.salvarDia({ data: '2026-12-02', deprimido: 3, sangramento: 'leve', horasSono: 6.5 })
     await diario.enviar()
     expect((await receberDiarios(cofre)).recebidos).toBe(1)
-    expect(cofre.obter(idRegistroDoDia(pacienteId, '2026-12-02'), 'diario')?.dados.deprimido).toBe(3)
+    expect(cofre.obter(await idDia('2026-12-02'), 'diario')?.dados.deprimido).toBe(3)
     expect((await receberDiarios(cofre)).recebidos).toBe(0)
+  })
+
+  it('nenhum id visível aos servidores tem data ou paciente; dois celulares no mesmo convite ficam marcados', async () => {
+    const { cofre, pacienteId, convite, dados, aparelho } = await cenario()
+    const diario = await aparelho.aceitar(dados, null)
+    await diario.salvarDia({ data: '2026-12-01', deprimido: 1, sangramento: 'intenso' })
+    await diario.salvarDia({ data: '2026-12-02', sangramento: 'nenhum' })
+    await diario.enviar()
+    const { caixaId } = await identidadeCaixa(convite.dados.segredo)
+    const naCaixa = (await new ClienteCaixa(url, caixaId, convite.dados.leitura).receber(0)).envelopes.map((e) => e.id)
+    await receberDiarios(cofre)
+    const noCofre = [...cofre.listar('diario'), ...cofre.listar('menstruacao')].map((i) => i.id)
+    expect(noCofre).toHaveLength(3)
+    for (const id of [...naCaixa, ...noCofre]) {
+      expect(id).not.toMatch(/2026|1201|1202/)
+      expect(id).not.toContain(pacienteId)
+    }
+    expect(cofre.obter(convite.id, 'convite')?.dados.aparelhos).toHaveLength(1)
+
+    // O mesmo link aberto em outro celular (ou no Safari e na Tela de Início do iPhone).
+    const outro = await new Aparelho({ nomeBanco: `pac-${n++}`, ...rapido }).aceitar(dados, null)
+    await outro.salvarDia({ data: '2026-12-03', deprimido: 2 })
+    await outro.enviar()
+    await receberDiarios(cofre)
+    expect(cofre.obter(convite.id, 'convite')?.dados.aparelhos).toHaveLength(2)
+
+    // Convite novo para a mesma paciente: herda a chave dos ids, e a correção de um dia cai no mesmo registro.
+    const novo = await criarConvite(cofre, pacienteId, { modulos: ['sono'], autorizacao: 'maior', relay: url, enderecoDiario: 'https://app.exemplo/diario/' })
+    expect(novo.dados.chaveIds).toBe(convite.dados.chaveIds)
+    const terceiro = await new Aparelho({ nomeBanco: `pac-${n++}`, ...rapido }).aceitar(lerLinkConvite(linkDoConvite(novo.dados))!, null)
+    await terceiro.salvarDia({ data: '2026-12-01', deprimido: 3, sangramento: 'intenso' })
+    await terceiro.enviar()
+    await receberDiarios(cofre)
+    expect(cofre.listar('diario')).toHaveLength(3)
+    expect(cofre.obter(await idNoCofre(novo.dados.chaveIds!, 'dia', pacienteId, '2026-12-01'), 'diario')?.dados.deprimido).toBe(3)
   })
 
   it('apaga da caixa o que já foi importado depois que o cofre sincronizou', async () => {
@@ -122,11 +159,12 @@ describe('diário da paciente de ponta a ponta', () => {
 
   it('guarda com PIN e recusa PIN errado; o histórico volta ao abrir', async () => {
     const { dados, aparelho } = await cenario()
-    const diario = await aparelho.aceitar(dados, '4321')
+    await expect(aparelho.aceitar(dados, '4321')).rejects.toThrow('6 a 8')
+    const diario = await aparelho.aceitar(dados, '432165')
     await diario.salvarDia({ data: '2026-12-07', elevado: 1, nota: 'texto local' })
     expect(await aparelho.situacao()).toBe('pede-pin')
-    await expect(aparelho.abrir('0000')).rejects.toBeInstanceOf(ErroPin)
-    const reaberto = await aparelho.abrir('4321')
+    await expect(aparelho.abrir('000000')).rejects.toBeInstanceOf(ErroPin)
+    const reaberto = await aparelho.abrir('432165')
     expect(reaberto.dia('2026-12-07')?.nota).toBe('texto local')
     const guardado = await aparelho.db.dias.get('2026-12-07')
     expect(JSON.stringify(guardado)).not.toContain('texto local')

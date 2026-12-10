@@ -1,21 +1,17 @@
-import type { EntradaDiario, Sangramento } from '../convite/tipos'
+import { SINTOMAS_CICLO, type EntradaDiario, type Sangramento, type SintomaCiclo } from '../convite/tipos'
 import { diferencaDias, type DiaISO } from './datas'
+import { compararSemanas, type AnalisePreMenstrual, type Dimensao } from './premenstrual'
 import type { Menstruacao, RegistroDiario } from './tipos'
 
 /**
  * Como os dias do diário da paciente entram no prontuário (docs/DIARIO.md).
- * Tudo aqui é determinístico: dois aparelhos da psicóloga que importam o mesmo dia chegam aos mesmos ids.
+ * Tudo aqui é determinístico. Os ids no cofre (`dp-` para o dia, `mp-` para a menstruação derivada)
+ * são opacos, um HMAC com a chave do convite (idNoCofre em convite/cripto.ts): dois aparelhos da
+ * psicóloga chegam ao mesmo id, e o servidor não vê datas nem a paciente.
  */
 
-const compacto = (dia: DiaISO) => dia.replaceAll('-', '')
-
-/** Id do registro diário importado: um por paciente e dia. */
-export const idRegistroDoDia = (pacienteId: string, data: DiaISO) => `dp-${pacienteId}-${compacto(data)}`
-
-/** Id da menstruação derivada do diário: um por paciente e dia de início. */
-export const idMenstruacaoDoDiario = (pacienteId: string, inicio: DiaISO) => `mp-${pacienteId}-${compacto(inicio)}`
-
-export const ehMenstruacaoDoDiario = (pacienteId: string, id: string) => id.startsWith(`mp-${pacienteId}-`)
+/** As menstruações derivadas do diário têm id `mp-`; as registradas à mão têm id aleatório. */
+export const ehMenstruacaoDoDiario = (id: string) => id.startsWith('mp-')
 
 /** Converte o dia preenchido pela paciente no registro diário do prontuário. */
 export function registroDaEntrada(pacienteId: string, conviteId: string, e: EntradaDiario, hlc: string): RegistroDiario {
@@ -110,17 +106,19 @@ export function planejarMenstruacoes(
   pacienteId: string,
   registros: RegistroDiario[],
   existentes: { id: string; dados: Menstruacao }[],
+  idDoInicio: (inicio: DiaISO) => string,
 ): PlanoMenstruacoes {
   const doDiario = registros.filter((r) => r.pacienteId === pacienteId && r.origem)
-  const manuais = existentes.filter((m) => !ehMenstruacaoDoDiario(pacienteId, m.id))
-  const derivadasAtuais = new Map(existentes.filter((m) => ehMenstruacaoDoDiario(pacienteId, m.id)).map((m) => [m.id, m.dados]))
+  const daPaciente = existentes.filter((m) => m.dados.pacienteId === pacienteId)
+  const manuais = daPaciente.filter((m) => !ehMenstruacaoDoDiario(m.id))
+  const derivadasAtuais = new Map(daPaciente.filter((m) => ehMenstruacaoDoDiario(m.id)).map((m) => [m.id, m.dados]))
 
   const desejadas = new Map<string, Menstruacao>()
   for (const e of episodiosDoDiario(doDiario)) {
     if (manuais.some((m) => Math.abs(diferencaDias(m.dados.inicio, e.inicio)) <= TOLERANCIA_MANUAL)) continue
     const dados: Menstruacao = { tipo: 'menstruacao', pacienteId, inicio: e.inicio, fluxo: e.fluxo, fonte: 'diario' }
     if (e.fim) dados.fim = e.fim
-    desejadas.set(idMenstruacaoDoDiario(pacienteId, e.inicio), dados)
+    desejadas.set(idDoInicio(e.inicio), dados)
   }
 
   const salvar: PlanoMenstruacoes['salvar'] = []
@@ -165,4 +163,33 @@ export function preenchidoDepois(r: RegistroDiario): boolean {
   if (!r.origem) return false
   const dia = r.origem.preenchidoEm.slice(0, 10)
   return diferencaDias(dia, r.data) > 1
+}
+
+/**
+ * Sintomas do ciclo (os 9 itens do diário) na mesma comparação de semanas do C-PASS adaptado (premenstrual.ts).
+ * Um dia só conta para um sintoma quando ele tem resposta; sem nenhum sintoma registrado, devolve null.
+ */
+export function analisarSintomasCiclo(menstruacoes: Menstruacao[], registros: RegistroDiario[]): AnalisePreMenstrual<SintomaCiclo> | null {
+  if (!registros.some((r) => r.sintomas && Object.values(r.sintomas).some((v) => typeof v === 'number'))) return null
+  return compararSemanas(
+    menstruacoes,
+    registros,
+    SINTOMAS_CICLO.map((s) => ({ id: s.id, valor: (r: RegistroDiario) => r.sintomas?.[s.id] })),
+  )
+}
+
+/** Itens afetivos que o DSM-5 exige entre os de TDPM (pelo menos um). */
+const AFETIVOS: (Dimensao | SintomaCiclo)[] = ['oscilacao', 'irritavel', 'deprimido', 'ansioso']
+
+export interface ResumoTdpm {
+  /** Itens com piora pré-menstrual em 2 ou mais ciclos (humor sem euforia + sintomas, sem o item de prejuízo). */
+  itens: (Dimensao | SintomaCiclo)[]
+  algumAfetivo: boolean
+  prejuizo: boolean
+}
+
+/** Junta o humor e os sintomas do diário no que o DSM-5 pede para TDPM. É um sinal para avaliar, nunca um diagnóstico. */
+export function resumoTdpm(humor: AnalisePreMenstrual, sintomas: AnalisePreMenstrual<SintomaCiclo>): ResumoTdpm {
+  const itens = [...humor.dimensoesAlteradas.filter((d) => d !== 'elevado'), ...sintomas.dimensoesAlteradas.filter((s) => s !== 'prejuizo')]
+  return { itens, algumAfetivo: itens.some((i) => AFETIVOS.includes(i)), prejuizo: sintomas.dimensoesAlteradas.includes('prejuizo') }
 }

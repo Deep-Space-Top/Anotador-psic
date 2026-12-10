@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ROTULO_SANGRAMENTO, SINTOMAS_CICLO, type EntradaDiario, type Sangramento } from '../../convite/tipos'
 import { ehDiaValido, hojeLocal, somarDias, type DiaISO } from '../../domain/datas'
-import { Cartao, Escolha, PassoHoras, PerguntaNivel } from '../componentes'
+import { AvisoCrise, Cartao, Escolha, PassoHoras, PerguntaNivel } from '../componentes'
 import type { Diario } from '../nucleo'
 import { diaPorExtenso, distancia, podeEditar, quando, DIAS_EDITAVEIS } from '../util'
 
@@ -40,6 +40,8 @@ export function Hoje({ diario, diaInicial }: { diario: Diario; diaInicial?: stri
   const sujo = !igual(r, rascunhoDe(diario, data))
   const quem = diario.config.nomeProfissional || 'quem acompanha você'
   const sintomasMarcados = Object.values(r.sintomas ?? {}).filter((v) => v !== undefined).length
+  // Um toque marca os 9 como Nada: assim os dias sem sintomas também entram na comparação pré × pós-menstrual.
+  const semSintomas = SINTOMAS_CICLO.every((x) => r.sintomas?.[x.id] === 0)
 
   useEffect(() => setAlvo(document.getElementById('barra-salvar')), [])
 
@@ -117,6 +119,7 @@ export function Hoje({ diario, diaInicial }: { diario: Diario; diaInicial?: stri
         <PerguntaNivel rotulo="Irritação ou raiva" valor={r.irritavel} aoMudar={(v) => mudar('irritavel', v)} />
         <PerguntaNivel rotulo="Ansiedade ou tensão" valor={r.ansioso} aoMudar={(v) => mudar('ansioso', v)} />
       </Cartao>
+      {r.deprimido === 3 && <AvisoCrise abertura="Se o dia está muito pesado, você não precisa esperar a próxima sessão." />}
 
       {m.includes('sono') && (
         <Cartao titulo="Sono">
@@ -147,11 +150,11 @@ export function Hoje({ diario, diaInicial }: { diario: Diario; diaInicial?: stri
 
       {m.includes('sintomas') && (
         <section className="d-cartao" aria-label="Sintomas do ciclo">
-          <details className="d-recolhivel" open={sintomasMarcados > 0}>
+          <details className="d-recolhivel" open={sintomasMarcados > 0 && !semSintomas}>
             <summary>
               <span>
                 Sintomas do ciclo
-                <span className="d-pergunta-dica"> {sintomasMarcados ? `· ${sintomasMarcados} marcados` : '· opcional'}</span>
+                <span className="d-pergunta-dica"> {semSintomas ? '· nenhum hoje' : sintomasMarcados ? `· ${sintomasMarcados} marcados` : '· opcional'}</span>
               </span>
             </summary>
             <div className="d-recolhivel-corpo">
@@ -160,6 +163,16 @@ export function Hoje({ diario, diaInicial }: { diario: Diario; diaInicial?: stri
               ))}
             </div>
           </details>
+          {(sintomasMarcados === 0 || semSintomas) && (
+            <button
+              type="button"
+              className="d-opcao d-nenhum"
+              aria-pressed={semSintomas}
+              onClick={() => mudar('sintomas', semSintomas ? undefined : Object.fromEntries(SINTOMAS_CICLO.map((x) => [x.id, 0])))}
+            >
+              Nenhum desses sintomas hoje
+            </button>
+          )}
         </section>
       )}
 
@@ -200,7 +213,7 @@ export function Hoje({ diario, diaInicial }: { diario: Diario; diaInicial?: stri
         </label>
       </Cartao>
 
-      <p className="d-crise">Em crise? O diário não é lido na hora. Ligue para o CVV no 188 (24 horas, de graça) ou para o SAMU no 192.</p>
+      {r.deprimido !== 3 && <AvisoCrise />}
 
       {alvo ? createPortal(barra, alvo) : barra}
     </main>

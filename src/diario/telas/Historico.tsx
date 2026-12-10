@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ROTULO_SANGRAMENTO, SINTOMAS_CICLO, type EntradaDiario } from '../../convite/tipos'
-import { formatarDia, hojeLocal, type DiaISO } from '../../domain/datas'
+import { hojeLocal, type DiaISO } from '../../domain/datas'
 import { NIVEIS } from '../componentes'
 import type { Diario } from '../nucleo'
 import { diaPorExtenso, mesPorExtenso, podeEditar, quando } from '../util'
@@ -102,7 +102,8 @@ export function Historico({ diario }: { diario: Diario }) {
           {noMes.map((d) => {
             const e = porDia.get(d)
             const futuro = d > hoje
-            const partes = [formatarDia(d), e ? 'registrado' : 'sem registro', sangra(e) ? `menstruação ${e?.sangramento}` : ''].filter(Boolean)
+            // O nome acessível começa pelo número visível (WCAG 2.5.3): "1 de dezembro, sem registro".
+            const partes = [new Date(`${d}T12:00:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' }), e ? 'registrado' : 'sem registro', sangra(e) ? `menstruação ${e?.sangramento}` : ''].filter(Boolean)
             return (
               <button
                 key={d}

@@ -95,3 +95,24 @@ export function Cartao({ titulo, children, rotulo }: { titulo?: string; children
     </section>
   )
 }
+
+/**
+ * Aviso de crise com os números que ligam direto. Não analisa nada nem envia nada: só lembra que o diário não é lido na hora.
+ * `abertura` muda a primeira frase (no cartão Humor, quando a tristeza é forte).
+ */
+export function AvisoCrise({ abertura = 'Em crise?' }: { abertura?: string }) {
+  return (
+    <aside className="d-crise" aria-label="Ajuda agora">
+      <p>{abertura} O diário não é lido na hora. Para falar com alguém agora:</p>
+      <div className="d-crise-tels">
+        <a className="d-botao-sec" href="tel:188">
+          Ligar para o CVV, 188
+        </a>
+        <a className="d-botao-sec" href="tel:192">
+          Ligar para o SAMU, 192
+        </a>
+      </div>
+      <p className="d-fraco">O CVV atende 24 horas, de graça.</p>
+    </aside>
+  )
+}

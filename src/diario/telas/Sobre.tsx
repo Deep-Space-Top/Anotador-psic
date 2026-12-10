@@ -3,6 +3,7 @@ import type { DadosConvite } from '../../convite/link'
 import { rotulosModulos } from '../../convite/termo'
 import { formatarDia } from '../../domain/datas'
 import { diasParaCsv, type Diario } from '../nucleo'
+import { AvisoCrise } from '../componentes'
 import { baixar, quando } from '../util'
 import { Termo } from './BoasVindas'
 import { Instalar } from './Instalar'
@@ -130,7 +131,7 @@ export function Sobre({ diario, conviteNovo, aoDescartarConvite, aoSair }: { dia
         </button>
       </section>
 
-      <p className="d-crise">Em crise? O diário não é lido na hora. Ligue para o CVV no 188 (24 horas, de graça) ou para o SAMU no 192.</p>
+      <AvisoCrise />
     </main>
   )
 }
