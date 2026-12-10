@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { faseNaData, ROTULO_FASE } from '../../domain/ciclo'
 import { formatarDia, hojeLocal } from '../../domain/datas'
 import type { NivelRisco, Paciente, Sessao } from '../../domain/tipos'
+import { AgendaPaciente } from '../agenda/AgendaPaciente'
 import { Campo, Dia, Secao, Vazio } from '../comum'
 import { useCofre, useRegistros } from '../contexto'
 import { CamposPagamento, lerPagamento } from '../financeiro/CamposPagamento'
@@ -162,6 +163,8 @@ export function Sessoes({
   const situacao = useSituacao(pacienteId)
 
   return (
+    <>
+    <AgendaPaciente pacienteId={pacienteId} paciente={paciente} />
     <div ref={raiz} className="ancora">
       <Secao
         titulo="Evolução das sessões"
@@ -293,5 +296,6 @@ export function Sessoes({
         </ul>
       </Secao>
     </div>
+    </>
   )
 }

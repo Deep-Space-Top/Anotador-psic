@@ -1,3 +1,4 @@
+import type { Agendamento, ConfigAgenda, SerieAgenda } from './agenda'
 import type { DiaISO } from './datas'
 
 export type Nivel = 0 | 1 | 2 | 3
@@ -24,6 +25,8 @@ export interface Paciente {
   menstrua?: Menstrua
   nascimento?: DiaISO
   contato?: string
+  /** Número usado no lembrete pela agenda (só dígitos, com 55). Sem ele, a agenda tenta ler o contato. */
+  whatsapp?: string
   contatoEmergencia?: string
   demanda?: string
   objetivos?: string
@@ -223,6 +226,9 @@ export type Registro =
   | RegistroRestrito
   | Menstruacao
   | RegistroDiario
+  | SerieAgenda
+  | Agendamento
+  | ConfigAgenda
   | Pacote
   | Fechamento
   | Profissional
@@ -233,7 +239,7 @@ export type TipoRegistro = Registro['tipo']
 export type RegistroDoTipo<T extends TipoRegistro> = Extract<Registro, { tipo: T }>
 
 /** Tipos de registro que pertencem a uma paciente (têm `pacienteId`). */
-export const TIPOS_DA_PACIENTE = ['medicacao', 'alergia', 'alerta', 'sessao', 'restrito', 'menstruacao', 'diario', 'pacote', 'documento'] as const satisfies readonly TipoRegistro[]
+export const TIPOS_DA_PACIENTE = ['medicacao', 'alergia', 'alerta', 'sessao', 'restrito', 'menstruacao', 'diario', 'pacote', 'documento', 'serie-agenda', 'agendamento'] as const satisfies readonly TipoRegistro[]
 
 export const ID_PROFISSIONAL = 'profissional'
 

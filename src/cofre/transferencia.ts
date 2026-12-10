@@ -40,6 +40,9 @@ export const VAI_NA_TRANSFERENCIA: Record<TipoRegistro, boolean> = {
   pacote: false,
   fechamento: false,
   profissional: false,
+  'serie-agenda': false, // agenda e cobrança de falta ficam no consultório
+  agendamento: false,
+  'config-agenda': false,
 }
 
 /**

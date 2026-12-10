@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { interpretarMenstrua, respostasDe } from '../../domain/cadastro'
 import { hojeLocal } from '../../domain/datas'
+import { formatarWhatsApp, numeroWhatsApp } from '../../domain/lembrete'
 import { TIPOS_DA_PACIENTE, type Alerta, type Alergia, type Menstrua, type Paciente } from '../../domain/tipos'
 import { CamposCiclo, CampoGenero, CampoPronomes } from '../CamposCadastro'
 import { lerPronomes } from '../pronomes'
@@ -14,6 +15,7 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
   const alergias = useRegistros('alergia', pacienteId)
   const alertas = useRegistros('alerta', pacienteId)
   const [salvo, setSalvo] = useState(false)
+  const [erroWhatsApp, setErroWhatsApp] = useState<string | null>(null)
   const hoje = hojeLocal()
   const ordenadas = [...medicacoes].sort((a, b) => Number(!!a.dados.fim) - Number(!!b.dados.fim) || a.dados.nome.localeCompare(b.dados.nome, 'pt-BR'))
 
@@ -27,6 +29,12 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
             e.preventDefault()
             const f = lerFormulario(e.currentTarget)
             const ciclo = interpretarMenstrua(f.menstrua as Menstrua | undefined, f.escolha)
+            const whatsapp = f.whatsapp ? numeroWhatsApp(f.whatsapp) : undefined
+            if (whatsapp === null) {
+              setErroWhatsApp('Não reconheci o número de WhatsApp. Inclua o DDD, por exemplo (11) 98765-4321.')
+              return
+            }
+            setErroWhatsApp(null)
             await cofre.salvar(
               {
                 ...paciente,
@@ -36,6 +44,7 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
                 pronomes: lerPronomes(new FormData(e.currentTarget)),
                 nascimento: f.nascimento,
                 contato: f.contato,
+                whatsapp,
                 contatoEmergencia: f.contatoEmergencia,
                 demanda: f.demanda,
                 objetivos: f.objetivos,
@@ -64,6 +73,9 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
             <Campo rotulo="Contato">
               <input name="contato" defaultValue={paciente.contato} />
             </Campo>
+            <Campo rotulo="WhatsApp para lembretes" dica={!paciente.whatsapp && numeroWhatsApp(paciente.contato) ? `Em branco, usa o do contato: ${formatarWhatsApp(numeroWhatsApp(paciente.contato)!)}` : 'Com DDD'}>
+              <input name="whatsapp" type="tel" inputMode="tel" autoComplete="off" defaultValue={paciente.whatsapp ? formatarWhatsApp(paciente.whatsapp) : ''} aria-invalid={erroWhatsApp ? true : undefined} />
+            </Campo>
             <Campo rotulo="Contato de emergência">
               <input name="contatoEmergencia" defaultValue={paciente.contatoEmergencia} />
             </Campo>
@@ -81,6 +93,11 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
             {salvo && <span className="ok-texto">Salvo</span>}
             <button className="botao">Salvar ficha</button>
           </div>
+          {erroWhatsApp && (
+            <p className="erro" role="alert">
+              {erroWhatsApp}
+            </p>
+          )}
         </form>
       </Secao>
 

@@ -82,5 +82,15 @@ export async function criarPacienteExemplo(cofre: Cofre, hoje: DiaISO): Promise<
       pagamento: { modo: 'pacote', valorCentavos: 20000 },
     })
   }
+
+  // Agenda: horário fixo no dia da semana de amanhã, com uma falta cobrada, uma desmarcação,
+  // uma semana sem registro e uma remarcação, para mostrar a agenda e o lembrete.
+  const inicioSerie = somarDias(hoje, -20)
+  const serieId = await cofre.salvar({ tipo: 'serie-agenda', pacienteId, inicio: inicioSerie, hora: '14:00', duracaoMin: 50, intervaloSemanas: 1, modalidade: 'presencial' })
+  const semana = (n: number) => somarDias(inicioSerie, 7 * n)
+  const base = { tipo: 'agendamento' as const, pacienteId, hora: '14:00', duracaoMin: 50, modalidade: 'presencial' as const, serieId }
+  await cofre.salvar({ ...base, ocorrencia: semana(0), data: semana(0), situacao: 'falta', pagamento: { modo: 'avulso' } })
+  await cofre.salvar({ ...base, ocorrencia: semana(1), data: semana(1), situacao: 'cancelada', canceladaPor: 'paciente', avisoEm: `${somarDias(semana(1), -2)}T09:00` })
+  await cofre.salvar({ ...base, ocorrencia: semana(4), data: somarDias(semana(4), 1), hora: '10:00', remarcadaDe: { data: semana(4), hora: '14:00' } })
   return pacienteId
 }
