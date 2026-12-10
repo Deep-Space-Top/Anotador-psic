@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { useState } from 'react'
 import { interpretarMenstrua, respostasDe } from '../../domain/cadastro'
 import { hojeLocal } from '../../domain/datas'
@@ -8,6 +11,7 @@ import { lerPronomes } from '../pronomes'
 import { Campo, Dia, lerFormulario, Secao, Vazio } from '../comum'
 import { useCofre, useRegistros } from '../contexto'
 import { ir } from '../rotas'
+import { Documentos } from '../documentos/Documentos'
 
 export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: Paciente }) {
   const cofre = useCofre()
@@ -132,6 +136,7 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
           </Campo>
           <button className="botao-secundario">Adicionar</button>
         </form>
+        <p className="txt-fraco nota">O app reconhece algumas interações com a fase reprodutiva pelo nome digitado; não ver alerta não garante que não haja interação.</p>
         </details>
         <p className="txt-fraco nota">Mudou a dose? Encerre a linha atual e adicione outra: o histórico fica preservado e a mudança aparece no gráfico de humor.</p>
         {ordenadas.length === 0 ? (
@@ -258,6 +263,8 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
           </ul>
         )}
       </Secao>
+
+      <Documentos pacienteId={pacienteId} paciente={paciente} />
 
       <Secao titulo="Encerramento">
         {paciente.status === 'encerrada' && paciente.encerramento ? (

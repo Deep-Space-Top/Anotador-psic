@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { faseNoDia, PARAMETROS_CICLO, ROTULO_FASE, type EstadoCiclo, type FaseOuIndeterminada } from '../../domain/ciclo'
 import { formatarDia } from '../../domain/datas'
 import { useLargura } from './useLargura'

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /** Imprime só a área de <Impressao>. O título vira o nome sugerido do PDF. */
 export function imprimir(titulo?: string): void {
   const raiz = document.documentElement

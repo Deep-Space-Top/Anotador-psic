@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 const { chromium } = require('playwright')
 ;(async () => {
   const b = await chromium.launch()

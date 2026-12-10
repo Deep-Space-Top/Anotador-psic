@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { useId, useState } from 'react'
 import { lerReais, pagamentoPadrao, reaisParaCampo, ROTULO_FORMA } from '../../domain/financeiro'
 import type { DiaISO } from '../../domain/datas'

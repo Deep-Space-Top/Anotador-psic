@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { diferencaDias, mediana, paraNumero, deNumero, somarDias, type DiaISO } from './datas'
 import type { RegistroDiario } from './tipos'
 import type { SegmentoFase, FaseOuIndeterminada } from './ciclo'

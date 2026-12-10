@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { analisarPreMenstrual, ROTULO_DIMENSAO } from '../../domain/premenstrual'
 import { detectarSinais, ROTULO_SINAL } from '../../domain/humor'
 import { diferencaDias, hojeLocal } from '../../domain/datas'
@@ -5,6 +8,7 @@ import type { Paciente } from '../../domain/tipos'
 import { Dia, Secao, Vazio } from '../comum'
 import { useRegistros } from '../contexto'
 import { ir } from '../rotas'
+import { ComplementosResumo } from '../alertas/ComplementosResumo'
 
 /** dd/mm no ano corrente; dd/mm/aaaa nos outros, para a lista de sinais não repetir o ano. */
 function dataCurta(dia: string, hoje: string): string {
@@ -54,6 +58,8 @@ export function Resumo({ pacienteId, paciente }: { pacienteId: string; paciente:
           </ul>
         )}
       </Secao>
+
+      <ComplementosResumo pacienteId={pacienteId} paciente={paciente} />
 
       <Secao titulo="Sinais para avaliar">
         {sinais.length === 0 && !pm?.padraoConsistente ? (

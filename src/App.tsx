@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { useEffect, useRef, useState } from 'react'
 import { ArmazenamentoIndexedDB } from './cofre/armazenamento'
 import { Cofre } from './cofre/cofre'
@@ -7,6 +10,7 @@ import { Entrada } from './ui/Entrada'
 import { Pacientes } from './ui/Pacientes'
 import { PacienteDetalhe } from './ui/PacienteDetalhe'
 import { Sincronizacao } from './ui/Sincronizacao'
+import { Sobre, URL_CODIGO } from './ui/Sobre'
 import { PaginaFinanceiro } from './ui/financeiro/PaginaFinanceiro'
 import { Importar } from './ui/importar/Importar'
 import { useLinkDePareamento } from './ui/linkPareamento'
@@ -93,6 +97,7 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
   else if (secao === 'sincronizacao') conteudo = <Sincronizacao />
   else if (secao === 'financeiro') conteudo = <PaginaFinanceiro />
   else if (secao === 'importar') conteudo = <Importar key={rota.params.get('t') ?? 'inicial'} />
+  else if (secao === 'sobre') conteudo = <Sobre />
   else if (secao === 'parear') conteudo = <p className="aviso">Este aparelho já tem um cofre. Para parear, abra o link num aparelho sem cofre.</p>
   else conteudo = <Pacientes />
 
@@ -136,6 +141,17 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
         </nav>
       </header>
       <main className="conteudo">{conteudo}</main>
+      <footer className="rodape-app">
+        <button type="button" className="botao-link" onClick={() => ir('/sobre')}>
+          Sobre o Anotador
+        </button>
+        <span aria-hidden="true"> · </span>
+        <span>Software livre (AGPLv3), sem garantia</span>
+        <span aria-hidden="true"> · </span>
+        <a href={URL_CODIGO} target="_blank" rel="noopener noreferrer">
+          Código-fonte
+        </a>
+      </footer>
     </SyncContexto.Provider>
   )
 }

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { useEffect, useState } from 'react'
 
 /** O link do QR de pareamento abre o app em #/parear?k=… — e esse k é a chave do cofre. */

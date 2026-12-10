@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+ * SPDX-License-Identifier: AGPL-3.0-or-later */
+
 :root {
   color-scheme: light;
   --fundo: #f6f5f2;
@@ -1250,7 +1253,8 @@ textarea {
     padding-left: 0.4rem;
     padding-right: 0.4rem;
   }
-  .conteudo:has(.acoes-paciente) {
+  /* A barra fixa cobre o fim da página: o espaço fica depois do rodapé, que é o último elemento. */
+  body:has(.acoes-paciente) .rodape-app {
     padding-bottom: calc(6rem + env(safe-area-inset-bottom));
   }
 }
@@ -1580,4 +1584,27 @@ textarea {
 .legenda-titulo {
   font-weight: 600;
   color: var(--texto);
+}
+
+/* Rodapé: Sobre, licença e código-fonte (AGPLv3, seção 13). */
+.rodape-app {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0.5rem max(1rem, env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  font-size: 0.8125rem;
+  color: var(--texto-fraco);
+  text-align: center;
+}
+
+.rodape-app .botao-link,
+.rodape-app a {
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.25rem;
+}
+
+.pagina-sobre h1 {
+  font-size: 1.4rem;
+  margin: 0.5rem 0 0.75rem;
 }

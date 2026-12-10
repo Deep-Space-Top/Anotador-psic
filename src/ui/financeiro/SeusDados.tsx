@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { useState } from 'react'
 import { cpfValido } from '../../domain/receitaSaude'
 import { Campo, lerFormulario } from '../comum'
@@ -24,7 +27,7 @@ export function SeusDados({ aoSalvar }: { aoSalvar?: () => void }) {
           setErro('CPF inválido: confira os números.')
           return
         }
-        await salvarProfissional(cofre, { nome: f.nome ?? '', crp: f.crp, cpf: f.cpf, contato: f.contato, cidade: f.cidade })
+        await salvarProfissional(cofre, { nome: f.nome ?? '', titulo: f.titulo, crp: f.crp, cpf: f.cpf, contato: f.contato, cidade: f.cidade })
         setSalvo(true)
         aoSalvar?.()
       }}
@@ -33,6 +36,15 @@ export function SeusDados({ aoSalvar }: { aoSalvar?: () => void }) {
         <Campo rotulo="Seu nome">
           <input name="nome" defaultValue={p?.nome} autoComplete="name" required />
         </Campo>
+        <Campo rotulo="Título no carimbo">
+          <input name="titulo" defaultValue={p?.titulo} list="titulos-profissional" placeholder="Psicóloga" />
+        </Campo>
+        <datalist id="titulos-profissional">
+          <option value="Psicóloga" />
+          <option value="Psicólogo" />
+        </datalist>
+      </div>
+      <div className="linha">
         <Campo rotulo="CRP">
           <input name="crp" defaultValue={p?.crp} placeholder="06/123456" />
         </Campo>

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { Agendamento, ConfigAgenda, SerieAgenda } from './agenda'
 import type { DiaISO } from './datas'
 
@@ -33,6 +36,8 @@ export interface Paciente {
   acompanharCiclo: boolean
   situacaoReprodutiva: SituacaoReprodutiva
   situacaoDesde?: DiaISO
+  /** Histórico de transtorno bipolar, mania/hipomania ou psicose pós-parto (usado nos alertas de medicação e fase reprodutiva). Ausente = não informado. */
+  historicoHumorElevado?: boolean
   status: 'ativa' | 'encerrada'
   encerramento?: { data: DiaISO; motivo: string; encaminhamento?: string }
   /** Combinado de pagamento; ausente = ainda não configurado. */
@@ -160,6 +165,8 @@ export interface Profissional {
   cidade?: string
   /** CPF do profissional (arquivo do Receita Saúde e recibos). */
   cpf?: string
+  /** "Psicóloga" ou "Psicólogo", no carimbo dos documentos. */
+  titulo?: string
 }
 
 /**
@@ -217,6 +224,22 @@ export interface RegistroDiario {
   fonte: 'paciente' | 'retrospectivo'
 }
 
+/** Uma aplicação de escala de rastreio (PHQ-9 ou GAD-7). A pontuação não é gravada: sai de `respostas`. */
+export interface AplicacaoEscala {
+  tipo: 'escala'
+  pacienteId: string
+  escala: 'phq9' | 'gad7'
+  data: DiaISO
+  /** Uma resposta por item, de 0 (nenhuma vez) a 3 (quase todos os dias). */
+  respostas: Nivel[]
+  /** Pergunta final de dificuldade funcional (não entra na soma). */
+  dificuldade?: Nivel
+  modo: 'sessao' | 'autopreenchida'
+  observacao?: string
+  /** Alerta de risco criado a partir desta aplicação (item 9 do PHQ-9 acima de 0). */
+  alertaId?: string
+}
+
 export type Registro =
   | Paciente
   | Medicacao
@@ -231,6 +254,7 @@ export type Registro =
   | ConfigAgenda
   | Pacote
   | Fechamento
+  | AplicacaoEscala
   | Profissional
   | DocumentoEmitido
 
@@ -239,7 +263,7 @@ export type TipoRegistro = Registro['tipo']
 export type RegistroDoTipo<T extends TipoRegistro> = Extract<Registro, { tipo: T }>
 
 /** Tipos de registro que pertencem a uma paciente (têm `pacienteId`). */
-export const TIPOS_DA_PACIENTE = ['medicacao', 'alergia', 'alerta', 'sessao', 'restrito', 'menstruacao', 'diario', 'pacote', 'documento', 'serie-agenda', 'agendamento'] as const satisfies readonly TipoRegistro[]
+export const TIPOS_DA_PACIENTE = ['medicacao', 'alergia', 'alerta', 'sessao', 'restrito', 'menstruacao', 'diario', 'pacote', 'documento', 'serie-agenda', 'agendamento', 'escala'] as const satisfies readonly TipoRegistro[]
 
 export const ID_PROFISSIONAL = 'profissional'
 

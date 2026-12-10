@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * Datas clínicas são guardadas como dia local no formato AAAA-MM-DD.
  * Todas as contas usam UTC internamente para não sofrer com fuso e horário de verão.

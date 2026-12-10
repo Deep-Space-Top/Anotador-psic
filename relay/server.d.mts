@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { Server } from 'node:http'
 import type { ArmazemRelay } from './nucleo.mjs'
 

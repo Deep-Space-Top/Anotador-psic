@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { DiaISO } from './datas'
 import { mudancasPorOcorrencia, pertenceASerie, type Agendamento, type ConfigAgenda, type ItemComId, type SerieAgenda } from './agenda'
 import type { Paciente } from './tipos'

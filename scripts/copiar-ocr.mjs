@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Copia para public/ocr/ os arquivos que o OCR usa no aparelho (Tesseract compilado para WebAssembly e o
 // modelo de português). Assim nada é baixado de CDN e nenhuma imagem sai do aparelho. Roda antes do
 // `npm run dev` e do `npm run build`; a pasta public/ocr/ não vai para o git.

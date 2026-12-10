@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { hojeLocal, type DiaISO } from './datas'
 import { diaCurto, horaFalada, NOME_DIA, quandoFalado, diaDaSemana, type Modalidade } from './agenda'
 
