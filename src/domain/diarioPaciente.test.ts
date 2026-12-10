@@ -6,7 +6,7 @@ import { analisarPreMenstrual } from './premenstrual'
 import type { Menstruacao, RegistroDiario } from './tipos'
 
 const P = 'p1'
-/** Nos testes de domínio o id é legível; no app ele é o HMAC de idNoCofre (convite/cripto.ts). */
+/** Nos testes de domínio o id é legível; no app ele vem de Cofre.idDeterministico. */
 const idM = (inicio: string) => `mp-${inicio}`
 const dia = (data: string, sangramento?: Sangramento, extra: Partial<RegistroDiario> = {}): RegistroDiario => ({
   tipo: 'diario',
@@ -40,17 +40,17 @@ describe('menstruações a partir do diário', () => {
 
   it('não duplica a menstruação registrada na sessão e remove a derivada que sumiu', () => {
     const manual = { id: 'm1', dados: { tipo: 'menstruacao', pacienteId: P, inicio: '2026-11-02', fonte: 'sessao' } as Menstruacao }
-    const velha = { id: idM('2026-10-05'), dados: { tipo: 'menstruacao', pacienteId: P, inicio: '2026-10-05', fonte: 'diario' } as Menstruacao }
+    const velha = { id: idM('2026-10-05'), dados: { tipo: 'menstruacao', pacienteId: P, inicio: '2026-10-05', fonte: 'diario', derivadaDoDiario: true } as Menstruacao }
     const regs = [dia('2026-11-01', 'leve'), dia('2026-11-02', 'nenhum'), dia('2026-11-29', 'moderado'), dia('2026-11-30', 'nenhum')]
     const plano = planejarMenstruacoes(P, regs, [manual, velha], idM)
-    expect(plano.salvar).toEqual([{ id: idM('2026-11-29'), dados: { tipo: 'menstruacao', pacienteId: P, inicio: '2026-11-29', fim: '2026-11-29', fluxo: 'moderado', fonte: 'diario' } }])
+    expect(plano.salvar).toEqual([{ id: idM('2026-11-29'), dados: { tipo: 'menstruacao', pacienteId: P, inicio: '2026-11-29', fim: '2026-11-29', fluxo: 'moderado', fonte: 'diario', derivadaDoDiario: true } }])
     expect(plano.excluir).toEqual([velha.id])
   })
 
   it('não regrava o que não mudou', () => {
     const regs = [dia('2026-11-29', 'moderado'), dia('2026-11-30', 'nenhum')]
     const id = idM('2026-11-29')
-    const atual = { id, dados: { tipo: 'menstruacao', pacienteId: P, inicio: '2026-11-29', fim: '2026-11-29', fluxo: 'moderado', fonte: 'diario' } as Menstruacao }
+    const atual = { id, dados: { tipo: 'menstruacao', pacienteId: P, inicio: '2026-11-29', fim: '2026-11-29', fluxo: 'moderado', fonte: 'diario', derivadaDoDiario: true } as Menstruacao }
     expect(planejarMenstruacoes(P, regs, [atual], idM)).toEqual({ salvar: [], excluir: [] })
   })
 })

@@ -3,11 +3,13 @@ import type { Armazenamento, EnvelopeLocal } from './armazenamento'
 import { paraBase64Url } from './base64'
 import {
   bytesAleatorios,
+  chaveDeIds,
   cifrar,
   decifrar,
   desembrulharChave,
   embrulharChave,
   gerarChaveCofre,
+  idComoUuid,
   identidadeRelay,
   importarChaveAes,
   ITERACOES_PBKDF2,
@@ -63,11 +65,13 @@ export class Cofre {
   readonly aparelho: string
   readonly identidade: IdentidadeRelay
   private readonly chave: CryptoKey
+  private readonly chaveIds: CryptoKey
   private readonly relogio: RelogioHLC
 
-  private constructor(arm: Armazenamento, chave: CryptoKey, aparelho: string, identidade: IdentidadeRelay) {
+  private constructor(arm: Armazenamento, chave: CryptoKey, chaveIds: CryptoKey, aparelho: string, identidade: IdentidadeRelay) {
     this.arm = arm
     this.chave = chave
+    this.chaveIds = chaveIds
     this.aparelho = aparelho
     this.identidade = identidade
     this.relogio = new RelogioHLC(aparelho)
@@ -106,7 +110,7 @@ export class Cofre {
 
   private static async carregar(arm: Armazenamento, bruta: Uint8Array<ArrayBuffer>): Promise<Cofre> {
     const aparelho = (await arm.lerMeta<string>(META_APARELHO)) ?? 'aparelho'
-    const cofre = new Cofre(arm, await importarChaveAes(bruta), aparelho, await identidadeRelay(bruta))
+    const cofre = new Cofre(arm, await importarChaveAes(bruta), await chaveDeIds(bruta), aparelho, await identidadeRelay(bruta))
     for (const env of await arm.todos()) {
       cofre.relogio.receber(env.hlc)
       try {
@@ -116,6 +120,14 @@ export class Cofre {
       }
     }
     return cofre
+  }
+
+  /**
+   * Id determinístico para `texto` (ex.: "diario|dia|<paciente>|<data>"): o mesmo em todos os aparelhos do
+   * cofre, com cara de UUID aleatório para o relay. Para registros que dois aparelhos podem criar sem combinar.
+   */
+  idDeterministico(texto: string): Promise<string> {
+    return idComoUuid(this.chaveIds, texto)
   }
 
   private async absorver(env: Envelope): Promise<void> {

@@ -92,3 +92,22 @@ export async function identidadeRelay(bruta: Uint8Array<ArrayBuffer>): Promise<I
     new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: enc.encode(info) }, base, 128))
   return { cofreId: paraBase64Url(await derivar('anotador/relay/cofre-id')), token: paraBase64Url(await derivar('anotador/relay/token')) }
 }
+
+/**
+ * Chave para ids determinísticos de registros (HMAC-SHA-256), derivada da chave do cofre: todos os
+ * aparelhos pareados chegam à mesma, e o relay, que não tem a chave, não liga o id ao que o gerou.
+ */
+export async function chaveDeIds(bruta: Uint8Array<ArrayBuffer>): Promise<CryptoKey> {
+  const base = await crypto.subtle.importKey('raw', bruta, 'HKDF', false, ['deriveBits'])
+  const bits = await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: enc.encode('anotador/cofre/ids') }, base, 256)
+  return crypto.subtle.importKey('raw', bits, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+}
+
+/** HMAC do texto no formato de um UUID v4: no relay, igual aos ids aleatórios (crypto.randomUUID). */
+export async function idComoUuid(chave: CryptoKey, texto: string): Promise<string> {
+  const b = new Uint8Array(await crypto.subtle.sign('HMAC', chave, enc.encode(texto))).slice(0, 16)
+  b[6] = (b[6] & 0x0f) | 0x40
+  b[8] = (b[8] & 0x3f) | 0x80
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
+}

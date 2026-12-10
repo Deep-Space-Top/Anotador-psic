@@ -5,13 +5,14 @@ import type { Menstruacao, RegistroDiario } from './tipos'
 
 /**
  * Como os dias do diário da paciente entram no prontuário (docs/DIARIO.md).
- * Tudo aqui é determinístico. Os ids no cofre (`dp-` para o dia, `mp-` para a menstruação derivada)
- * são opacos, um HMAC com a chave do convite (idNoCofre em convite/cripto.ts): dois aparelhos da
- * psicóloga chegam ao mesmo id, e o servidor não vê datas nem a paciente.
+ * Tudo aqui é determinístico. Os ids no cofre vêm de Cofre.idDeterministico (HMAC com chave derivada da
+ * chave do cofre, no formato de UUID): dois aparelhos da psicóloga chegam ao mesmo id, e o relay não
+ * distingue um dia do diário ou uma menstruação derivada de qualquer outro registro.
  */
 
-/** As menstruações derivadas do diário têm id `mp-`; as registradas à mão têm id aleatório. */
-export const ehMenstruacaoDoDiario = (id: string) => id.startsWith('mp-')
+/** Textos que geram os ids no cofre (ver Cofre.idDeterministico). */
+export const chaveIdDoDia = (pacienteId: string, data: DiaISO) => `diario|dia|${pacienteId}|${data}`
+export const chaveIdDaMenstruacao = (pacienteId: string, inicio: DiaISO) => `diario|menstruacao|${pacienteId}|${inicio}`
 
 /** Converte o dia preenchido pela paciente no registro diário do prontuário. */
 export function registroDaEntrada(pacienteId: string, conviteId: string, e: EntradaDiario, hlc: string): RegistroDiario {
@@ -110,13 +111,13 @@ export function planejarMenstruacoes(
 ): PlanoMenstruacoes {
   const doDiario = registros.filter((r) => r.pacienteId === pacienteId && r.origem)
   const daPaciente = existentes.filter((m) => m.dados.pacienteId === pacienteId)
-  const manuais = daPaciente.filter((m) => !ehMenstruacaoDoDiario(m.id))
-  const derivadasAtuais = new Map(daPaciente.filter((m) => ehMenstruacaoDoDiario(m.id)).map((m) => [m.id, m.dados]))
+  const manuais = daPaciente.filter((m) => !m.dados.derivadaDoDiario)
+  const derivadasAtuais = new Map(daPaciente.filter((m) => m.dados.derivadaDoDiario).map((m) => [m.id, m.dados]))
 
   const desejadas = new Map<string, Menstruacao>()
   for (const e of episodiosDoDiario(doDiario)) {
     if (manuais.some((m) => Math.abs(diferencaDias(m.dados.inicio, e.inicio)) <= TOLERANCIA_MANUAL)) continue
-    const dados: Menstruacao = { tipo: 'menstruacao', pacienteId, inicio: e.inicio, fluxo: e.fluxo, fonte: 'diario' }
+    const dados: Menstruacao = { tipo: 'menstruacao', pacienteId, inicio: e.inicio, fluxo: e.fluxo, fonte: 'diario', derivadaDoDiario: true }
     if (e.fim) dados.fim = e.fim
     desejadas.set(idDoInicio(e.inicio), dados)
   }

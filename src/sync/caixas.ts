@@ -1,10 +1,10 @@
 import type { Cofre, Item } from '../cofre/cofre'
 import type { Envelope } from '../cofre/cripto'
 import { caixaEncerrada, ClienteCaixa } from '../convite/caixa'
-import { decifrarDoConvite, gerarChaveIds, gerarParConvite, gerarSegredoConvite, gerarTokenLeitura, hashDoToken, identidadeCaixa, idNoCofre, importarPrivada } from '../convite/cripto'
+import { decifrarDoConvite, gerarParConvite, gerarSegredoConvite, gerarTokenLeitura, hashDoToken, identidadeCaixa, importarPrivada } from '../convite/cripto'
 import { criarLinkConvite } from '../convite/link'
 import type { ConteudoCaixa, Modulo } from '../convite/tipos'
-import { episodiosDoDiario, planejarMenstruacoes, registroDaEntrada } from '../domain/diarioPaciente'
+import { chaveIdDaMenstruacao, chaveIdDoDia, episodiosDoDiario, planejarMenstruacoes, registroDaEntrada } from '../domain/diarioPaciente'
 import type { Convite } from '../domain/tipos'
 
 /**
@@ -31,18 +31,6 @@ export function conviteAtivo(cofre: Cofre, pacienteId: string): Item<Convite> | 
     .sort((a, b) => (a.dados.criadoEm < b.dados.criadoEm ? 1 : -1))[0]
 }
 
-/**
- * Chave dos ids opacos da paciente: a do primeiro convite dela (todos os seguintes herdam a mesma).
- * Assim um dia corrigido depois de um convite novo cai no mesmo registro.
- */
-export function chaveIdsDoPaciente(cofre: Cofre, pacienteId: string): string | undefined {
-  const primeiro = cofre
-    .listar('convite')
-    .filter((c) => c.dados.pacienteId === pacienteId)
-    .sort((a, b) => (a.dados.criadoEm < b.dados.criadoEm ? -1 : a.dados.criadoEm > b.dados.criadoEm ? 1 : 0))[0]
-  return primeiro && (primeiro.dados.chaveIds ?? primeiro.dados.segredo)
-}
-
 /** Gera o convite: cria a caixa no relay e guarda segredo e chave privada no cofre. Encerra o anterior. */
 export async function criarConvite(cofre: Cofre, pacienteId: string, o: OpcoesConvite, buscar?: typeof fetch): Promise<Item<Convite>> {
   const anterior = conviteAtivo(cofre, pacienteId)
@@ -58,7 +46,6 @@ export async function criarConvite(cofre: Cofre, pacienteId: string, o: OpcoesCo
     leitura,
     chavePrivada: par.privada,
     chavePublica: par.publica,
-    chaveIds: chaveIdsDoPaciente(cofre, pacienteId) ?? gerarChaveIds(),
     relay: o.relay,
     enderecoDiario: o.enderecoDiario,
     modulos: o.modulos,
@@ -109,7 +96,6 @@ export async function importarDaCaixa(cofre: Cofre, conviteId: string, itens: { 
   const item = cofre.obter(conviteId, 'convite')
   if (!item) return 0
   const pacienteId = item.dados.pacienteId
-  const chave = chaveIdsDoPaciente(cofre, pacienteId)!
   let dias = 0
   let mudouConvite = false
   const convite = { ...item.dados }
@@ -119,7 +105,7 @@ export async function importarDaCaixa(cofre: Cofre, conviteId: string, itens: { 
       mudouConvite = true
     }
     if (conteudo.tipo === 'dia') {
-      const id = await idNoCofre(chave, 'dia', pacienteId, conteudo.data)
+      const id = await cofre.idDeterministico(chaveIdDoDia(pacienteId, conteudo.data))
       const atual = cofre.obter(id, 'diario')
       if (atual?.dados.origem && atual.dados.origem.hlc >= env.hlc) continue
       const { aparelho: _a, ...entrada } = conteudo
@@ -144,13 +130,11 @@ export async function importarDaCaixa(cofre: Cofre, conviteId: string, itens: { 
 
 /** Recalcula as menstruações derivadas do diário da paciente e grava só o que mudou. */
 export async function atualizarMenstruacoes(cofre: Cofre, pacienteId: string): Promise<void> {
-  const chave = chaveIdsDoPaciente(cofre, pacienteId)
-  if (!chave) return
   const registros = cofre.listar('diario').filter((r) => r.dados.pacienteId === pacienteId).map((r) => r.dados)
   const existentes = cofre.listar('menstruacao').filter((m) => m.dados.pacienteId === pacienteId)
   // O HMAC é assíncrono e o plano é puro: os ids de cada início possível são calculados antes.
   const ids = new Map<string, string>()
-  for (const e of episodiosDoDiario(registros.filter((r) => r.origem))) ids.set(e.inicio, await idNoCofre(chave, 'menstruacao', pacienteId, e.inicio))
+  for (const e of episodiosDoDiario(registros.filter((r) => r.origem))) ids.set(e.inicio, await cofre.idDeterministico(chaveIdDaMenstruacao(pacienteId, e.inicio)))
   const plano = planejarMenstruacoes(pacienteId, registros, existentes, (inicio) => ids.get(inicio)!)
   for (const { id, dados } of plano.salvar) await cofre.salvar(dados, id)
   for (const id of plano.excluir) await cofre.excluir(id)

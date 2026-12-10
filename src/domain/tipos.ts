@@ -86,6 +86,8 @@ export interface Menstruacao {
   fim?: DiaISO
   fluxo?: 'leve' | 'moderado' | 'intenso'
   fonte: 'sessao' | 'diario' | 'importado'
+  /** Calculada dos dias de sangramento do diário da paciente (recalculada a cada importação; não editar à mão). */
+  derivadaDoDiario?: true
 }
 
 export interface RegistroDiario {
@@ -126,11 +128,6 @@ export interface Convite {
   leitura: string
   chavePrivada: JsonWebKey
   chavePublica: string
-  /**
-   * Chave dos ids opacos no cofre (32 bytes, base64url), uma por paciente: o convite novo herda a do
-   * anterior. Falta só nos convites de teste anteriores a ela; aí vale o segredo (chaveIdsDoPaciente).
-   */
-  chaveIds?: string
   relay: string
   /** Endereço do app da paciente usado no link. */
   enderecoDiario: string

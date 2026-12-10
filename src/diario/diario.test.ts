@@ -10,7 +10,8 @@ import { ArmazenamentoIndexedDB } from '../cofre/armazenamento'
 import { Cofre } from '../cofre/cofre'
 import { lerLinkConvite } from '../convite/link'
 import { ClienteCaixa } from '../convite/caixa'
-import { identidadeCaixa, idNoCofre } from '../convite/cripto'
+import { identidadeCaixa } from '../convite/cripto'
+import { chaveIdDoDia } from '../domain/diarioPaciente'
 import type { Paciente } from '../domain/tipos'
 import { configurarRelay, sincronizar } from '../sync/sincronizar'
 import { conviteAtivo, criarConvite, encerrarConvite, linkDoConvite, receberDiarios } from '../sync/caixas'
@@ -69,7 +70,7 @@ describe('diário da paciente de ponta a ponta', () => {
 
     const r = await receberDiarios(cofre)
     expect(r.recebidos).toBe(3)
-    const idDia = (data: string) => idNoCofre(convite.dados.chaveIds!, 'dia', pacienteId, data)
+    const idDia = (data: string) => cofre.idDeterministico(chaveIdDoDia(pacienteId, data))
     const dia = cofre.obter(await idDia('2026-12-01'), 'diario')!
     expect(dia.dados).toMatchObject({ fonte: 'paciente', deprimido: 2, sangramento: 'moderado', sintomas: { cansaco: 2 }, nota: 'dia difícil' })
     expect(dia.dados.origem?.convite).toBe(convite.id)
@@ -100,6 +101,8 @@ describe('diário da paciente de ponta a ponta', () => {
       expect(id).not.toMatch(/2026|1201|1202/)
       expect(id).not.toContain(pacienteId)
     }
+    // No cofre, o relay vê só UUIDs, iguais aos dos outros registros: nem o prefixo diz o que é dia ou menstruação.
+    for (const id of noCofre) expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
     expect(cofre.obter(convite.id, 'convite')?.dados.aparelhos).toHaveLength(1)
 
     // O mesmo link aberto em outro celular (ou no Safari e na Tela de Início do iPhone).
@@ -109,15 +112,14 @@ describe('diário da paciente de ponta a ponta', () => {
     await receberDiarios(cofre)
     expect(cofre.obter(convite.id, 'convite')?.dados.aparelhos).toHaveLength(2)
 
-    // Convite novo para a mesma paciente: herda a chave dos ids, e a correção de um dia cai no mesmo registro.
+    // Convite novo para a mesma paciente: a correção de um dia cai no mesmo registro.
     const novo = await criarConvite(cofre, pacienteId, { modulos: ['sono'], autorizacao: 'maior', relay: url, enderecoDiario: 'https://app.exemplo/diario/' })
-    expect(novo.dados.chaveIds).toBe(convite.dados.chaveIds)
     const terceiro = await new Aparelho({ nomeBanco: `pac-${n++}`, ...rapido }).aceitar(lerLinkConvite(linkDoConvite(novo.dados))!, null)
     await terceiro.salvarDia({ data: '2026-12-01', deprimido: 3, sangramento: 'intenso' })
     await terceiro.enviar()
     await receberDiarios(cofre)
     expect(cofre.listar('diario')).toHaveLength(3)
-    expect(cofre.obter(await idNoCofre(novo.dados.chaveIds!, 'dia', pacienteId, '2026-12-01'), 'diario')?.dados.deprimido).toBe(3)
+    expect(cofre.obter(await cofre.idDeterministico(chaveIdDoDia(pacienteId, '2026-12-01')), 'diario')?.dados.deprimido).toBe(3)
   })
 
   it('apaga da caixa o que já foi importado depois que o cofre sincronizou', async () => {
@@ -134,6 +136,7 @@ describe('diário da paciente de ponta a ponta', () => {
     await configurarRelay(outro, url)
     await sincronizar(outro)
     expect(outro.listar('diario')).toHaveLength(1)
+    expect(await outro.idDeterministico(chaveIdDoDia('p', '2026-12-05'))).toBe(await cofre.idDeterministico(chaveIdDoDia('p', '2026-12-05')))
     expect((await receberDiarios(outro)).recebidos).toBe(0)
     expect(conviteAtivo(outro, convite.dados.pacienteId)?.id).toBe(convite.id)
   })
