@@ -1500,7 +1500,10 @@ textarea {
   .acoes-paciente .botao-secundario {
     min-height: 2.75rem;
   }
-  .acoes-paciente.oculta {
+  /* Com um campo de texto em foco, a barra some: o teclado cobriria o campo. Radio e checkbox não abrem teclado.
+     Sem estado no React: se o campo sair do DOM (Voltar do sistema), a regra deixa de valer sozinha. */
+  .conteudo:has(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='button']):focus, select:focus, textarea:focus)
+    .acoes-paciente {
     display: none;
   }
 
