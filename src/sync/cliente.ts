@@ -33,6 +33,10 @@ export class ClienteRelay {
     return `${this.base}/v1/cofres/${this.identidade.cofreId}/envelopes${sufixo}`
   }
 
+  private urlCofre() {
+    return `${this.base}/v1/cofres/${this.identidade.cofreId}`
+  }
+
   private async pedir<T>(url: string, init: RequestInit = {}): Promise<T> {
     const resp = await this.buscar(url, {
       ...init,
@@ -57,5 +61,10 @@ export class ClienteRelay {
 
   receber(desde: number): Promise<RespostaRecebimento> {
     return this.pedir<RespostaRecebimento>(this.url(`?desde=${desde}`))
+  }
+
+  /** Apaga o cofre inteiro no relay. Devolve false se ele já não existia lá. */
+  async apagarCofre(): Promise<boolean> {
+    return (await this.pedir<{ existia: boolean }>(this.urlCofre(), { method: 'DELETE' })).existia
   }
 }

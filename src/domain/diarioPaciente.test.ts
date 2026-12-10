@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { Sangramento } from '../convite/tipos'
-import { analisarSintomasCiclo, episodiosDoDiario, sanearEntrada, planejarMenstruacoes, preenchidoDepois, resumoTdpm, unificarDiario } from './diarioPaciente'
+import { analisarSintomasCiclo, APARELHO_SEM_ID, episodiosDoDiario, sanearEntrada, situacaoAparelhos, planejarMenstruacoes, preenchidoDepois, resumoTdpm, unificarDiario } from './diarioPaciente'
 import { somarDias } from './datas'
 import { analisarPreMenstrual } from './premenstrual'
 import type { Menstruacao, RegistroDiario } from './tipos'
@@ -116,5 +116,28 @@ describe('entrada vinda do diário da paciente', () => {
     const e = sanearEntrada({ tipo: 'dia', data: '2026-03-01', preenchidoEm: '2026-03-01T22:00:00Z', deprimido: 99, ansioso: 2, horasSono: -5, sangramento: 'muito', nota: { x: 1 } })
     expect(e).toEqual({ tipo: 'dia', data: '2026-03-01', preenchidoEm: '2026-03-01T22:00:00Z', ansioso: 2 })
     expect(sanearEntrada({ tipo: 'dia', data: 'não-é-data', preenchidoEm: '2026-03-01T22:00:00Z' })).toBeNull()
+  })
+
+  it('com os módulos do convite, tira o que não foi ligado (humor e nota ficam)', () => {
+    const bruta = { tipo: 'dia', data: '2026-03-01', preenchidoEm: '2026-03-01T22:00:00Z', deprimido: 1, nota: 'ok', horasSono: 7, deitar: '23:00', sangramento: 'leve', sintomas: { cansaco: 2 }, adesao: 'total', alcool: false, drogas: true }
+    expect(sanearEntrada(bruta, [])).toEqual({ tipo: 'dia', data: '2026-03-01', preenchidoEm: '2026-03-01T22:00:00Z', deprimido: 1, nota: 'ok' })
+    expect(sanearEntrada(bruta, ['menstruacao', 'substancias'])).toEqual({
+      tipo: 'dia',
+      data: '2026-03-01',
+      preenchidoEm: '2026-03-01T22:00:00Z',
+      deprimido: 1,
+      nota: 'ok',
+      sangramento: 'leve',
+      alcool: false,
+      drogas: true,
+    })
+    expect(sanearEntrada(bruta)?.horasSono).toBe(7)
+  })
+
+  it('aviso de aparelhos: mais de um celular ou registro sem identificação', () => {
+    expect(situacaoAparelhos(undefined)).toEqual({ celulares: 0, semIdentificacao: false, suspeito: false })
+    expect(situacaoAparelhos(['a'])).toEqual({ celulares: 1, semIdentificacao: false, suspeito: false })
+    expect(situacaoAparelhos(['a', 'b']).suspeito).toBe(true)
+    expect(situacaoAparelhos([APARELHO_SEM_ID])).toEqual({ celulares: 0, semIdentificacao: true, suspeito: true })
   })
 })

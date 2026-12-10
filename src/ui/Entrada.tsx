@@ -5,6 +5,7 @@ import { useCallback, useState, type FormEvent } from 'react'
 import type { Armazenamento } from '../cofre/armazenamento'
 import { Cofre } from '../cofre/cofre'
 import { SenhaIncorreta } from '../cofre/cripto'
+import { DICA_SENHA_NOVA, problemaSenhaNova, SENHA_MINIMA } from '../cofre/senha'
 import { configurarRelayAutomatico } from '../sync/descoberta'
 import { configurarRelay, sincronizar } from '../sync/sincronizar'
 import { lerLinkPareamento } from '../sync/pareamento'
@@ -19,8 +20,6 @@ interface Props {
   aoAbrir: (c: Cofre) => void
   aoApagar: () => void
 }
-
-const SENHA_MINIMA = 6
 
 function mensagemDeErro(e: unknown): string {
   if (e instanceof SenhaIncorreta) return 'Senha incorreta.'
@@ -68,7 +67,7 @@ export function Entrada({ arm, existe, aoAbrir, aoApagar }: Props) {
 function SenhaNova({ rotulo = 'Senha deste aparelho' }: { rotulo?: string }) {
   return (
     <>
-      <Campo rotulo={rotulo} dica={`Mínimo de ${SENHA_MINIMA} caracteres. Não há como recuperar uma senha esquecida: mantenha um backup ou outro aparelho pareado.`}>
+      <Campo rotulo={rotulo} dica={`${DICA_SENHA_NOVA} Não há como recuperar uma senha esquecida: mantenha um backup ou outro aparelho pareado.`}>
         <input name="senha" type="password" autoComplete="new-password" minLength={SENHA_MINIMA} required />
       </Campo>
       <Campo rotulo="Repita a senha">
@@ -81,8 +80,8 @@ function SenhaNova({ rotulo = 'Senha deste aparelho' }: { rotulo?: string }) {
 function lerSenhaNova(form: HTMLFormElement): string {
   const dados = new FormData(form)
   const senha = String(dados.get('senha') ?? '')
-  if (senha.length < SENHA_MINIMA) throw new Error(`A senha precisa de pelo menos ${SENHA_MINIMA} caracteres.`)
-  if (senha !== dados.get('confirmacao')) throw new Error('As senhas não conferem.')
+  const problema = problemaSenhaNova(senha, String(dados.get('confirmacao') ?? ''))
+  if (problema) throw new Error(problema)
   return senha
 }
 

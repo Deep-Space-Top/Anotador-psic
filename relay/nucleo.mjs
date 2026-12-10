@@ -20,6 +20,7 @@ const RE_B64 = /^[A-Za-z0-9_-]+$/
 const RE_TOKEN = /^Bearer ([A-Za-z0-9_-]{16,128})$/
 // Aceita as rotas com ou sem o prefixo /api: no Worker o relay mora em /api, junto do site.
 const ROTA_ENVELOPES = /^(?:\/api)?\/v1\/cofres\/([^/]+)\/envelopes$/
+const ROTA_COFRE = /^(?:\/api)?\/v1\/cofres\/([^/]+)$/
 const ROTA_SAUDE = /^(?:\/api)?\/saude$/
 
 export class ErroHttp extends Error {
@@ -44,6 +45,18 @@ export function envelopeValido(e) {
     RE_B64.test(e.ct) &&
     e.ct.length <= 1_000_000
   )
+}
+
+/** Folga para relógio adiantado: um HLC com horário além disso é recusado nas caixas do diário. */
+export const FUTURO_MAXIMO_MS = 24 * 60 * 60 * 1000
+
+/**
+ * true se o horário do HLC (os 10 primeiros caracteres, em ms na base 36; ver src/cofre/hlc.ts) passa de
+ * 1 dia à frente de `agora`. Um envelope assim venceria para sempre qualquer versão verdadeira do mesmo id.
+ */
+export function hlcNoFuturo(hlc, agora = Date.now()) {
+  const ms = Number.parseInt(String(hlc).slice(0, 10), 36)
+  return !Number.isFinite(ms) || ms > agora + FUTURO_MAXIMO_MS
 }
 
 /** Lê o corpo de um envio, valida e devolve só os campos conhecidos de cada envelope. */
@@ -95,14 +108,14 @@ export function aplicarEnvelopes(estado, envelopes) {
 function cabecalhosCors(origem) {
   return {
     'Access-Control-Allow-Origin': origem,
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Authorization, Content-Type',
     'Access-Control-Max-Age': '86400',
   }
 }
 
 function responder(status, corpo, origem) {
-  const headers = { ...cabecalhosCors(origem), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }
+  const headers = { ...cabecalhosCors(origem), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', Vary: 'Origin' }
   if (corpo === undefined) return new Response(null, { status, headers })
   return new Response(JSON.stringify(corpo), { status, headers: { ...headers, 'Content-Type': 'application/json; charset=utf-8' } })
 }
@@ -124,11 +137,13 @@ async function lerTexto(request) {
 /**
  * Trata uma requisição ao relay.
  *
- * O armazém tem duas operações, e cada uma precisa ser atômica por cofre:
+ * O armazém tem três operações, e cada uma precisa ser atômica por cofre:
  * - ler(cofreId, tokenHash, desde, limite): null se o cofre não existe, 'proibido' se o token não confere,
  *   ou { envelopes, cursor, maisDados };
  * - gravar(cofreId, tokenHash, envelopes): 'proibido' ou o cursor (seq) depois da gravação.
  *   O primeiro envio a um cofre novo registra o hash do token (confiança no primeiro uso).
+ * - apagar(cofreId, tokenHash): null se o cofre não existe, 'proibido' se o token não confere, ou true
+ *   depois de apagar tudo. Um envio depois disso registra o cofre de novo, como um primeiro envio.
  */
 export async function tratarRequisicao(request, armazem, { origem = '*' } = {}) {
   try {
@@ -136,13 +151,21 @@ export async function tratarRequisicao(request, armazem, { origem = '*' } = {}) 
     const url = new URL(request.url)
     if (ROTA_SAUDE.test(url.pathname)) return responder(200, { ok: true, servico: SERVICO, versao: 1 }, origem)
 
-    const rota = ROTA_ENVELOPES.exec(url.pathname)
-    if (!rota) throw new ErroHttp(404, 'Rota não encontrada')
-    const cofreId = rota[1]
+    const rotaEnvelopes = ROTA_ENVELOPES.exec(url.pathname)
+    const rotaCofre = rotaEnvelopes ? null : ROTA_COFRE.exec(url.pathname)
+    if (!rotaEnvelopes && !rotaCofre) throw new ErroHttp(404, 'Rota não encontrada')
+    const cofreId = (rotaEnvelopes ?? rotaCofre)[1]
     if (!RE_COFRE.test(cofreId)) throw new ErroHttp(400, 'Cofre inválido')
     const token = RE_TOKEN.exec(request.headers.get('authorization') ?? '')?.[1]
     if (!token) throw new ErroHttp(401, 'Token ausente')
     const tokenHash = await hashToken(token)
+
+    if (rotaCofre) {
+      if (request.method !== 'DELETE') throw new ErroHttp(405, 'Método não permitido')
+      const r = await armazem.apagar(cofreId, tokenHash)
+      if (r === 'proibido') throw new ErroHttp(403, 'Token não confere com este cofre')
+      return responder(200, { ok: true, existia: r === true }, origem)
+    }
 
     if (request.method === 'GET') {
       const desde = Math.max(0, Number.parseInt(url.searchParams.get('desde') ?? '0', 10) || 0)

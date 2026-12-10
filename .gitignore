@@ -26,6 +26,12 @@ dist-ssr
 # Tauri e relay
 src-tauri/target
 dados-relay
+dados-relay/
+
+# Segredos locais
+.env
+.env.*
+!.env.example
 *.tmp
 
 # Cloudflare (wrangler dev)

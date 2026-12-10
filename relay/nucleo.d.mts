@@ -18,6 +18,8 @@ export interface PaginaRelay {
 export interface ArmazemRelay {
   ler(cofreId: string, tokenHash: string, desde: number, limite: number): Promise<PaginaRelay | 'proibido' | null>
   gravar(cofreId: string, tokenHash: string, envelopes: EnvelopeRelay[]): Promise<number | 'proibido'>
+  /** Apaga o cofre inteiro. Um envio depois disso registra o cofre de novo. */
+  apagar(cofreId: string, tokenHash: string): Promise<true | 'proibido' | null>
 }
 
 export const LIMITE_CORPO: number
@@ -30,6 +32,8 @@ export class ErroHttp extends Error {
   constructor(status: number, mensagem: string)
 }
 
+export const FUTURO_MAXIMO_MS: number
+export function hlcNoFuturo(hlc: string, agora?: number): boolean
 export function envelopeValido(e: unknown): e is EnvelopeRelay
 export function lerEnvelopes(texto: string): EnvelopeRelay[]
 export function hashToken(token: string): Promise<string>

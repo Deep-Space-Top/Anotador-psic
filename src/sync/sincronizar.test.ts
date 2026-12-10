@@ -13,7 +13,7 @@ import { ArmazenamentoIndexedDB } from '../cofre/armazenamento'
 import { Cofre } from '../cofre/cofre'
 import type { Paciente, Sessao } from '../domain/tipos'
 import { ClienteRelay, ErroRelay } from './cliente'
-import { configurarRelay, dividirEmLotes, sincronizar } from './sincronizar'
+import { apagarCofreNoRelay, configurarRelay, dividirEmLotes, relayConfigurado, relayDesligado, sincronizar } from './sincronizar'
 import { criarLinkPareamento, lerLinkPareamento } from './pareamento'
 
 const rapido = { iteracoes: 1000 }
@@ -113,6 +113,29 @@ describe('sincronização pelo relay', () => {
     const intruso = new ClienteRelay(url, { cofreId: computador.identidade.cofreId, token: 'token-errado-mas-bem-formado' })
     await expect(intruso.receber(0)).rejects.toMatchObject({ status: 403 })
     await expect(intruso.receber(0)).rejects.toBeInstanceOf(ErroRelay)
+  })
+
+  it('apaga o cofre no relay com o mesmo token, e um envio novo registra de novo', async () => {
+    const { computador, celular } = await parear()
+    await computador.salvar(paciente('Para apagar'))
+    await sincronizar(computador)
+    const intruso = new ClienteRelay(url, { cofreId: computador.identidade.cofreId, token: 'token-errado-mas-bem-formado' })
+    await expect(intruso.apagarCofre()).rejects.toMatchObject({ status: 403 })
+
+    expect(await apagarCofreNoRelay(computador)).toBe(true)
+    expect(await relayDesligado(computador)).toBe(true)
+    expect(computador.listar('paciente')).toHaveLength(1)
+    const vazio = await new ClienteRelay(url, celular.identidade).receber(0)
+    expect(vazio.envelopes).toHaveLength(0)
+    if (!externo) await expect(readFile(join(dir, `${computador.identidade.cofreId}.json`))).rejects.toMatchObject({ code: 'ENOENT' })
+    // Já apagado: responde que não existia.
+    expect(await new ClienteRelay(url, celular.identidade).apagarCofre()).toBe(false)
+
+    // O celular continua ligado: a próxima alteração dele registra o cofre de novo.
+    await celular.salvar(paciente('Depois'))
+    await sincronizar(celular)
+    expect((await new ClienteRelay(url, celular.identidade).receber(0)).envelopes).toHaveLength(1)
+    expect(await relayConfigurado(celular)).toBe(url)
   })
 
   it('o relay valida os envelopes', async () => {

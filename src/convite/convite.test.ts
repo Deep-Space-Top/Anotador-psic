@@ -79,6 +79,9 @@ describe('link do convite', () => {
     expect(lerLinkConvite('#/convite?v=1&s=curto&p=x&r=https://a')).toBeNull()
     const par = await gerarParConvite()
     expect(lerLinkConvite(`#/convite?v=1&s=${gerarSegredoConvite()}&p=${par.publica}&r=javascript:alert(1)`)).toBeNull()
+    // http só no próprio computador: na rede, o token de escrita iria aberto.
+    expect(lerLinkConvite(`#/convite?v=1&s=${gerarSegredoConvite()}&p=${par.publica}&r=http://relay.exemplo/api`)).toBeNull()
+    expect(lerLinkConvite(`#/convite?v=1&s=${gerarSegredoConvite()}&p=${par.publica}&r=http://127.0.0.1:8787`)).not.toBeNull()
   })
 
   it('acha o endereço do diário a partir do app', () => {
@@ -167,6 +170,17 @@ describe('caixa de entrada no relay', () => {
     await expect(paciente.enviar([{ id: '../x', hlc: 'h', iv: '', ct: '' }])).rejects.toMatchObject({ status: 400 })
     await expect(paciente.enviar([env('d-1', '0000000001-00000-p', 'a'.repeat(100_000))])).rejects.toMatchObject({ status: 400 })
     await expect(paciente.enviar([])).rejects.toMatchObject({ status: 400 })
+  })
+
+  it('recusa registro com horário mais de 1 dia no futuro', async () => {
+    const { psicologa, paciente } = await novaCaixa()
+    const hlc = (ms: number) => `${ms.toString(36).padStart(10, '0')}-00000-p`
+    const erro = await paciente.enviar([env('d-1', hlc(Date.now() + 2 * 24 * 3600_000))]).catch((e) => e)
+    expect(erro).toMatchObject({ status: 400 })
+    expect(String(erro.message)).toMatch(/futuro/)
+    // Algumas horas adiantado ainda passa (fuso ou relógio do celular um pouco errado).
+    await paciente.enviar([env('d-2', hlc(Date.now() + 6 * 3600_000))])
+    expect((await psicologa.receber(0)).envelopes.map((e) => e.id)).toEqual(['d-2'])
   })
 
   it.skipIf(externo)('guarda só os hashes dos tokens e texto cifrado', async () => {

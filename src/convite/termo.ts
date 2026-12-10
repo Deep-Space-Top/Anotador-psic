@@ -7,7 +7,7 @@ import { MODULOS, type Modulo } from './tipos'
  * Termo de consentimento do diário, mostrado no app da paciente. A versão e a hora do aceite chegam ao
  * prontuário. Mudou o texto de forma relevante: suba a versão.
  */
-export const VERSAO_TERMO = 1
+export const VERSAO_TERMO = 2
 
 export interface SecaoTermo {
   titulo: string
@@ -48,7 +48,7 @@ export function textoTermo(profissional: string | undefined, modulos: Modulo[]):
       titulo: 'Quem lê e como é guardado',
       paragrafos: [
         `Só ${quem} consegue ler. Cada registro sai do seu celular cifrado, e o servidor que leva os dados até o prontuário não consegue abrir nada. Esse servidor é da Cloudflare e pode ficar fora do Brasil.`,
-        'Seus registros também ficam guardados neste celular, cifrados. Se você criar um PIN, ninguém abre o diário sem ele.',
+        'Seus registros também ficam guardados neste celular, cifrados. Se você criar um PIN, quem pegar o seu celular por pouco tempo não abre o diário. O PIN não segura alguém que fique muito tempo com o celular e saiba atacar o aparelho: por isso, use também o bloqueio de tela do celular.',
         'O que chega ao prontuário passa a fazer parte dele e segue as regras do Conselho Federal de Psicologia, que mandam guardar o prontuário por pelo menos 5 anos, com sigilo.',
       ],
     },

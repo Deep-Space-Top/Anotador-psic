@@ -10,6 +10,7 @@ import { cifrarParaConvite, idDoDiaNaCaixa, identidadeCaixa } from '../convite/c
 import type { DadosConvite } from '../convite/link'
 import { VERSAO_TERMO } from '../convite/termo'
 import { ID_CONSENTIMENTO, ID_SAIDA, type ConteudoCaixa, type EntradaDiario } from '../convite/tipos'
+import { csvCampo } from '../domain/csv'
 import type { DiaISO } from '../domain/datas'
 
 /**
@@ -92,7 +93,9 @@ export class Aparelho {
 
   /** Aceite do convite: grava a configuração, a chave local e põe o aceite do termo na fila. */
   async aceitar(convite: DadosConvite, pin: string | null): Promise<Diario> {
-    // 6 dígitos: com o banco copiado, 10^6 tentativas de PBKDF2 a 600 mil iterações já levam dias.
+    // O PIN protege de quem pega o celular por pouco tempo. Não protege de quem copia o banco do navegador:
+    // com 6 dígitos são só 10^6 tentativas, e uma placa de vídeo testa todas, mesmo com PBKDF2 a 600 mil
+    // iterações, em minutos ou horas. Por isso o termo e a tela do PIN não prometem mais do que isso.
     if (pin !== null && !/^\d{6,8}$/.test(pin)) throw new Error('O PIN precisa ter de 6 a 8 números.')
     if ((await this.situacao()) !== 'sem-convite') throw new Error('Este aparelho já tem um diário.')
     const { caixaId, escrita } = await identidadeCaixa(convite.segredo)
@@ -285,11 +288,8 @@ export function diasParaCsv(dias: EntradaDiario[]): string {
   const colunas = ['data', 'deprimido', 'elevado', 'irritavel', 'ansioso', 'horasSono', 'deitar', 'levantar', 'sangramento', 'adesao', 'alcool', 'drogas', 'nota', 'preenchidoEm'] as const
   const sintomas = [...new Set(dias.flatMap((d) => Object.keys(d.sintomas ?? {})))].sort()
   const cab = [...colunas, ...sintomas.map((s) => `sintoma_${s}`)]
-  const celula = (v: unknown) => {
-    if (v === undefined || v === null) return ''
-    const t = typeof v === 'boolean' ? (v ? 'sim' : 'não') : String(v)
-    return /[";\n]/.test(t) ? `"${t.replaceAll('"', '""')}"` : t
-  }
+  // A nota é texto livre: csvCampo neutraliza o que o Excel leria como fórmula (=, +, -, @).
+  const celula = (v: unknown) => (v === undefined || v === null ? '' : csvCampo(typeof v === 'boolean' ? (v ? 'sim' : 'não') : String(v)))
   const linhas = dias.map((d) => [...colunas.map((c) => celula(d[c])), ...sintomas.map((s) => celula(d.sintomas?.[s as keyof NonNullable<EntradaDiario['sintomas']>]))].join(';'))
   return [cab.join(';'), ...linhas].join('\n')
 }

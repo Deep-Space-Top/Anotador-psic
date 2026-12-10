@@ -18,11 +18,11 @@ Por que existe: o TDPM pede registro diário prospectivo em pelo menos dois cicl
 | No prontuário | Cada dia vira um `RegistroDiario` com `fonte: 'paciente'` e `origem`. Os dias com sangramento viram registros de `menstruacao` com `fonte: 'diario'`, recalculados a cada importação. |
 | Ids opacos | Os relays veem os ids dos envelopes em claro. No cofre, o dia importado e a menstruação derivada usam `Cofre.idDeterministico`: HMAC-SHA-256 de `diario\|dia\|paciente\|data` (ou `diario\|menstruacao\|…`) com chave derivada da chave do cofre (HKDF, info `anotador/cofre/ids`), no formato de UUID v4. Todos os aparelhos pareados chegam ao mesmo id, sem combinar, e o relay não distingue esses registros dos outros. A marca de derivada fica dentro dos dados (`derivadaDoDiario`). Na caixa: `d-` + HMAC da data com chave derivada do segredo do convite (HKDF, info `anotador/caixa/ids`). |
 | Conflito com o registro da sessão | Os dois ficam guardados. Nos gráficos, por dia, vale o da paciente e o da sessão preenche o que faltar. Uma menstruação registrada na sessão com início até 3 dias de distância vence a derivada do diário (não duplica). |
-| Aparelho da paciente | Registros guardados cifrados no aparelho. PIN opcional (recomendado), de 6 a 8 dígitos (PBKDF2, 600 mil iterações). Sem PIN, a chave fica no próprio navegador. Cada envelope leva, cifrado, um id aleatório do aparelho; o prontuário avisa quando um convite recebe de mais de um. |
+| Aparelho da paciente | Registros guardados cifrados no aparelho. PIN opcional (recomendado), de 6 a 8 dígitos (PBKDF2, 600 mil iterações). O PIN protege de quem pega o celular por pouco tempo; com o banco do navegador copiado, as 10^6 tentativas caem em minutos ou horas numa placa de vídeo, e o termo diz isso. Sem PIN, a chave fica no próprio navegador. Cada envelope leva, cifrado, um id aleatório do aparelho; o prontuário avisa quando um convite recebe de mais de um, ou quando chega registro sem esse id. |
 
 ## Fluxo
 
-1. Psicóloga, na faixa "Diário da paciente" no topo da aba Ciclo e humor: "Convidar". Escolhe os módulos (humor sempre; sono, menstruação, medicação e álcool/drogas opcionais; sintomas do ciclo desligado por padrão, para investigar TDPM; menstruação e sintomas só com a ficha acompanhando o ciclo), confirma que explicou o termo (e que o responsável autorizou, se menor de 18) e gera o convite. O app cria a caixa no relay e mostra QR, "Copiar link" e "Enviar pelo WhatsApp". Depois do aceite, o QR e o link ficam escondidos ("Mostrar QR de novo" pede confirmação).
+1. Psicóloga, na faixa "Diário da paciente" no topo da aba Ciclo e humor: "Convidar". Escolhe os módulos (humor sempre; sono, menstruação, medicação e álcool/drogas opcionais; sintomas do ciclo desligado por padrão, para investigar TDPM; menstruação e sintomas só com a ficha acompanhando o ciclo), confirma que explicou o termo (e que o responsável autorizou, se menor de 18) e gera o convite. O app cria a caixa no relay e mostra QR, "Copiar link" e, onde o aparelho tem menu de compartilhar, "Compartilhar…" (o link não passa por wa.me, que levaria o segredo do # para a query string). Depois do aceite, o QR e o link ficam escondidos ("Mostrar QR de novo" pede confirmação).
 2. Paciente abre o link no celular: vê quem convidou, o que vai ser compartilhado e o termo. Aceita, cria um PIN se quiser e instala na tela inicial. No iPhone, o app instalado tem armazenamento separado do Safari, então ele lê o QR ou aceita o link colado dentro dele.
 3. Registro do dia (cerca de 30 segundos; 1 minuto com os sintomas do ciclo, que têm "Nenhum desses sintomas hoje" num toque): humor (4 dimensões de 0 a 3), sono, menstruação do dia, sintomas do ciclo, medicação, álcool e outras drogas, nota opcional (avisando que a psicóloga lê). Pode completar até 7 dias para trás; o envelope leva a hora real do preenchimento.
 4. O app da paciente cifra, guarda na fila e envia quando houver internet. Mostra "Enviado" ou "Aguardando internet".
@@ -34,7 +34,7 @@ Por que existe: o TDPM pede registro diário prospectivo em pelo menos dois cicl
 | Método e rota | Token | Efeito |
 |---|---|---|
 | `PUT /v1/caixas/{id}` `{ escrita }` | leitura | Cria a caixa (o primeiro uso registra o hash do token de leitura) e grava o hash do token de escrita. |
-| `POST /v1/caixas/{id}/envelopes` | escrita | Grava envelopes (vence o HLC maior por id). 410 se a caixa não existe. |
+| `POST /v1/caixas/{id}/envelopes` | escrita | Grava envelopes (vence o HLC maior por id). 410 se a caixa não existe. 400 se algum `hlc` tiver horário mais de 1 dia no futuro. |
 | `GET /v1/caixas/{id}/envelopes?desde=N` | leitura | Página de envelopes depois do cursor. |
 | `DELETE /v1/caixas/{id}/envelopes?ate=N` | leitura | Apaga os envelopes com sequência até N (já importados). |
 | `DELETE /v1/caixas/{id}` | leitura | Encerra o convite: apaga a caixa. |
@@ -51,7 +51,7 @@ Limites mais apertados que os do cofre, porque o token de escrita sai do aparelh
 
 ## Limites conhecidos
 
-- Quem tiver o link consegue escrever registros falsos na caixa (não consegue ler). O prontuário avisa quando chegam registros de mais de um celular; se o link vazar, a psicóloga encerra o convite e gera outro. O link não é de uso único porque no iPhone o diário da Tela de Início não enxerga o do Safari e precisa do link de novo.
+- Quem tiver o link consegue escrever registros falsos na caixa (não consegue ler). Para limitar o estrago, o relay e o prontuário recusam registro com horário mais de 1 dia no futuro (ele venceria para sempre a versão verdadeira do dia), o prontuário descarta campos de módulos que o convite não ligou e avisa quando chegam registros de mais de um celular ou sem a identificação do celular; se o link vazar, a psicóloga encerra o convite e gera outro. O link não é de uso único porque no iPhone o diário da Tela de Início não enxerga o do Safari e precisa do link de novo.
 - Criar caixa não pede autenticação (como criar cofre): alguém poderia ocupar espaço na conta da Cloudflare. A proteção prevista é limite de requisições por IP na Cloudflare, comum ao cofre e à caixa.
 - Um aparelho por paciente. Trocar de celular: abrir o link de novo; o histórico antigo fica no prontuário, não no celular novo.
 - Sem lembrete por notificação push nesta fase. O app oferece um evento diário no calendário do celular (arquivo .ics).

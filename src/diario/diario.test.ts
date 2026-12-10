@@ -18,6 +18,7 @@ import { chaveIdDoDia } from '../domain/diarioPaciente'
 import type { Paciente } from '../domain/tipos'
 import { configurarRelay, sincronizar } from '../sync/sincronizar'
 import { conviteAtivo, criarConvite, encerrarConvite, linkDoConvite, receberDiarios } from '../sync/caixas'
+import { VERSAO_TERMO } from '../convite/termo'
 import { Aparelho, diasParaCsv, ErroPin } from './nucleo'
 
 const externo = process.env.RELAY_EXTERNO
@@ -79,7 +80,7 @@ describe('diário da paciente de ponta a ponta', () => {
     expect(dia.dados.origem?.convite).toBe(convite.id)
     const ms = cofre.listar('menstruacao').map((m) => m.dados)
     expect(ms).toEqual([expect.objectContaining({ inicio: '2026-12-01', fim: '2026-12-02', fluxo: 'moderado', fonte: 'diario' })])
-    expect(cofre.obter(convite.id, 'convite')?.dados.consentimento?.versao).toBe(1)
+    expect(cofre.obter(convite.id, 'convite')?.dados.consentimento?.versao).toBe(VERSAO_TERMO)
 
     // Edição de um dia: vence a versão nova e a anterior não volta.
     await diario.salvarDia({ data: '2026-12-02', deprimido: 3, sangramento: 'leve', horasSono: 6.5 })
@@ -200,5 +201,15 @@ describe('exportação da paciente', () => {
     expect(cab.endsWith('sintoma_cansaco')).toBe(true)
     expect(linha).toContain('"um; dois"')
     expect(linha).toContain(';sim;')
+  })
+
+  it('a nota que começa com = + - @ não vira fórmula na planilha', () => {
+    const csv = diasParaCsv([
+      { tipo: 'dia', data: '2026-12-01', nota: '=HYPERLINK("http://x","clique")', preenchidoEm: '2026-12-01T22:00:00.000Z' },
+      { tipo: 'dia', data: '2026-12-02', nota: '@SOMA(1)', preenchidoEm: '2026-12-02T22:00:00.000Z' },
+    ])
+    const [, a, b] = csv.split('\n')
+    expect(a).toContain(`"'=HYPERLINK(""http://x"",""clique"")"`)
+    expect(b).toContain(`;'@SOMA(1);`)
   })
 })

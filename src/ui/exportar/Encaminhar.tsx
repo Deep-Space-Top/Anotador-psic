@@ -23,6 +23,7 @@ import { nomeExibido } from '../Pacientes'
 import { ir } from '../rotas'
 import { DocumentoVisual, Impressao } from './Impressao'
 import { imprimir, paginaHtml } from './imprimir'
+import { sanitizarHtml } from './sanitizarHtml'
 import './exportar.css'
 
 const FINALIDADES = Object.keys(ROTULO_FINALIDADE) as Finalidade[]
@@ -137,7 +138,8 @@ export function Encaminhar({ pacienteId, paciente }: { pacienteId: string; pacie
   }
 
   function imprimirPrevia() {
-    const html = previaRef.current?.innerHTML ?? ''
+    // A prévia é editável e aceita texto colado: limpa antes de reaproveitar o HTML.
+    const html = sanitizarHtml(previaRef.current?.innerHTML ?? '')
     const texto = previaRef.current?.innerText ?? ''
     setHtmlImpressao(html)
     setTimeout(() => imprimir(`${doc.titulo} - ${nome}`), 0)
@@ -145,7 +147,7 @@ export function Encaminhar({ pacienteId, paciente }: { pacienteId: string; pacie
   }
 
   async function baixarHtml() {
-    const html = previaRef.current?.innerHTML ?? ''
+    const html = sanitizarHtml(previaRef.current?.innerHTML ?? '')
     baixarArquivo(`${slug}-${hoje}.html`, paginaHtml(doc.titulo, html), 'text/html;charset=utf-8')
     await registrarCopia(previaRef.current?.innerText ?? '')
   }

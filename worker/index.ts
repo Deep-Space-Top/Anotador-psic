@@ -112,6 +112,14 @@ export class CofreRelay extends DurableObject<Env> {
       return seq
     })
   }
+
+  /** Apaga o cofre inteiro deste Durable Object. Um envio depois disso registra o cofre de novo. */
+  async apagar(tokenHash: string): Promise<true | 'proibido' | null> {
+    if (!this.existe()) return null
+    if (!this.confere(tokenHash)) return 'proibido'
+    await this.ctx.storage.deleteAll()
+    return true
+  }
 }
 
 /**
@@ -231,14 +239,29 @@ function armazem(env: Env): ArmazemRelay {
   return {
     ler: (cofreId, tokenHash, desde, limite) => cofre(cofreId).ler(tokenHash, desde, limite),
     gravar: (cofreId, tokenHash, envelopes) => cofre(cofreId).gravar(tokenHash, envelopes),
+    apagar: (cofreId, tokenHash) => cofre(cofreId).apagar(tokenHash),
   }
+}
+
+/** Origens do programa de desktop (Tauri): tauri://localhost no Linux e no macOS, tauri.localhost no Windows e no Android. */
+const ORIGENS_DESKTOP = new Set(['tauri://localhost', 'http://tauri.localhost', 'https://tauri.localhost'])
+
+/**
+ * Valor de Access-Control-Allow-Origin. O app e o diário moram no mesmo endereço do Worker, então a
+ * resposta só libera a própria origem, mais o programa de desktop, que fala com o relay de fora.
+ */
+function origemPermitida(request: Request, propria: string): string {
+  const pedida = request.headers.get('Origin')
+  return pedida && ORIGENS_DESKTOP.has(pedida) ? pedida : propria
 }
 
 export default {
   async fetch(request, env) {
-    const { pathname } = new URL(request.url)
-    if (ehRotaCaixa(pathname)) return tratarCaixa(request, caixas(env))
-    if (pathname === '/api' || pathname.startsWith('/api/')) return tratarRequisicao(request, armazem(env))
+    const url = new URL(request.url)
+    const { pathname } = url
+    const origem = origemPermitida(request, url.origin)
+    if (ehRotaCaixa(pathname)) return tratarCaixa(request, caixas(env), { origem })
+    if (pathname === '/api' || pathname.startsWith('/api/')) return tratarRequisicao(request, armazem(env), { origem })
     return env.ASSETS.fetch(request)
   },
 } satisfies ExportedHandler<Env>

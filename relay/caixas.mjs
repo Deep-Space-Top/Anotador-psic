@@ -7,7 +7,7 @@
 // O relay guarda só os hashes dos tokens e os envelopes { id, hlc, iv, ct }, sem conseguir ler nada.
 // Como o núcleo, só usa APIs padrão da web, e quem guarda é o "armazém" recebido como parâmetro.
 
-import { ErroHttp, LIMITE_CORPO, LIMITE_PAGINA, envelopeValido, hashToken } from './nucleo.mjs'
+import { ErroHttp, LIMITE_CORPO, LIMITE_PAGINA, envelopeValido, hashToken, hlcNoFuturo } from './nucleo.mjs'
 
 /** O token de escrita sai do aparelho da psicóloga, então os limites são menores que os do cofre. */
 export const LIMITE_ENVELOPES_CAIXA = 2000
@@ -32,6 +32,7 @@ function responder(status, corpo, origem) {
     'Access-Control-Max-Age': '86400',
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
+    Vary: 'Origin',
   }
   if (corpo === undefined) return new Response(null, { status, headers })
   return new Response(JSON.stringify(corpo), { status, headers: { ...headers, 'Content-Type': 'application/json; charset=utf-8' } })
@@ -57,6 +58,8 @@ function lerEnvelopesCaixa(corpo) {
     envelopes.length <= LIMITE_ENVIO_CAIXA &&
     envelopes.every((e) => envelopeValido(e) && e.ct.length <= LIMITE_CT_CAIXA)
   if (!validos) throw new ErroHttp(400, 'Envelopes inválidos')
+  const agora = Date.now()
+  if (envelopes.some((e) => hlcNoFuturo(e.hlc, agora))) throw new ErroHttp(400, 'Registro com data no futuro: confira a data e a hora do celular')
   return envelopes.map(({ id, hlc, iv, ct }) => ({ id, hlc, iv, ct }))
 }
 

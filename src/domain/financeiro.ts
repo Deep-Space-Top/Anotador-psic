@@ -4,6 +4,7 @@
 import type { Item } from '../cofre/cofre'
 import type { DiaISO } from './datas'
 import type { Cobranca, Fechamento, FormaPagamento, Pacote, PagamentoSessao, Paciente } from './tipos'
+import { csvCampo } from './csv'
 
 /**
  * Qualquer atendimento que pode ser cobrado: a sessão e, quando a agenda existir, a falta cobrada.
@@ -364,13 +365,6 @@ export function nomePeriodo(periodo: string): string {
 function formatarDiaCurto(dia: DiaISO): string {
   const [, m, d] = dia.split('-')
   return `${d}/${m}`
-}
-
-function csvCampo(v: string | number | undefined): string {
-  let t = v === undefined ? '' : String(v)
-  // Texto que começa com = + - @ vira fórmula no Excel (nome ou descrição digitados): o apóstrofo o deixa como texto.
-  if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`
-  return /[";\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t
 }
 
 const csvReais = (c: number) => (c / 100).toFixed(2).replace('.', ',')

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { deBase64Url } from '../cofre/base64'
+import { relayPermitido } from '../sync/enderecoRelay'
 import { MODULOS, type Modulo } from './tipos'
 
 /**
@@ -50,7 +51,7 @@ export function lerLinkConvite(hashOuLink: string): DadosConvite | null {
   } catch {
     return null
   }
-  if (!/^https?:\/\//.test(relay)) return null
+  if (!relayPermitido(relay)) return null
   const codigos = p.get('m') ?? ''
   const modulos = MODULOS.filter((m) => codigos.includes(m.codigo)).map((m) => m.id)
   const nome = p.get('n')?.trim().slice(0, NOME_MAXIMO) || undefined

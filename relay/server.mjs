@@ -56,17 +56,21 @@ export function criarArmazemArquivos(dir) {
   }
 
   return {
-    async ler(cofreId, tokenHash, desde, limite) {
-      const cofre = await carregar(cofreId)
-      if (!cofre) return null
-      if (!mesmoHash(cofre.tokenHash, tokenHash)) return 'proibido'
-      const novos = [...cofre.itens.values()].filter((i) => i.seq > desde).sort((a, b) => a.seq - b.seq)
-      const pagina = novos.slice(0, limite)
-      return {
-        envelopes: pagina.map((i) => i.env),
-        cursor: pagina.length ? pagina.at(-1).seq : desde,
-        maisDados: novos.length > pagina.length,
-      }
+    // A leitura também entra na fila: senão, uma leitura que começou antes de apagar o cofre poderia
+    // carregar o arquivo antigo de volta para a memória.
+    ler(cofreId, tokenHash, desde, limite) {
+      return emFila(cofreId, async () => {
+        const cofre = await carregar(cofreId)
+        if (!cofre) return null
+        if (!mesmoHash(cofre.tokenHash, tokenHash)) return 'proibido'
+        const novos = [...cofre.itens.values()].filter((i) => i.seq > desde).sort((a, b) => a.seq - b.seq)
+        const pagina = novos.slice(0, limite)
+        return {
+          envelopes: pagina.map((i) => i.env),
+          cursor: pagina.length ? pagina.at(-1).seq : desde,
+          maisDados: novos.length > pagina.length,
+        }
+      })
     },
     gravar(cofreId, tokenHash, envelopes) {
       return emFila(cofreId, async () => {
@@ -80,6 +84,16 @@ export function criarArmazemArquivos(dir) {
         }
         if (aplicarEnvelopes(cofre, envelopes)) await persistir(cofreId, cofre)
         return cofre.seq
+      })
+    },
+    apagar(cofreId, tokenHash) {
+      return emFila(cofreId, async () => {
+        const cofre = await carregar(cofreId)
+        if (!cofre) return null
+        if (!mesmoHash(cofre.tokenHash, tokenHash)) return 'proibido'
+        cofres.delete(cofreId)
+        await rm(arquivo(cofreId), { force: true })
+        return true
       })
     },
   }

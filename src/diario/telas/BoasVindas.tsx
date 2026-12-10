@@ -124,7 +124,7 @@ export function BoasVindas({ convite, aparelho, aoComecar }: { convite: DadosCon
             void criar(true)
           }}
         >
-          <p>Com PIN, quem pegar o seu celular não abre o diário. Se esquecer o PIN, só dá para apagar o diário deste celular e começar de novo.</p>
+          <p>Com PIN, quem pegar o seu celular por pouco tempo não abre o diário. Ele não substitui o bloqueio de tela do celular. Se esquecer o PIN, só dá para apagar o diário deste celular e começar de novo.</p>
           <div className="d-linha-campos">
             <label className="d-campo">
               <span className="d-campo-rotulo">PIN (6 a 8 números)</span>

@@ -8,7 +8,7 @@ import { enderecoDoDiario } from '../convite/link'
 import { rotulosModulos } from '../convite/termo'
 import { MODULOS, ROTULO_SANGRAMENTO, SINTOMAS_CICLO, type Modulo } from '../convite/tipos'
 import { diferencaDias, formatarDia, hojeLocal } from '../domain/datas'
-import { preenchidoDepois } from '../domain/diarioPaciente'
+import { preenchidoDepois, situacaoAparelhos } from '../domain/diarioPaciente'
 import type { Convite, Paciente, RegistroDiario } from '../domain/tipos'
 import { conviteAtivo, criarConvite, encerrarConvite, linkDoConvite, receberDiarios } from '../sync/caixas'
 import { enderecoPublicoPadrao } from '../sync/descoberta'
@@ -89,7 +89,7 @@ function FaixaComConvite({ item, dias }: { item: Item<Convite>; dias: RegistroDi
   const hoje = hojeLocal()
   const ultimos30 = dias.filter((d) => diferencaDias(hoje, d.data) < 30).length
   const ultimoEnvio = dias.map((d) => d.origem!.preenchidoEm).sort().at(-1)
-  const aparelhos = c.aparelhos?.length ?? 0
+  const aparelhos = situacaoAparelhos(c.aparelhos)
   const estado = c.saidaEm
     ? `a pessoa saiu do diário em ${dataHora(c.saidaEm)}. Nada mais chega por este convite.`
     : !c.consentimento
@@ -105,7 +105,11 @@ function FaixaComConvite({ item, dias }: { item: Item<Convite>; dias: RegistroDi
       <div className="faixa-diario-topo">
         <p className="faixa-diario-estado">
           <strong id="titulo-diario">Diário da paciente:</strong> {estado}
-          {aparelhos > 1 && <span className="alerta-texto"> Registros de {aparelhos} celulares neste convite.</span>}
+          {aparelhos.suspeito && (
+            <span className="alerta-texto">
+              {aparelhos.semIdentificacao ? ' Chegaram registros sem a identificação do celular.' : ` Registros de ${aparelhos.celulares} celulares neste convite.`}
+            </span>
+          )}
         </p>
         <button type="button" className="botao-secundario" aria-expanded={aberto} aria-controls="painel-diario" onClick={() => setAberto(!aberto)}>
           {aberto ? 'Fechar' : 'Gerenciar'}
@@ -242,7 +246,7 @@ function ConviteAtivo({ item }: { item: Item<Convite> }) {
   const link = linkDoConvite(c)
   // Depois do aceite, o QR e o link ficam escondidos: quem vê a tela (ou uma captura dela) poderia escrever no diário.
   const mostrar = !c.consentimento || qrPedido
-  const aparelhos = c.aparelhos?.length ?? 0
+  const aparelhos = situacaoAparelhos(c.aparelhos)
 
   useEffect(() => {
     if (!mostrar) return
@@ -253,7 +257,10 @@ function ConviteAtivo({ item }: { item: Item<Convite> }) {
     }
   }, [mostrar, link])
 
-  const mensagemWhats = `Seu convite para o diário de humor e ciclo${c.nomeProfissional ? ` (${c.nomeProfissional})` : ''}. Abra no celular: ${link}`
+  // O segredo do convite vai no # do link. Pelo menu de compartilhar do aparelho ele não passa por
+  // nenhum servidor no caminho; num link wa.me ele iria na query string, que chega ao servidor do WhatsApp.
+  const podeCompartilhar = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+  const mensagemConvite = `Seu convite para o diário de humor e ciclo${c.nomeProfissional ? ` (${c.nomeProfissional})` : ''}. Abra no celular: ${link}`
 
   return (
     <div className="convite-ativo">
@@ -261,9 +268,15 @@ function ConviteAtivo({ item }: { item: Item<Convite> }) {
         <li>Convite criado em {dataHora(c.criadoEm)}. Registra: {rotulosModulos(c.modulos).join(', ').toLowerCase()}.</li>
         <li>{c.consentimento ? `Termo aceito em ${dataHora(c.consentimento.aceitoEm)} (versão ${c.consentimento.versao}).` : 'O convite ainda não foi aberto.'}</li>
         {c.saidaEm && <li className="alerta-texto">A pessoa saiu do diário em {dataHora(c.saidaEm)}. Nada mais chega por este convite.</li>}
-        {aparelhos > 1 && (
+        {aparelhos.semIdentificacao && (
           <li className="alerta-texto">
-            Chegaram registros de {aparelhos} celulares por este convite. Pode ser só a troca de celular, ou o iPhone com o diário no Safari e na Tela de Início, que contam
+            Chegaram registros sem a identificação do celular. O diário sempre manda essa identificação, então eles podem não ter vindo do app da pessoa: o link
+            pode ter vazado. Confira os dias com ela e, se não reconhecer, encerre o convite e gere outro.
+          </li>
+        )}
+        {aparelhos.celulares > 1 && (
+          <li className="alerta-texto">
+            Chegaram registros de {aparelhos.celulares} celulares por este convite. Pode ser só a troca de celular, ou o iPhone com o diário no Safari e na Tela de Início, que contam
             como dois. Se não for isso, o link pode ter vazado: encerre o convite e gere outro.
           </li>
         )}
@@ -288,9 +301,18 @@ function ConviteAtivo({ item }: { item: Item<Convite> }) {
             >
               {copiado ? 'Link copiado' : 'Copiar link'}
             </button>
-            <a className="botao-secundario" href={`https://wa.me/?text=${encodeURIComponent(mensagemWhats)}`} target="_blank" rel="noopener noreferrer">
-              Enviar pelo WhatsApp
-            </a>
+            {podeCompartilhar && (
+              <button
+                type="button"
+                className="botao-secundario"
+                onClick={() => {
+                  // Cancelar o menu de compartilhar rejeita a promessa: não é erro.
+                  void navigator.share({ text: mensagemConvite }).catch(() => undefined)
+                }}
+              >
+                Compartilhar…
+              </button>
+            )}
           </div>
         </div>
       )}
