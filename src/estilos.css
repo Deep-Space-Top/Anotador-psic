@@ -1098,3 +1098,88 @@ textarea {
     padding: 0.75rem;
   }
 }
+
+/* Diário da paciente, lado do prontuário (src/ui/DiarioPaciente.tsx) */
+.acoes-inicio {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.form-convite,
+.convite-ativo,
+.convite-link,
+.diario-convidar {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.grupo-opcoes {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.grupo-opcoes legend {
+  font-size: 0.85rem;
+  color: var(--texto-fraco);
+  margin-bottom: 0.25rem;
+  padding: 0;
+}
+
+.form-convite .opcao,
+.grupo-opcoes .opcao {
+  align-items: flex-start;
+}
+
+.form-convite .opcao input {
+  margin-top: 0.2rem;
+  flex: none;
+}
+
+.estado-convite {
+  padding-left: 1.1rem;
+}
+
+.qr-convite {
+  background: #fff;
+  border-radius: 8px;
+  max-width: min(280px, 100%);
+  height: auto;
+}
+
+.convite-link .botao-secundario,
+.convite-ativo a.botao-secundario {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  color: var(--texto);
+}
+
+.texto-perigo {
+  color: var(--perigo);
+}
+
+.espaco-perigo {
+  margin-left: auto;
+}
+
+.tabela td.celula-texto {
+  white-space: normal;
+  min-width: 10rem;
+  max-width: 22rem;
+}
+
+@media (pointer: coarse) {
+  .form-convite .opcao,
+  .convite-ativo .botao-secundario,
+  .convite-ativo .botao-link,
+  .diario-convidar .botao,
+  .form-convite .botao,
+  .form-convite .botao-secundario {
+    min-height: 44px;
+  }
+}

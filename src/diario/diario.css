@@ -1,0 +1,729 @@
+/* App da paciente (diário). Segue o DESIGN.md: tokens, 100% na raiz, alvos de 44 px, foco visível. */
+:root {
+  color-scheme: light;
+  --fundo: #f6f5f2;
+  --superficie: #ffffff;
+  --texto: #191919;
+  --texto-fraco: #666666;
+  --borda: #dedbd4;
+  --borda-campo: #8a857c;
+  --primaria: #2c5f8a;
+  --primaria-texto: #ffffff;
+  --primaria-suave: #e3edf6;
+  --perigo: #b42318;
+  --aviso: #8a5a00;
+  --ok: #006c10;
+  --risco-fundo: #fdecea;
+  --fase-menstrual: #257de0;
+
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 100%;
+  line-height: 1.45;
+  color: var(--texto);
+  background: var(--fundo);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --fundo: #121212;
+    --superficie: #1c1c1c;
+    --texto: #efefef;
+    --texto-fraco: #9c9c9c;
+    --borda: #343434;
+    --borda-campo: #757575;
+    --primaria: #6aa5d8;
+    --primaria-texto: #0d1b26;
+    --primaria-suave: #1d2a35;
+    --perigo: #f07167;
+    --aviso: #e0a440;
+    --ok: #5bd16d;
+    --risco-fundo: #3a1d1b;
+    --fase-menstrual: #338ced;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.35rem;
+}
+
+h2 {
+  font-size: 1.125rem;
+}
+
+h3 {
+  font-size: 1rem;
+}
+
+p {
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+input:not([type='checkbox']):not([type='radio']),
+textarea {
+  width: 100%;
+  font-size: max(16px, 1rem);
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--borda-campo);
+  border-radius: 8px;
+  background: var(--superficie);
+  min-height: 44px;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 5.5rem;
+}
+
+input[type='checkbox'] {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  accent-color: var(--primaria);
+  margin: 0;
+  flex: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primaria);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+/* Estrutura: coluna única e estreita em qualquer tela; o app é feito para o celular. */
+.d-pagina {
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 1rem;
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+  padding-top: max(1rem, env(safe-area-inset-top));
+  display: grid;
+  gap: 1rem;
+}
+
+.d-com-nav {
+  /* Espaço para a barra de navegação e a barra de salvar, fixas no rodapé. */
+  padding-bottom: calc(9.5rem + env(safe-area-inset-bottom));
+}
+
+.d-cabecalho {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.d-sub {
+  color: var(--texto-fraco);
+}
+
+.d-fraco {
+  color: var(--texto-fraco);
+  font-size: 0.875rem;
+}
+
+.d-cartao {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  padding: 1rem;
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.d-cartao > h2 {
+  margin-bottom: 0.1rem;
+}
+
+.d-lista {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+/* Botões */
+.d-botao,
+.d-botao-sec,
+.d-botao-perigo,
+.d-botao-link {
+  min-height: 44px;
+  border-radius: 8px;
+  padding: 0.55rem 1rem;
+  cursor: pointer;
+  border: 1px solid transparent;
+  font-weight: 600;
+  text-align: center;
+}
+
+.d-botao {
+  background: var(--primaria);
+  color: var(--primaria-texto);
+}
+
+.d-botao:disabled,
+.d-botao-sec:disabled {
+  background: var(--superficie);
+  color: var(--texto-fraco);
+  border-color: var(--borda);
+  cursor: default;
+}
+
+.d-botao-sec {
+  background: var(--superficie);
+  border-color: var(--borda-campo);
+  color: var(--texto);
+}
+
+a.d-botao,
+a.d-botao-sec {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+
+.d-botao-perigo {
+  background: var(--superficie);
+  color: var(--perigo);
+  border-color: var(--perigo);
+}
+
+.d-botao-link {
+  background: none;
+  border: 0;
+  color: var(--primaria);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 500;
+  padding-inline: 0.25rem;
+  justify-self: start;
+}
+
+.d-botao-largo {
+  width: 100%;
+}
+
+.d-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.d-acoes > * {
+  flex: 1 1 10rem;
+}
+
+/* Mensagens */
+.d-ok {
+  color: var(--ok);
+}
+
+.d-erro {
+  color: var(--perigo);
+}
+
+.d-aviso {
+  border-left: 4px solid var(--aviso);
+  background: var(--superficie);
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+}
+
+.d-crise {
+  border-left: 4px solid var(--perigo);
+  background: var(--risco-fundo);
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+}
+
+/* Pergunta com níveis (Nada, Leve, Médio, Forte) e outras escolhas em botões */
+.d-pergunta {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.d-pergunta-rotulo {
+  font-weight: 600;
+  padding: 0;
+}
+
+.d-pergunta-dica {
+  font-size: 0.875rem;
+  color: var(--texto-fraco);
+  font-weight: 400;
+}
+
+.d-opcoes {
+  display: grid;
+  grid-template-columns: repeat(var(--colunas, 4), minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+.d-opcao {
+  min-height: 44px;
+  padding: 0.4rem 0.125rem;
+  border: 1px solid var(--borda-campo);
+  border-radius: 8px;
+  background: var(--superficie);
+  cursor: pointer;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+}
+
+.d-opcao[aria-pressed='true'] {
+  background: var(--primaria);
+  border-color: var(--primaria);
+  color: var(--primaria-texto);
+  font-weight: 600;
+}
+
+/* Cinco opções (sangramento): 3 + 2 até a coluna ficar larga o bastante para "Moderado". */
+@media (max-width: 539px) {
+  .d-opcoes-5 {
+    --colunas: 3 !important;
+  }
+}
+
+/* Passo de horas de sono */
+.d-passo {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) 3rem;
+  gap: 0.5rem;
+  align-items: center;
+  max-width: 20rem;
+}
+
+.d-passo button {
+  min-height: 48px;
+  border-radius: 8px;
+  border: 1px solid var(--borda-campo);
+  background: var(--superficie);
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.d-passo-valor {
+  text-align: center;
+  font-size: 1.35rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.d-passo-valor.vazio {
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--texto-fraco);
+  white-space: normal;
+}
+
+.d-linha-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.75rem;
+}
+
+.d-campo {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.d-campo-rotulo {
+  font-size: 0.875rem;
+  color: var(--texto-fraco);
+}
+
+.d-marcar {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.d-recolhivel > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+
+.d-recolhivel > summary::-webkit-details-marker {
+  display: none;
+}
+
+.d-recolhivel > summary::after {
+  content: '+';
+  font-size: 1.35rem;
+  color: var(--primaria);
+  line-height: 1;
+}
+
+.d-recolhivel[open] > summary::after {
+  content: '−';
+}
+
+.d-recolhivel-corpo {
+  display: grid;
+  gap: 1rem;
+  padding-top: 0.75rem;
+}
+
+/* Data do registro */
+.d-navdata {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.d-navdata button {
+  min-height: 44px;
+  border-radius: 8px;
+  border: 1px solid var(--borda-campo);
+  background: var(--superficie);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.d-navdata button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.d-navdata-texto {
+  text-align: center;
+  display: grid;
+}
+
+.d-navdata-texto strong {
+  font-size: 1.125rem;
+}
+
+.d-estado {
+  font-size: 0.875rem;
+  color: var(--texto-fraco);
+  text-align: center;
+}
+
+.d-estado.pendente {
+  color: var(--aviso);
+}
+
+.d-estado.erro {
+  color: var(--perigo);
+}
+
+/* Barra de salvar e navegação, fixas no rodapé */
+.d-rodape {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  background: var(--superficie);
+  border-top: 1px solid var(--borda);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.d-salvar {
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 0.4rem 1rem 0.3rem;
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.d-salvar-texto {
+  font-size: 0.875rem;
+  color: var(--texto-fraco);
+}
+
+.d-nav {
+  max-width: 36rem;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.d-nav a {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 0.25rem;
+  overflow-wrap: anywhere;
+  color: var(--texto-fraco);
+  text-decoration: none;
+  border-top: 3px solid transparent;
+  font-weight: 500;
+}
+
+.d-nav a[aria-current='page'] {
+  color: var(--primaria);
+  border-top-color: var(--primaria);
+  font-weight: 700;
+}
+
+/* Celular deitado: nada fixo no rodapé, para sobrar altura para o formulário. */
+@media (max-height: 499px) {
+  .d-rodape {
+    position: static;
+    border-top: 0;
+    background: none;
+  }
+
+  .d-com-nav {
+    padding-bottom: 1rem;
+  }
+
+  .d-nav {
+    border-top: 1px solid var(--borda);
+  }
+}
+
+/*
+ * Texto grande (150% a 200% no celular). Consulta de contêiner em em: o em segue o tamanho de texto da
+ * página, o que uma media query não faz. Em 320 px com texto normal o #root mede 20em: nada muda.
+ */
+#root {
+  container-type: inline-size;
+}
+
+@container (max-width: 17em) {
+  .d-opcoes {
+    --colunas: 2 !important;
+  }
+}
+
+@container (max-width: 19em) {
+  .d-rodape {
+    position: static;
+    border-top: 0;
+    background: none;
+  }
+
+  .d-com-nav {
+    padding-bottom: 1rem;
+  }
+
+  .d-salvar,
+  .d-nav {
+    grid-template-columns: 1fr;
+  }
+
+  .d-nav a {
+    border-top: 0;
+    border-left: 3px solid transparent;
+  }
+
+  .d-nav a[aria-current='page'] {
+    border-left-color: var(--primaria);
+  }
+}
+
+/* Calendário do histórico */
+.d-mes {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 0.5rem;
+  align-items: center;
+  text-align: center;
+}
+
+.d-mes h2 {
+  font-size: 1rem;
+}
+
+.d-mes button {
+  min-height: 44px;
+  border-radius: 8px;
+  border: 1px solid var(--borda-campo);
+  background: var(--superficie);
+  cursor: pointer;
+  font-size: 1.25rem;
+}
+
+.d-mes button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.d-semana,
+.d-dias {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.d-semana span {
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--texto-fraco);
+}
+
+.d-dia {
+  min-height: 48px;
+  border-radius: 8px;
+  border: 1px solid var(--borda);
+  background: var(--superficie);
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.15rem;
+  padding: 0.2rem 0;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  position: relative;
+}
+
+.d-dia:disabled {
+  cursor: default;
+  color: var(--texto-fraco);
+  background: transparent;
+  border-color: transparent;
+}
+
+.d-dia.preenchido {
+  font-weight: 700;
+  border-color: var(--borda-campo);
+}
+
+.d-dia.hoje {
+  outline: 2px solid var(--primaria);
+  outline-offset: -2px;
+}
+
+.d-dia.escolhido {
+  background: var(--primaria-suave);
+  border-color: var(--primaria);
+}
+
+.d-dia-marcas {
+  display: flex;
+  gap: 3px;
+  height: 6px;
+}
+
+.d-marca-registro,
+.d-marca-sangue {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+}
+
+.d-marca-registro {
+  background: var(--texto);
+}
+
+.d-marca-sangue {
+  background: var(--fase-menstrual);
+  border-radius: 1px;
+  width: 10px;
+}
+
+.d-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  font-size: 0.875rem;
+  color: var(--texto-fraco);
+  align-items: center;
+}
+
+.d-legenda span {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.d-resumo-dia {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.35rem 1rem;
+}
+
+.d-resumo-dia dt {
+  color: var(--texto-fraco);
+}
+
+.d-resumo-dia dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Termo */
+.d-termo {
+  display: grid;
+  gap: 1rem;
+}
+
+.d-termo section {
+  display: grid;
+  gap: 0.4rem;
+}
+
+/* Leitor de QR, reaproveitado do app principal (LeitorQR.css) */
+.leitor-qr .botao-secundario {
+  min-height: 44px;
+  border-radius: 8px;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--borda-campo);
+  background: var(--superficie);
+  cursor: pointer;
+}
+
+.leitor-qr .erro {
+  color: var(--perigo);
+}

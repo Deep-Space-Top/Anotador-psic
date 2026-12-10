@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { estadoAtual, ROTULO_FASE, segmentosDeFase } from '../../domain/ciclo'
 import { diferencaDias, hojeLocal, somarDias } from '../../domain/datas'
+import { unificarDiario } from '../../domain/diarioPaciente'
 import { mediasPorFase } from '../../domain/humor'
 import { analisarPreMenstrual, DIMENSOES, ROTULO_DIMENSAO } from '../../domain/premenstrual'
 import type { Nivel, Paciente, RegistroDiario } from '../../domain/tipos'
 import { Campo, Dia, Secao, Vazio } from '../comum'
 import { useCofre, useRegistros } from '../contexto'
+import { DiarioPaciente } from '../DiarioPaciente'
 import { FaixaCiclo } from '../graficos/FaixaCiclo'
 import { GraficoCalendario } from '../graficos/GraficoCalendario'
 import { GraficoCiclos } from '../graficos/GraficoCiclos'
@@ -74,8 +76,11 @@ export function CicloHumor({ pacienteId, paciente }: { pacienteId: string; pacie
   // Só com ciclo ativo e sem contracepção hormonal: gestação, menopausa e "não se aplica" não têm fases a mostrar.
   const mostrarFases = estado?.tipo === 'ativo' && !estado.hormonal
   const opcoesVisao = VISOES.filter((v) => (v.id === 'fases' ? mostrarFases : !v.soCiclo || (paciente.acompanharCiclo && estado?.tipo !== 'nao-se-aplica')))
-  const regs = diario.map((d) => d.dados)
-  const existente = diario.find((d) => d.dados.data === dataRegistro)
+  // Um registro por dia: o do diário da paciente vale e o da sessão completa (domain/diarioPaciente.ts).
+  const regs = unificarDiario(diario.map((d) => d.dados))
+  // O formulário edita só o registro da sessão; o que veio do app da paciente não é sobrescrito.
+  const existente = diario.find((d) => d.dados.data === dataRegistro && !d.dados.origem)
+  const daPaciente = diario.find((d) => d.dados.data === dataRegistro && d.dados.origem)
   const inicios = [...menstruacoes].sort((a, b) => (a.dados.inicio < b.dados.inicio ? 1 : -1))
   const pm = paciente.acompanharCiclo ? analisarPreMenstrual(ms, regs) : null
   const medias = paciente.acompanharCiclo ? mediasPorFase(regs, segmentosDeFase(ms, somarDias(hoje, -365), hoje)) : []
@@ -144,6 +149,8 @@ export function CicloHumor({ pacienteId, paciente }: { pacienteId: string; pacie
         </Secao>
       )}
 
+      <DiarioPaciente pacienteId={pacienteId} paciente={paciente} />
+
       <Secao
         titulo="Humor, sono e fases"
         acao={
@@ -207,6 +214,7 @@ export function CicloHumor({ pacienteId, paciente }: { pacienteId: string; pacie
               </select>
             </Campo>
           </div>
+          {daPaciente && <p className="txt-fraco nota">A paciente registrou este dia pelo diário. Nos gráficos vale o registro dela; o daqui só completa o que faltar.</p>}
           {existente && <p className="txt-fraco nota">Já existe registro neste dia: salvar substitui.</p>}
           <div className="grade-niveis">
             <SeletorNivel nome="elevado" rotulo="Humor elevado (mais alto do dia)" valor={existente?.dados.elevado} />

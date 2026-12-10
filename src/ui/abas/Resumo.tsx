@@ -1,5 +1,6 @@
 import { analisarPreMenstrual, ROTULO_DIMENSAO } from '../../domain/premenstrual'
 import { detectarSinais, ROTULO_SINAL } from '../../domain/humor'
+import { unificarDiario } from '../../domain/diarioPaciente'
 import { formatarDia, hojeLocal } from '../../domain/datas'
 import type { Paciente } from '../../domain/tipos'
 import { Dia, Secao, Vazio } from '../comum'
@@ -14,8 +15,9 @@ export function Resumo({ pacienteId, paciente }: { pacienteId: string; paciente:
   const hoje = hojeLocal()
 
   const emUso = medicacoes.filter((m) => !m.dados.fim || m.dados.fim >= hoje)
-  const sinais = detectarSinais(diario.map((d) => d.dados), hoje)
-  const pm = paciente.acompanharCiclo ? analisarPreMenstrual(menstruacoes.map((m) => m.dados), diario.map((d) => d.dados)) : null
+  const regs = unificarDiario(diario.map((d) => d.dados))
+  const sinais = detectarSinais(regs, hoje)
+  const pm = paciente.acompanharCiclo ? analisarPreMenstrual(menstruacoes.map((m) => m.dados), regs) : null
   const ultimas = [...sessoes].sort((a, b) => (a.dados.data < b.dados.data ? 1 : -1)).slice(0, 3)
 
   return (

@@ -16,7 +16,14 @@
     "run_worker_first": ["/api", "/api/*"]
   },
   "durable_objects": {
-    "bindings": [{ "name": "COFRES", "class_name": "CofreRelay" }]
+    "bindings": [
+      { "name": "COFRES", "class_name": "CofreRelay" },
+      // Caixas de entrada do diário da paciente (docs/DIARIO.md).
+      { "name": "CAIXAS", "class_name": "CaixaRelay" }
+    ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CofreRelay"] }]
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["CofreRelay"] },
+    { "tag": "v2", "new_sqlite_classes": ["CaixaRelay"] }
+  ]
 }

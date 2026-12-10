@@ -32,10 +32,17 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: 'index.html',
         // /api é o servidor de sincronização (Worker da Cloudflare): nunca responder do cache.
-        navigateFallbackDenylist: [/^\/api\//],
+        // /diario/ é o app da paciente (outra entrada): nunca cair no index.html do prontuário.
+        navigateFallbackDenylist: [/^\/api\//, /\/diario\//],
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      // Duas entradas: o prontuário (index.html) e o diário da paciente (diario/index.html). Ver docs/DIARIO.md.
+      input: { main: 'index.html', diario: 'diario/index.html' },
+    },
+  },
   server: {
     // Tauri usa a porta fixa em desenvolvimento.
     port: 5173,

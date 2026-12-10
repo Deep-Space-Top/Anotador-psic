@@ -1,0 +1,64 @@
+# Diário da paciente
+
+Segundo app, no celular da paciente, para registro diário de humor, sono, menstruação e sintomas do ciclo. Os registros chegam ao prontuário da psicóloga cifrados, por convite. A paciente nunca vê o prontuário.
+
+Por que existe: o TDPM pede registro diário prospectivo em pelo menos dois ciclos sintomáticos (DSM-5), e o gráfico de humor no estilo NIMH depende de dado diário. Hoje quem digita é a psicóloga, de memória, na sessão.
+
+## Decisões
+
+| Tema | Decisão |
+|---|---|
+| Onde mora | Mesmo repositório, segunda entrada do Vite: `diario/index.html`, servido em `<site>/diario/`. PWA próprio (manifesto com escopo `/diario/`), banco próprio (`anotador-diario`). O programa de desktop não usa. |
+| Sentido dos dados | Só da paciente para a psicóloga. A paciente não lê nada do prontuário e não recebe nada de volta. |
+| Convite | Link (ou QR) por paciente, gerado na aba Ciclo e humor. Leva, depois do `#` (que o navegador não manda ao servidor), o segredo da caixa, a chave pública da psicóloga, o endereço do relay, os módulos ligados e o nome que a paciente vai ver. |
+| Cifra | Cada registro é cifrado para a chave pública da psicóloga: ECDH P-256 com chave efêmera por envelope, HKDF-SHA-256 e AES-GCM 256 (WebCrypto, sem bibliotecas). Quem pegar o link consegue escrever na caixa, mas não consegue ler nada do que já foi enviado. |
+| Chave privada | Uma por convite, guardada no registro `convite` dentro do cofre (cifrado e sincronizado). Todos os aparelhos pareados da psicóloga leem a caixa. |
+| Relay | Rotas novas de "caixa de entrada" no mesmo Worker (Durable Object `CaixaRelay`) e no relay Node. Dois tokens: escrita (paciente) e leitura (psicóloga). O relay guarda só `{ id, hlc, iv, ct }`. |
+| Retenção no relay | A psicóloga apaga da caixa o que já importou, depois que o cofre sincronizou. Encerrar o convite apaga a caixa inteira. |
+| No prontuário | Cada dia vira um `RegistroDiario` com `fonte: 'paciente'` e `origem` (id determinístico por paciente e dia, então dois aparelhos que importam o mesmo dia não duplicam). Os dias com sangramento viram registros de `menstruacao` com `fonte: 'diario'`, recalculados a cada importação. |
+| Conflito com o registro da sessão | Os dois ficam guardados. Nos gráficos, por dia, vale o da paciente e o da sessão preenche o que faltar. Uma menstruação registrada na sessão com início até 3 dias de distância vence a derivada do diário (não duplica). |
+| Aparelho da paciente | Registros guardados cifrados no aparelho. PIN opcional (recomendado). Sem PIN, a chave fica no próprio navegador, não exportável. |
+
+## Fluxo
+
+1. Psicóloga, na aba Ciclo e humor: "Convidar para o diário". Escolhe os módulos (humor sempre; sono, menstruação, sintomas do ciclo, medicação e álcool/drogas opcionais), confirma que explicou o termo (e que o responsável autorizou, se menor de 18) e gera o convite. O app cria a caixa no relay e mostra QR, "Copiar link" e "Enviar pelo WhatsApp".
+2. Paciente abre o link no celular: vê quem convidou, o que vai ser compartilhado e o termo. Aceita, cria um PIN se quiser e instala na tela inicial. No iPhone, o app instalado tem armazenamento separado do Safari, então ele lê o QR ou aceita o link colado dentro dele.
+3. Registro do dia (menos de 1 minuto): humor (4 dimensões de 0 a 3 e energia), sono, menstruação do dia, sintomas do ciclo, medicação, álcool e outras drogas, nota opcional (avisando que a psicóloga lê). Pode completar até 7 dias para trás; o envelope leva a hora real do preenchimento.
+4. O app da paciente cifra, guarda na fila e envia quando houver internet. Mostra "Enviado" ou "Aguardando internet".
+5. O app da psicóloga busca as caixas ativas ao abrir e a cada 5 minutos com o app visível, importa e mostra "Último registro da paciente: hoje, 08:12".
+6. Encerrar: a psicóloga encerra o convite (a caixa é apagada e o app da paciente passa a dizer que o convite acabou) ou a paciente sai pelo próprio app (o aviso de saída chega ao prontuário). Os registros já importados ficam no prontuário.
+
+## Relay: rotas da caixa
+
+| Método e rota | Token | Efeito |
+|---|---|---|
+| `PUT /v1/caixas/{id}` `{ escrita }` | leitura | Cria a caixa (o primeiro uso registra o hash do token de leitura) e grava o hash do token de escrita. |
+| `POST /v1/caixas/{id}/envelopes` | escrita | Grava envelopes (vence o HLC maior por id). 410 se a caixa não existe. |
+| `GET /v1/caixas/{id}/envelopes?desde=N` | leitura | Página de envelopes depois do cursor. |
+| `DELETE /v1/caixas/{id}/envelopes?ate=N` | leitura | Apaga os envelopes com sequência até N (já importados). |
+| `DELETE /v1/caixas/{id}` | leitura | Encerra o convite: apaga a caixa. |
+
+Limites mais apertados que os do cofre, porque o token de escrita sai do aparelho da psicóloga: até 2.000 envelopes por caixa e 64 KB por envelope.
+
+## LGPD e CFP
+
+- Base legal: tutela da saúde por profissional de saúde (LGPD art. 11, II, f). Mesmo assim, o diário pede consentimento específico e destacado (art. 11, I), porque a coleta é feita pela própria paciente, fora da sessão. O app registra a versão do termo e a data e hora do aceite, e esse registro chega ao prontuário (art. 8º, § 2º: o ônus da prova do consentimento é de quem coleta).
+- O termo diz: finalidade (acompanhamento clínico), quais dados, quem lê (só a psicóloga), como são guardados (cifrados; o servidor da Cloudflare pode ficar fora do Brasil, art. 33), por quanto tempo (o que entra no prontuário segue a guarda mínima de 5 anos da Res. CFP 01/2009), e os direitos da paciente (art. 18): ver e exportar o que registrou, parar a qualquer momento, pedir correção.
+- Revogar o consentimento para a coleta nova; o que já entrou no prontuário segue a obrigação de guarda.
+- Menores de 18: o convite pede a confirmação de que o responsável autorizou (art. 14).
+- O diário não é teste psicológico nem instrumento do SATEPSI. Os sintomas do ciclo são itens próprios, escritos a partir dos critérios do DSM-5 para TDPM, e não a DRSP. Tudo aparece como "para avaliar".
+
+## Limites conhecidos
+
+- Quem tiver o link consegue escrever registros falsos na caixa (não consegue ler). Se o link vazar, a psicóloga gera um novo convite.
+- Um aparelho por paciente. Trocar de celular: abrir o link de novo; o histórico antigo fica no prontuário, não no celular novo.
+- Sem lembrete por notificação push nesta fase. O app oferece um evento diário no calendário do celular (arquivo .ics).
+- Safari real não foi testado (só Chromium no ambiente de testes).
+
+## Código
+
+- `src/convite/`: tipos, link do convite, cifra ECDH, cliente da caixa e termo de consentimento (comum aos dois apps).
+- `src/diario/`: app da paciente.
+- `src/domain/diarioPaciente.ts`: importação para o prontuário, menstruações derivadas e união por dia.
+- `src/sync/caixas.ts` e `src/ui/DiarioPaciente.tsx`: lado da psicóloga.
+- `relay/caixas.mjs`, `worker/index.ts` (`CaixaRelay`) e `relay/server.mjs`: caixa de entrada no relay.

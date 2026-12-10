@@ -1,0 +1,179 @@
+import type { Cofre, Item } from '../cofre/cofre'
+import type { Envelope } from '../cofre/cripto'
+import { caixaEncerrada, ClienteCaixa } from '../convite/caixa'
+import { decifrarDoConvite, gerarParConvite, gerarSegredoConvite, gerarTokenLeitura, hashDoToken, identidadeCaixa, importarPrivada } from '../convite/cripto'
+import { criarLinkConvite } from '../convite/link'
+import type { ConteudoCaixa, Modulo } from '../convite/tipos'
+import { planejarMenstruacoes, registroDaEntrada, idRegistroDoDia } from '../domain/diarioPaciente'
+import type { Convite } from '../domain/tipos'
+
+/**
+ * Lado da psicóloga do diário da paciente: cria e encerra convites e recebe o que chegou nas caixas.
+ * Ver docs/DIARIO.md.
+ */
+
+export interface OpcoesConvite {
+  modulos: Modulo[]
+  nomeProfissional?: string
+  autorizacao: Convite['autorizacao']
+  relay: string
+  enderecoDiario: string
+}
+
+const metaCursor = (caixaId: string) => `caixa-cursor:${caixaId}`
+const metaImportado = (caixaId: string) => `caixa-importado:${caixaId}`
+
+/** Convite ativo da paciente, se houver (o mais recente). */
+export function conviteAtivo(cofre: Cofre, pacienteId: string): Item<Convite> | undefined {
+  return cofre
+    .listar('convite')
+    .filter((c) => c.dados.pacienteId === pacienteId && c.dados.status === 'ativo')
+    .sort((a, b) => (a.dados.criadoEm < b.dados.criadoEm ? 1 : -1))[0]
+}
+
+/** Gera o convite: cria a caixa no relay e guarda segredo e chave privada no cofre. Encerra o anterior. */
+export async function criarConvite(cofre: Cofre, pacienteId: string, o: OpcoesConvite, buscar?: typeof fetch): Promise<Item<Convite>> {
+  const anterior = conviteAtivo(cofre, pacienteId)
+  const segredo = gerarSegredoConvite()
+  const leitura = gerarTokenLeitura()
+  const par = await gerarParConvite()
+  const { caixaId, escrita } = await identidadeCaixa(segredo)
+  await new ClienteCaixa(o.relay, caixaId, leitura, buscar).criar(await hashDoToken(escrita))
+  const dados: Convite = {
+    tipo: 'convite',
+    pacienteId,
+    segredo,
+    leitura,
+    chavePrivada: par.privada,
+    chavePublica: par.publica,
+    relay: o.relay,
+    enderecoDiario: o.enderecoDiario,
+    modulos: o.modulos,
+    autorizacao: o.autorizacao,
+    criadoEm: new Date().toISOString(),
+    status: 'ativo',
+  }
+  const nome = o.nomeProfissional?.trim()
+  if (nome) dados.nomeProfissional = nome
+  const id = await cofre.salvar(dados)
+  if (anterior) await encerrarConvite(cofre, anterior, buscar).catch(() => undefined)
+  return cofre.obter(id, 'convite')!
+}
+
+export function linkDoConvite(c: Convite): string {
+  return criarLinkConvite(c.enderecoDiario, {
+    segredo: c.segredo,
+    publica: c.chavePublica,
+    relay: c.relay,
+    modulos: c.modulos,
+    nomeProfissional: c.nomeProfissional,
+  })
+}
+
+/** Encerra o convite: apaga a caixa no relay (se ainda existir) e marca como encerrado no cofre. */
+export async function encerrarConvite(cofre: Cofre, item: Item<Convite>, buscar?: typeof fetch): Promise<void> {
+  const { caixaId } = await identidadeCaixa(item.dados.segredo)
+  try {
+    await new ClienteCaixa(item.dados.relay, caixaId, item.dados.leitura, buscar).encerrar()
+  } catch (e) {
+    if (!caixaEncerrada(e)) throw e
+  }
+  await cofre.salvar({ ...item.dados, status: 'encerrado', encerradoEm: new Date().toISOString() }, item.id)
+  await cofre.arm.gravarMeta(metaCursor(caixaId), 0)
+  await cofre.arm.gravarMeta(metaImportado(caixaId), 0)
+}
+
+export interface ResultadoDiarios {
+  /** Dias novos ou alterados que entraram no prontuário. */
+  recebidos: number
+  ilegiveis: number
+  /** Convites cuja caixa não existe mais no relay (encerrados em outro aparelho, por exemplo). */
+  semCaixa: string[]
+}
+
+/** Aplica no cofre o que veio de uma caixa. Devolve quantos dias mudaram. */
+export async function importarDaCaixa(cofre: Cofre, conviteId: string, itens: { env: Envelope; conteudo: ConteudoCaixa }[]): Promise<number> {
+  let item = cofre.obter(conviteId, 'convite')
+  if (!item) return 0
+  const pacienteId = item.dados.pacienteId
+  let dias = 0
+  let mudouConvite = false
+  const convite = { ...item.dados }
+  for (const { env, conteudo } of itens) {
+    if (conteudo.tipo === 'dia') {
+      const id = idRegistroDoDia(pacienteId, conteudo.data)
+      const atual = cofre.obter(id, 'diario')
+      if (atual?.dados.origem && atual.dados.origem.hlc >= env.hlc) continue
+      await cofre.salvar(registroDaEntrada(pacienteId, conviteId, conteudo, env.hlc), id)
+      dias++
+    } else if (conteudo.tipo === 'consentimento') {
+      if (convite.consentimento?.aceitoEm !== conteudo.aceitoEm) {
+        convite.consentimento = { versao: conteudo.versao, aceitoEm: conteudo.aceitoEm }
+        mudouConvite = true
+      }
+    } else if (conteudo.tipo === 'saida') {
+      if (convite.saidaEm !== conteudo.em) {
+        convite.saidaEm = conteudo.em
+        mudouConvite = true
+      }
+    }
+  }
+  if (mudouConvite) {
+    await cofre.salvar(convite, conviteId)
+    item = cofre.obter(conviteId, 'convite')!
+  }
+  if (dias > 0) await atualizarMenstruacoes(cofre, pacienteId)
+  return dias
+}
+
+/** Recalcula as menstruações derivadas do diário da paciente e grava só o que mudou. */
+export async function atualizarMenstruacoes(cofre: Cofre, pacienteId: string): Promise<void> {
+  const registros = cofre.listar('diario').filter((r) => r.dados.pacienteId === pacienteId).map((r) => r.dados)
+  const existentes = cofre.listar('menstruacao').filter((m) => m.dados.pacienteId === pacienteId)
+  const plano = planejarMenstruacoes(pacienteId, registros, existentes)
+  for (const { id, dados } of plano.salvar) await cofre.salvar(dados, id)
+  for (const id of plano.excluir) await cofre.excluir(id)
+}
+
+/**
+ * Recebe o que chegou nas caixas de todos os convites ativos. Antes, apaga do relay o que foi importado
+ * na rodada anterior, mas só se o cofre já não tem nada pendente (o dia importado já subiu na
+ * sincronização e chega aos outros aparelhos por ela).
+ */
+export async function receberDiarios(cofre: Cofre, buscar?: typeof fetch): Promise<ResultadoDiarios> {
+  const resultado: ResultadoDiarios = { recebidos: 0, ilegiveis: 0, semCaixa: [] }
+  const ativos = cofre.listar('convite').filter((c) => c.dados.status === 'ativo')
+  for (const item of ativos) {
+    const { caixaId } = await identidadeCaixa(item.dados.segredo)
+    const cliente = new ClienteCaixa(item.dados.relay, caixaId, item.dados.leitura, buscar)
+    try {
+      const importado = (await cofre.arm.lerMeta<number>(metaImportado(caixaId))) ?? 0
+      if (importado > 0 && (await cofre.pendentes()).length === 0) {
+        await cliente.confirmar(importado)
+        await cofre.arm.gravarMeta(metaImportado(caixaId), 0)
+      }
+      const privada = await importarPrivada(item.dados.chavePrivada)
+      let cursor = (await cofre.arm.lerMeta<number>(metaCursor(caixaId))) ?? 0
+      for (;;) {
+        const pagina = await cliente.receber(cursor)
+        const itens: { env: Envelope; conteudo: ConteudoCaixa }[] = []
+        for (const env of pagina.envelopes) {
+          try {
+            itens.push({ env, conteudo: await decifrarDoConvite<ConteudoCaixa>(privada, caixaId, env) })
+          } catch {
+            resultado.ilegiveis++
+          }
+        }
+        resultado.recebidos += await importarDaCaixa(cofre, item.id, itens)
+        cursor = pagina.cursor
+        if (!pagina.maisDados) break
+      }
+      await cofre.arm.gravarMeta(metaCursor(caixaId), cursor)
+      if (cursor > 0) await cofre.arm.gravarMeta(metaImportado(caixaId), cursor)
+    } catch (e) {
+      if (caixaEncerrada(e)) resultado.semCaixa.push(item.id)
+      else throw e
+    }
+  }
+  return resultado
+}

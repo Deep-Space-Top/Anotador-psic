@@ -3,10 +3,11 @@
 // Uso: PORT=8787 DADOS=./dados-relay node relay/server.mjs
 
 import { createServer } from 'node:http'
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { ErroHttp, LIMITE_CORPO, aplicarEnvelopes, mesmoHash, respostaDeErro, tratarRequisicao } from './nucleo.mjs'
+import { ehRotaCaixa, regrasCaixa, tratarCaixa } from './caixas.mjs'
 
 /** Armazém em arquivos: um JSON por cofre, gravado de forma atômica (arquivo temporário + rename). */
 export function criarArmazemArquivos(dir) {
@@ -79,6 +80,97 @@ export function criarArmazemArquivos(dir) {
   }
 }
 
+/** Caixas de entrada do diário da paciente: um JSON por caixa em <dir>/caixas, como os cofres. */
+export function criarArmazemCaixas(dir) {
+  const pasta = join(dir, 'caixas')
+  /** caixaId -> { leitura, escrita, seq, itens: Map<id, { seq, env }> } */
+  const caixas = new Map()
+  const filas = new Map()
+  let pastaPronta = null
+
+  const arquivo = (id) => join(pasta, `${id}.json`)
+
+  async function carregar(id) {
+    if (caixas.has(id)) return caixas.get(id)
+    try {
+      const salvo = JSON.parse(await readFile(arquivo(id), 'utf8'))
+      const caixa = { leitura: salvo.leitura, escrita: salvo.escrita, seq: salvo.seq, itens: new Map(salvo.itens.map((i) => [i.env.id, i])) }
+      caixas.set(id, caixa)
+      return caixa
+    } catch (e) {
+      if (e.code === 'ENOENT') return null
+      throw e
+    }
+  }
+
+  async function persistir(id, caixa) {
+    pastaPronta ??= mkdir(pasta, { recursive: true })
+    await pastaPronta
+    const tmp = `${arquivo(id)}.${process.pid}.tmp`
+    await writeFile(tmp, JSON.stringify({ leitura: caixa.leitura, escrita: caixa.escrita, seq: caixa.seq, itens: [...caixa.itens.values()] }))
+    await rename(tmp, arquivo(id))
+  }
+
+  /** Todas as operações de uma caixa passam pela mesma fila. */
+  function emFila(id, tarefa) {
+    const anterior = filas.get(id) ?? Promise.resolve()
+    const atual = anterior.then(tarefa, tarefa)
+    filas.set(
+      id,
+      atual.catch(() => {}),
+    )
+    return atual
+  }
+
+  return {
+    criar: (caixaId, leitura, escrita) =>
+      emFila(caixaId, async () => {
+        let caixa = await carregar(caixaId)
+        if (caixa && !mesmoHash(caixa.leitura, leitura)) return 'proibido'
+        if (!caixa) {
+          caixa = { leitura, escrita, seq: 0, itens: new Map() }
+          caixas.set(caixaId, caixa)
+        }
+        caixa.escrita = escrita
+        await persistir(caixaId, caixa)
+        return true
+      }),
+    gravar: (caixaId, escrita, envelopes, limite) =>
+      emFila(caixaId, async () => {
+        const caixa = await carregar(caixaId)
+        if (!caixa) return 'inexistente'
+        if (!mesmoHash(caixa.escrita, escrita)) return 'proibido'
+        const { mudou, cheia } = regrasCaixa.gravar(caixa, envelopes, limite)
+        if (mudou) await persistir(caixaId, caixa)
+        return cheia ? 'cheia' : caixa.seq
+      }),
+    ler: (caixaId, leitura, desde, limite) =>
+      emFila(caixaId, async () => {
+        const caixa = await carregar(caixaId)
+        if (!caixa) return null
+        if (!mesmoHash(caixa.leitura, leitura)) return 'proibido'
+        return regrasCaixa.ler(caixa, desde, limite)
+      }),
+    apagarAte: (caixaId, leitura, ate) =>
+      emFila(caixaId, async () => {
+        const caixa = await carregar(caixaId)
+        if (!caixa) return null
+        if (!mesmoHash(caixa.leitura, leitura)) return 'proibido'
+        if (regrasCaixa.apagarAte(caixa, ate)) await persistir(caixaId, caixa)
+        return caixa.itens.size
+      }),
+    encerrar: (caixaId, leitura) =>
+      emFila(caixaId, async () => {
+        const caixa = await carregar(caixaId)
+        if (!caixa) return null
+        if (!mesmoHash(caixa.leitura, leitura)) return 'proibido'
+        caixas.delete(caixaId)
+        await rm(arquivo(caixaId), { force: true })
+        return true
+      }),
+  }
+}
+
 async function lerCorpo(req) {
   const partes = []
   let total = 0
@@ -112,9 +204,12 @@ async function enviar(res, resposta) {
 
 export function criarRelay({ dir = './dados-relay', origem = '*' } = {}) {
   const armazem = criarArmazemArquivos(dir)
+  const caixas = criarArmazemCaixas(dir)
   return createServer((req, res) => {
     paraRequest(req)
-      .then((request) => tratarRequisicao(request, armazem, { origem }))
+      .then((request) =>
+        ehRotaCaixa(new URL(request.url).pathname) ? tratarCaixa(request, caixas, { origem }) : tratarRequisicao(request, armazem, { origem }),
+      )
       .catch((e) => respostaDeErro(e, origem))
       .then((resposta) => enviar(res, resposta))
       .catch((e) => {
