@@ -1,0 +1,200 @@
+.importar {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.importar-topo h1,
+.importar-topo h2 {
+  margin: 0.25rem 0 0;
+}
+
+.importar input,
+.importar select,
+.importar textarea {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  font-size: max(16px, 1rem);
+}
+
+.importar-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.importar-rotulo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+/* O campo de arquivo fica escondido dentro do rótulo, sem empurrar a página para o lado. */
+.importar-rotulo .sr-only {
+  inset: 0;
+}
+
+.importar-rotulo:focus-within,
+.importar-segmentado label:focus-within,
+.importar-marcadores summary:focus-visible,
+.importar-texto summary:focus-visible {
+  outline: 2px solid var(--primaria);
+  outline-offset: 2px;
+}
+
+.area-soltar {
+  border: 2px dashed var(--borda-campo);
+  border-radius: 12px;
+  padding: 1rem;
+  text-align: center;
+  color: var(--texto-fraco);
+}
+
+.area-soltar.ativa {
+  border-color: var(--primaria);
+  color: var(--primaria);
+}
+
+.importar-aviso {
+  margin: 0;
+  padding-left: 0.75rem;
+  border-left: 4px solid var(--aviso, #8a5a00);
+}
+
+.importar-marcadores ul {
+  padding-left: 1.25rem;
+}
+
+.importar-marcadores code {
+  overflow-wrap: anywhere;
+}
+
+.importar-segmentado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.importar-segmentado label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--borda-campo);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.importar-segmentado label:has(input:checked) {
+  border-color: var(--primaria);
+  color: var(--primaria);
+  font-weight: 600;
+}
+
+.importar-texto-bruto {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  width: 100%;
+}
+
+.importar-blocos {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.bloco-importado {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 1rem;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+}
+
+.bloco-importado.ignorado {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--borda-campo);
+}
+
+.bloco-topo {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  align-items: end;
+}
+
+.bloco-topo .selo {
+  justify-self: start;
+  overflow-wrap: anywhere;
+}
+
+.bloco-medicacao {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.bloco-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.importar-rodape {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: var(--superficie);
+  border-top: 1px solid var(--borda);
+}
+
+.importar-rodape p {
+  margin: 0;
+}
+
+.importar-rodape .acoes {
+  flex-wrap: wrap;
+}
+
+@media (min-width: 900px) {
+  .bloco-topo {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .bloco-medicacao {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (pointer: coarse) {
+  .importar-rotulo,
+  .importar-segmentado label,
+  .importar-marcadores summary,
+  .importar-texto summary,
+  .bloco-acoes .botao-link,
+  .importar-rodape button,
+  .importar-acoes button,
+  .importar-senha button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

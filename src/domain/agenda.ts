@@ -1,5 +1,5 @@
 import { diferencaDias, paraNumero, deNumero, somarDias, hojeLocal, type DiaISO } from './datas'
-import type { Paciente, Sessao } from './tipos'
+import type { PagamentoSessao, Paciente, Sessao } from './tipos'
 
 /**
  * Agenda de sessões, sem servidor.
@@ -17,13 +17,8 @@ import type { Paciente, Sessao } from './tipos'
 export type Modalidade = 'presencial' | 'online'
 
 /** Mesmo formato do pagamento de sessão da frente financeira (PagamentoSessao em tipos.ts). */
-export interface PagamentoFalta {
-  modo: 'avulso' | 'pacote' | 'sem-cobranca'
-  valorCentavos?: number
-  pagoEm?: DiaISO
-  forma?: 'pix' | 'dinheiro' | 'cartao' | 'transferencia' | 'outro'
-  recibo?: boolean
-}
+/** O mesmo formato do pagamento da sessão: a falta cobrada entra nas pendências do financeiro. */
+export type PagamentoFalta = PagamentoSessao
 
 export interface SerieAgenda {
   tipo: 'serie-agenda'
@@ -100,7 +95,7 @@ export const ROTULO_SITUACAO_AGENDA: Record<Situacao, string> = {
   pendente: 'Sem registro',
   realizada: 'Realizada',
   falta: 'Falta',
-  cancelada: 'Cancelada',
+  cancelada: 'Desmarcada',
 }
 
 export interface ItemComId<T> {
@@ -204,6 +199,11 @@ export function datasDaSerie(s: SerieAgenda, de: DiaISO, ate: DiaISO): DiaISO[] 
   return out
 }
 
+/** Se `dia` é uma das datas da série (dentro do início e do fim, no intervalo certo). */
+export function pertenceASerie(s: SerieAgenda, dia: DiaISO): boolean {
+  return datasDaSerie(s, dia, dia).length === 1
+}
+
 /**
  * Mudanças de série gravadas em dois aparelhos ao mesmo tempo para a mesma ocorrência viram dois
  * registros. Fica valendo o de HLC maior (o mais recente), como no resto do cofre.
@@ -255,9 +255,15 @@ export function ocorrencias(dados: DadosAgenda, de: DiaISO, ate: DiaISO, agora =
   }
 
   const vencedores = new Set([...mudancas.values()].map((a) => a.id))
+  const seriesPorId = new Map(dados.series.map((s) => [s.id, s.dados]))
   for (const { id, dados: a } of dados.agendamentos) {
     if (a.data < de || a.data > ate) continue
-    if (a.serieId && a.ocorrencia && !vencedores.has(id)) continue
+    if (a.serieId && a.ocorrencia) {
+      if (!vencedores.has(id)) continue
+      // Mudança de uma semana que a série já não tem (série dividida, encerrada ou excluída): não vale mais.
+      const s = seriesPorId.get(a.serieId)
+      if (!s || !pertenceASerie(s, a.ocorrencia)) continue
+    }
     if (!dados.pacientes.has(a.pacienteId)) continue
     const chave = a.serieId && a.ocorrencia ? `${a.serieId}:${a.ocorrencia}` : id
     out.push(
@@ -320,6 +326,74 @@ export function dividirSerie(s: SerieAgenda, aPartirDe: DiaISO, nova: Partial<Pi
   const novaSerie: SerieAgenda = { ...s, ...nova }
   if (!s.fim || s.fim < nova.inicio) delete novaSerie.fim
   return { antiga, nova: novaSerie }
+}
+
+export interface PlanoMudancas {
+  /** Registros a excluir. */
+  excluir: string[]
+  /** Registros a regravar (mesmo id), já sem a série antiga ou presos à série nova. */
+  regravar: { id: string; dados: Agendamento }[]
+  /** O que a profissional precisa saber antes de confirmar (uma linha por mudança afetada). */
+  avisos: string[]
+}
+
+/**
+ * Ao mudar o horário fixo a partir de `aPartirDe` (ou encerrá-lo depois de `aPartirDe - 1`), as mudanças
+ * já gravadas para as semanas seguintes ficariam presas a datas que a série não tem mais e
+ * duplicariam a agenda. Cada uma tem um destino:
+ * - se o horário novo tem sessão na mesma semana, a mudança passa para ela (a remarcada fica na data e
+ *   hora que já tinha; desmarcação e registros passam para o horário novo);
+ * - senão, desmarcada sai da agenda e remarcada ou com registro vira sessão avulsa;
+ * - só uma troca de modalidade ou duração naquela semana: sai.
+ * Registros perdedores de conflito da mesma ocorrência também saem.
+ */
+export function planoAoMudarSerie(
+  agendamentos: ItemComId<Agendamento>[],
+  serieId: string,
+  aPartirDe: DiaISO,
+  nova?: { id: string; dados: SerieAgenda },
+  hoje: DiaISO = hojeLocal(),
+): PlanoMudancas {
+  const plano: PlanoMudancas = { excluir: [], regravar: [], avisos: [] }
+  const daSerie = agendamentos.filter((a) => a.dados.serieId === serieId && a.dados.ocorrencia && a.dados.ocorrencia >= aPartirDe)
+  const vencedores = mudancasPorOcorrencia(daSerie)
+  const ids = new Set([...vencedores.values()].map((a) => a.id))
+  for (const a of daSerie) if (!ids.has(a.id)) plano.excluir.push(a.id)
+  const ocupadas = new Set(agendamentos.filter((a) => nova && a.dados.serieId === nova.id && a.dados.ocorrencia).map((a) => a.dados.ocorrencia!))
+
+  for (const { id, dados: a } of vencedores.values()) {
+    const quando = diaCurto(a.ocorrencia!, hoje)
+    const remarcada = a.data !== a.ocorrencia || Boolean(a.remarcadaDe)
+    if (!remarcada && !a.situacao) {
+      plano.excluir.push(id) // só uma troca de modalidade ou duração naquela semana
+      continue
+    }
+    const semana = inicioDaSemana(a.ocorrencia!)
+    const alvo = nova ? datasDaSerie(nova.dados, semana, somarDias(semana, 6))[0] : undefined
+    if (nova && alvo && !ocupadas.has(alvo)) {
+      // A semana continua mexida, agora no horário novo: remarcada fica onde estava, o resto vai para o horário novo.
+      ocupadas.add(alvo)
+      const dados: Agendamento = remarcada
+        ? { ...a, serieId: nova.id, ocorrencia: alvo }
+        : { ...a, serieId: nova.id, ocorrencia: alvo, data: alvo, hora: nova.dados.hora, duracaoMin: nova.dados.duracaoMin }
+      plano.regravar.push({ id, dados })
+      plano.avisos.push(
+        remarcada
+          ? `${quando}: remarcada para ${diaCurto(a.data, hoje)} às ${a.hora}; continua assim.`
+          : `${quando}: ${a.situacao === 'cancelada' ? 'desmarcada' : 'com registro'}; passa para ${diaCurto(alvo, hoje)} às ${nova.dados.hora}.`,
+      )
+    } else if (a.situacao === 'cancelada' && !remarcada) {
+      plano.excluir.push(id)
+      plano.avisos.push(`${quando}: desmarcada; sai da agenda${a.pagamento && a.pagamento.modo !== 'sem-cobranca' ? ', com a cobrança' : ''}.`)
+    } else {
+      const avulso: Agendamento = { ...a }
+      delete avulso.serieId
+      delete avulso.ocorrencia
+      plano.regravar.push({ id, dados: avulso })
+      plano.avisos.push(`${quando}: ${remarcada ? `remarcada para ${diaCurto(a.data, hoje)} às ${a.hora}` : 'com registro'}; fica como sessão avulsa.`)
+    }
+  }
+  return plano
 }
 
 export interface ResumoPresenca {

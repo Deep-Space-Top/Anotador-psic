@@ -9,6 +9,7 @@ import {
   inicioDaSemana,
   mudancasDuplicadas,
   ocorrencias,
+  planoAoMudarSerie,
   quandoFalado,
   registroDaOcorrencia,
   remarcar,
@@ -197,6 +198,51 @@ describe('mudanças', () => {
     expect(sugerirCobranca('cancelada', CONFIG_PADRAO, { canceladaPor: 'paciente', horasAviso: 18 })).toBe(true)
     expect(sugerirCobranca('cancelada', CONFIG_PADRAO, { canceladaPor: 'paciente', horasAviso: 30 })).toBe(false)
     expect(sugerirCobranca('cancelada', CONFIG_PADRAO, { canceladaPor: 'profissional', horasAviso: 1 })).toBe(false)
+  })
+})
+
+describe('mudar ou encerrar o horário fixo com semanas já mexidas', () => {
+  // Série de quinta, 14:00, desde 03/12; 17/12 desmarcada e 24/12 remarcada para 23/12 10:00.
+  const s1 = item('s1', serie())
+  const desmarcada = item('a1', ag({ serieId: 's1', ocorrencia: '2026-12-17', data: '2026-12-17', situacao: 'cancelada', canceladaPor: 'paciente' }))
+  const remarcada = item('a2', ag({ serieId: 's1', ocorrencia: '2026-12-24', data: '2026-12-23', hora: '10:00', remarcadaDe: { data: '2026-12-24', hora: '14:00' } }))
+  const soModalidade = item('a3', ag({ serieId: 's1', ocorrencia: '2026-12-31', data: '2026-12-31', modalidade: 'online' }))
+  const antes = item('a0', ag({ serieId: 's1', ocorrencia: '2026-12-03', data: '2026-12-03', situacao: 'falta' }))
+  const agendamentos = [antes, desmarcada, remarcada, soModalidade]
+  const aplicar = (lista: ItemComId<Agendamento>[], plano: ReturnType<typeof planoAoMudarSerie>) => [
+    ...lista.filter((a) => !plano.excluir.includes(a.id) && !plano.regravar.some((r) => r.id === a.id)),
+    ...plano.regravar.map((r) => item(r.id, r.dados)),
+  ]
+
+  it('dividir a partir de 10/12 para 15:00 não duplica nem ressuscita semanas', () => {
+    const { antiga, nova } = dividirSerie(s1.dados, '2026-12-10', { inicio: '2026-12-10', hora: '15:00' })
+    const plano = planoAoMudarSerie(agendamentos, 's1', '2026-12-10', { id: 's2', dados: nova }, '2026-12-08')
+    const series = [item('s1', antiga!), item('s2', nova)]
+    const lista = ocorrencias(base({ series, agendamentos: aplicar(agendamentos, plano) }), '2026-12-01', '2027-01-07', new Date(2026, 11, 8))
+    const por = (d: string) => lista.filter((o) => o.data === d)
+    expect(por('2026-12-03')).toHaveLength(1) // a falta antiga fica na série antiga
+    expect(por('2026-12-10').map((o) => o.hora)).toEqual(['15:00'])
+    expect(por('2026-12-17').map((o) => o.situacao)).toEqual(['cancelada']) // continua desmarcada, agora às 15:00
+    expect(por('2026-12-17')[0].hora).toBe('15:00')
+    expect(por('2026-12-23').map((o) => o.hora)).toEqual(['10:00']) // remarcada vira avulsa
+    expect(por('2026-12-24')).toHaveLength(0)
+    expect(por('2026-12-31').map((o) => `${o.hora} ${o.modalidade}`)).toEqual(['15:00 presencial'])
+    expect(plano.avisos).toHaveLength(2)
+  })
+
+  it('encerrar tira as semanas seguintes e mantém a remarcada como avulsa', () => {
+    const plano = planoAoMudarSerie(agendamentos, 's1', '2026-12-11', undefined, '2026-12-08')
+    const series = [item('s1', { ...s1.dados, fim: '2026-12-10' })]
+    const lista = ocorrencias(base({ series, agendamentos: aplicar(agendamentos, plano) }), '2026-12-01', '2027-01-07', new Date(2026, 11, 8))
+    expect(lista.map((o) => o.data)).toEqual(['2026-12-03', '2026-12-10', '2026-12-23'])
+    expect(plano.excluir).toEqual(expect.arrayContaining(['a1', 'a3']))
+  })
+
+  it('mudança de semana que a série não tem mais não aparece', () => {
+    const series = [item('s1', { ...s1.dados, fim: '2026-12-10' })]
+    const lista = ocorrencias(base({ series, agendamentos }), '2026-12-01', '2027-01-07', new Date(2026, 11, 8))
+    expect(lista.map((o) => o.data)).toEqual(['2026-12-03', '2026-12-10'])
+    expect(ocorrencias(base({ series: [], agendamentos }), '2026-12-01', '2027-01-07').length).toBe(0)
   })
 })
 

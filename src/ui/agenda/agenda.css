@@ -225,7 +225,8 @@ a.botao-secundario {
 .agenda-item {
   width: 100%;
   display: flex;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.75rem;
   align-items: baseline;
   text-align: left;
   padding: 0.55rem 0.75rem;
@@ -256,11 +257,13 @@ a.botao-secundario {
 .agenda-item-corpo {
   display: flex;
   flex-direction: column;
+  /* Com texto grande, o corpo desce para baixo da hora em vez de espremer o nome letra a letra. */
+  flex: 1 1 9rem;
   min-width: 0;
 }
 
 .agenda-nome {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .agenda-detalhe {
@@ -337,6 +340,10 @@ a.botao-secundario {
     padding: 0.45rem 0.55rem;
   }
 
+  .agenda-item-corpo {
+    flex: none;
+  }
+
   .agenda-topo-blocos {
     display: flex;
     gap: 1rem;
@@ -348,9 +355,24 @@ a.botao-secundario {
   }
 }
 
-/* Bloco da paciente (aba Sessões) */
-.agenda-fixo {
-  margin: 0 0 0.5rem;
+/* Faixa da paciente (aba Sessões): duas linhas, o resto recolhido. */
+.agenda-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.agenda-faixa p {
+  margin: 0 0 0.25rem;
+}
+
+.agenda-faixa .botao-link {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.25rem;
+}
+
+.agenda-paciente-historico .agenda-paciente-bloco {
+  margin-top: 0.5rem;
 }
 
 .agenda-paciente-bloco {
@@ -394,16 +416,23 @@ a.botao-secundario {
 
 .dialogo-topo {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 0.75rem;
+  gap: 0.5rem 0.75rem;
   margin-bottom: 0.75rem;
+}
+
+/* O título ocupa o que sobra; com texto grande, o Fechar desce para a linha de baixo. */
+.dialogo-topo > div {
+  flex: 1 1 12rem;
+  min-width: 0;
 }
 
 .dialogo-topo h2 {
   font-size: 1.2rem;
   margin: 0 0 0.15rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .dialogo-fechar {

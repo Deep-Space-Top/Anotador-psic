@@ -36,13 +36,15 @@ export function GraficoSonoHumor({ registros, hoje, dias }: Props) {
             ))}
           </select>
         </label>
-        <span className="txt-fraco">{matriz.total} dias com sono e este campo informados</span>
+        <span className="txt-fraco">
+          {matriz.total} {matriz.total === 1 ? 'dia' : 'dias'} com sono e {ROTULO_CAMPO[campo].toLowerCase()} registrados
+        </span>
       </div>
 
       {matriz.total === 0 ? (
         <Vazio>Nenhum dia com sono e humor informados neste período.</Vazio>
       ) : (
-        <div className="tabela-rolagem">
+        <div className="tabela-rolagem" tabIndex={0} role="region" aria-label="Sono e humor, matriz com rolagem">
           <table className="matriz">
             <caption className="sr-only">
               Dias por nível de {ROTULO_CAMPO[campo].toLowerCase()} e horas de sono, últimos {dias} dias
@@ -66,7 +68,7 @@ export function GraficoSonoHumor({ registros, hoje, dias }: Props) {
                       key={j}
                       className={`matriz-celula${n === 0 ? ' matriz-vazia' : ''}`}
                       style={n === 0 ? undefined : { background: corIntensidade(0.1 + (n / matriz.maximo) * 0.52) }}
-                      title={`${n} dia(s): ${ROTULO_CAMPO[campo].toLowerCase()} ${NIVEIS[nivel].toLowerCase()}, sono ${FAIXAS_SONO[j].rotulo}`}
+                      title={`${n} ${n === 1 ? 'dia' : 'dias'}: ${ROTULO_CAMPO[campo].toLowerCase()} ${NIVEIS[nivel].toLowerCase()}, sono ${FAIXAS_SONO[j].rotulo}`}
                     >
                       {n}
                     </td>

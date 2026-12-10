@@ -31,3 +31,4 @@ dados-relay
 # Cloudflare (wrangler dev)
 .wrangler
 .dev.vars
+public/ocr/

@@ -1,10 +1,30 @@
 import { analisarPreMenstrual, ROTULO_DIMENSAO } from '../../domain/premenstrual'
 import { detectarSinais, ROTULO_SINAL } from '../../domain/humor'
-import { formatarDia, hojeLocal } from '../../domain/datas'
+import { diferencaDias, hojeLocal } from '../../domain/datas'
 import type { Paciente } from '../../domain/tipos'
 import { Dia, Secao, Vazio } from '../comum'
 import { useRegistros } from '../contexto'
 import { ir } from '../rotas'
+
+/** dd/mm no ano corrente; dd/mm/aaaa nos outros, para a lista de sinais não repetir o ano. */
+function dataCurta(dia: string, hoje: string): string {
+  const [a, m, d] = dia.split('-')
+  return a === hoje.slice(0, 4) ? `${d}/${m}` : `${d}/${m}/${a}`
+}
+
+type SinalDetectado = ReturnType<typeof detectarSinais>[number]
+
+/** Dias mistos repetidos viram um item só, com os períodos; os outros tipos seguem um a um. */
+function agruparSinais(sinais: SinalDetectado[]) {
+  const grupos = new Map<string, { chave: string; tipo: SinalDetectado['tipo']; descricao: string; periodos: { inicio: string; fim: string }[] }>()
+  sinais.forEach((s, k) => {
+    const chave = s.tipo === 'misto' ? 'misto' : `k${k}`
+    const g = grupos.get(chave) ?? { chave, tipo: s.tipo, descricao: s.descricao, periodos: [] }
+    g.periodos.push({ inicio: s.inicio, fim: s.fim })
+    grupos.set(chave, g)
+  })
+  return [...grupos.values()]
+}
 
 export function Resumo({ pacienteId, paciente }: { pacienteId: string; paciente: Paciente }) {
   const medicacoes = useRegistros('medicacao', pacienteId)
@@ -43,13 +63,20 @@ export function Resumo({ pacienteId, paciente }: { pacienteId: string; paciente:
             {pm?.padraoConsistente && (
               <li>
                 <strong>Padrão pré-menstrual consistente</strong> em {pm.ciclosAlterados} ciclos ({pm.dimensoesAlteradas.map((d) => ROTULO_DIMENSAO[d].toLowerCase()).join(', ')}).
-                Vale investigar TDPM ou piora pré-menstrual de outro quadro.
+                Para avaliar: TDPM ou piora pré-menstrual de outro quadro.
               </li>
             )}
-            {sinais.map((s, k) => (
-              <li key={k}>
-                <strong>{ROTULO_SINAL[s.tipo]}</strong>: {s.descricao} ({formatarDia(s.inicio)}
-                {s.fim !== s.inicio && ` a ${formatarDia(s.fim)}`})
+            {agruparSinais(sinais).map((g) => (
+              <li key={g.chave}>
+                <strong>{ROTULO_SINAL[g.tipo]}</strong>: {g.descricao} (
+                {g.periodos
+                  .map((p) => {
+                    const dias = diferencaDias(p.fim, p.inicio) + 1
+                    const quando = p.fim !== p.inicio ? `${dataCurta(p.inicio, hoje)} a ${dataCurta(p.fim, hoje)}` : dataCurta(p.inicio, hoje)
+                    return `${quando}, ${dias} ${dias === 1 ? 'dia' : 'dias'}`
+                  })
+                  .join('; ')}
+                )
               </li>
             ))}
           </ul>

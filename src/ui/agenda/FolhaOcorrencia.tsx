@@ -10,6 +10,8 @@ import {
   horaValida,
   inicioLocal,
   ocorrencias,
+  planoAoMudarSerie,
+  type PlanoMudancas,
   remarcar,
   ROTULO_SITUACAO_AGENDA,
   sugerirCobranca,
@@ -102,12 +104,12 @@ export function FolhaOcorrencia({ ocorrencia: o, aoFechar }: { ocorrencia: Ocorr
           {r?.situacao === 'falta' && <p className="nota">Falta {cobrada(o) ? 'cobrada' : 'sem cobrança'}.</p>}
           {r?.motivo && <p className="nota texto-livre">Motivo: {r.motivo}</p>}
           {o.temSessao && <p className="nota ok-texto">Evolução registrada neste dia.</p>}
-          {o.situacao === 'pendente' && <p className="nota aviso-texto">Sessão passada sem evolução e sem marcação. Registre se ela veio ou faltou.</p>}
+          {o.situacao === 'pendente' && <p className="nota aviso-texto">Sessão passada sem registro. Registre presença ou falta.</p>}
 
           {o.situacao !== 'cancelada' && !terminou && (
             <div className="folha-bloco">
-              <a className="botao" href={linkWhatsApp(numero, mensagem)} target="_blank" rel="noopener noreferrer" onClick={() => void salvarMudanca(cofre, o, { lembreteEm: agoraLocalIso() })}>
-                Enviar lembrete pelo WhatsApp
+              <a className="botao-secundario" href={linkWhatsApp(numero, mensagem)} target="_blank" rel="noopener noreferrer" onClick={() => void salvarMudanca(cofre, o, { lembreteEm: agoraLocalIso() })}>
+                {r?.lembreteEm ? 'Enviar de novo no WhatsApp' : 'Enviar lembrete no WhatsApp'}
               </a>
               <p className="txt-fraco nota">
                 {numero ? `Para ${formatarWhatsApp(numero)}.` : 'Sem número na ficha: o WhatsApp vai pedir o contato.'}
@@ -218,20 +220,51 @@ export function FolhaOcorrencia({ ocorrencia: o, aoFechar }: { ocorrencia: Ocorr
           serie={serie.dados}
           erro={erro}
           aoVoltar={voltar}
-          aoSalvar={(nova) =>
-            feito(async () => {
-              const { antiga, nova: novaSerie } = dividirSerie(serie.dados, o.ocorrencia ?? o.data, nova)
+          aoSalvar={(nova) => {
+            const desde = o.ocorrencia ?? o.data
+            const { antiga, nova: novaSerie } = dividirSerie(serie.dados, desde, nova)
+            const novaId = crypto.randomUUID()
+            const plano = planoAoMudarSerie(dados.agendamentos, serie.id, desde, { id: novaId, dados: novaSerie })
+            if (!confirmarPlano(plano)) return
+            void feito(async () => {
+              await cofre.salvar(novaSerie, novaId)
+              await aplicarPlano(cofre, plano)
               if (antiga) await cofre.salvar(antiga, serie.id)
               else await cofre.excluir(serie.id)
-              await cofre.salvar(novaSerie)
             })
-          }
+          }}
         />
       )}
 
-      {modo === 'encerrar' && serie && <FormEncerrar o={o} serie={serie} erro={erro} aoVoltar={voltar} aoSalvar={(ultima) => feito(async () => (ultima < serie.dados.inicio ? cofre.excluir(serie.id) : cofre.salvar({ ...serie.dados, fim: ultima }, serie.id)))} />}
+      {modo === 'encerrar' && serie && (
+        <FormEncerrar
+          o={o}
+          serie={serie}
+          erro={erro}
+          aoVoltar={voltar}
+          aoSalvar={(ultima) => {
+            const plano = planoAoMudarSerie(dados.agendamentos, serie.id, somarDias(ultima, 1))
+            if (!confirmarPlano(plano)) return
+            void feito(async () => {
+              await aplicarPlano(cofre, plano)
+              await (ultima < serie.dados.inicio ? cofre.excluir(serie.id) : cofre.salvar({ ...serie.dados, fim: ultima }, serie.id))
+            })
+          }}
+        />
+      )}
     </Dialogo>
   )
+}
+
+/** Mostra o que acontece com as semanas já mexidas; sem nada a avisar, segue direto. */
+function confirmarPlano(plano: PlanoMudancas): boolean {
+  if (plano.avisos.length === 0) return true
+  return confirm(`Semanas já mexidas neste horário fixo:\n\n${plano.avisos.join('\n')}\n\nContinuar?`)
+}
+
+async function aplicarPlano(cofre: ReturnType<typeof useCofre>, plano: PlanoMudancas) {
+  for (const r of plano.regravar) await cofre.salvar(r.dados, r.id)
+  for (const id of plano.excluir) await cofre.excluir(id)
 }
 
 function Acoes({ aoVoltar, rotulo, erro }: { aoVoltar: () => void; rotulo: string; erro: string | null }) {

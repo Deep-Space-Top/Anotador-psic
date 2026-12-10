@@ -175,14 +175,14 @@ function LembretesDeAmanha({ lista, dados }: { lista: Ocorrencia[]; dados: Dados
                 <strong>{o.hora}</strong> {nome}
               </span>
               <a
-                className={enviado ? 'botao-secundario botao-whatsapp-linha' : 'botao botao-whatsapp-linha'}
+                className="botao-secundario botao-whatsapp-linha"
                 href={linkWhatsApp(whatsappDaPaciente(p), msg)}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => void salvarMudanca(cofre, o, { lembreteEm: agoraLocalIso() })}
                 aria-label={`${enviado ? 'Enviar de novo' : 'Enviar'} lembrete para ${nome}`}
               >
-                {enviado ? 'Enviado · reenviar' : 'Enviar lembrete'}
+                {enviado ? `Enviado às ${o.registro!.lembreteEm!.slice(11, 16)} ✓` : 'Enviar no WhatsApp'}
               </a>
             </li>
           )

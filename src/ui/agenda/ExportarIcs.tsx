@@ -40,7 +40,7 @@ export function ExportarIcs({ pacienteId, aoFechar }: { pacienteId?: string; aoF
           ))}
         </fieldset>
         <p className="txt-fraco nota">
-          Exemplo: “{tituloEvento(exemplo, modo)}”. O arquivo sai sem a cifra do app e não leva nada clínico. Faltas não aparecem; desmarcações somem do calendário.
+          Exemplo: “{tituloEvento(exemplo, modo)}”. O arquivo sai sem a cifra do app e não leva nada clínico. Faltas não ficam marcadas no calendário (a sessão aparece como marcada); desmarcações somem.
         </p>
         {vazio && <p className="vazio">Nada agendado ainda.</p>}
         <div className="acoes">

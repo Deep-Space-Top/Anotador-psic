@@ -107,7 +107,8 @@ export function detectarSinais(registros: RegistroDiario[], hoje: DiaISO, limiar
   sinais.push(...episodios)
 
   for (const s of sequencias(porDia, (r) => (r.elevado ?? 0) >= 1 && (r.deprimido ?? 0) >= 1)) {
-    if (s.dias >= L.diasMisto) sinais.push({ tipo: 'misto', inicio: s.inicio, fim: s.fim, descricao: `${s.dias} dias com elevação e depressão no mesmo dia` })
+    // Sem número na descrição: cada período traz os próprios dias na interface.
+    if (s.dias >= L.diasMisto) sinais.push({ tipo: 'misto', inicio: s.inicio, fim: s.fim, descricao: 'elevação e depressão no mesmo dia' })
   }
 
   const umAnoAtras = somarDias(hoje, -365)
@@ -191,4 +192,56 @@ export function mediasPorFase(registros: RegistroDiario[], segmentos: SegmentoFa
         horasSono: med(lista, 'horasSono'),
       }
     })
+}
+
+/** Dias mínimos numa fase para mostrar a proporção; abaixo disso a interface mostra "poucos dados". */
+export const MIN_DIAS_PROPORCAO = 5
+
+export interface ProporcaoPorFase {
+  fase: FaseOuIndeterminada
+  /** Dias com o campo registrado nesta fase. */
+  dias: number
+  /** Dias com sintoma: humor no limiar ou acima; sono abaixo do limiar em horas. */
+  comSintoma: number
+  /** Proporção de dias com sintoma (0 a 1), ou null com poucos dados. */
+  proporcao: number | null
+}
+
+/**
+ * Proporção de dias com sintoma em cada fase do ciclo. Humor: nível igual ou maior que `limiar` (2 = moderado).
+ * Sono (horasSono): noites com menos de `limiar` horas. A interface só mostra; o cálculo fica aqui.
+ */
+export function proporcaoPorFase(
+  registros: RegistroDiario[],
+  segmentos: SegmentoFase[],
+  campo: 'deprimido' | 'elevado' | 'irritavel' | 'ansioso' | 'horasSono',
+  limiar = 2,
+): ProporcaoPorFase[] {
+  const sintoma = (v: number) => (campo === 'horasSono' ? v < limiar : v >= limiar)
+  const acc = new Map<FaseOuIndeterminada, { dias: number; comSintoma: number }>()
+  for (const r of registros) {
+    const v = r[campo]
+    if (typeof v !== 'number') continue
+    const seg = segmentos.find((s) => s.inicio <= r.data && r.data <= s.fim)
+    if (!seg) continue
+    const atual = acc.get(seg.fase) ?? { dias: 0, comSintoma: 0 }
+    atual.dias += 1
+    if (sintoma(v)) atual.comSintoma += 1
+    acc.set(seg.fase, atual)
+  }
+  const ordem: FaseOuIndeterminada[] = ['menstrual', 'folicular', 'ovulatoria', 'lutea', 'premenstrual', 'indeterminada']
+  return ordem
+    .filter((f) => acc.has(f))
+    .map((fase) => {
+      const { dias, comSintoma } = acc.get(fase)!
+      return { fase, dias, comSintoma, proporcao: dias >= MIN_DIAS_PROPORCAO ? comSintoma / dias : null }
+    })
+}
+
+/** Dias sem registro diário entre `desde` (excluído) e `ate` (incluído). */
+export function diasSemRegistro(desde: DiaISO, ate: DiaISO, datasRegistradas: string[]): number {
+  const com = new Set(datasRegistradas)
+  let n = 0
+  for (let d = somarDias(desde, 1); d <= ate; d = somarDias(d, 1)) if (!com.has(d)) n += 1
+  return n
 }

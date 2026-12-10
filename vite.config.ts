@@ -30,6 +30,16 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // OCR (Tesseract, ~4 MB) e leitor de PDF só baixam quando alguém importa um arquivo; depois ficam
+        // guardados para funcionar sem internet.
+        globIgnores: ['ocr/**', '**/pdf.worker*', '**/assets/pdf-*.js'],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.includes('/ocr/') || /\/assets\/pdf[-.]/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'leitores-de-arquivo', expiration: { maxEntries: 12 } },
+          },
+        ],
         navigateFallback: 'index.html',
         // /api é o servidor de sincronização (Worker da Cloudflare): nunca responder do cache.
         navigateFallbackDenylist: [/^\/api\//],

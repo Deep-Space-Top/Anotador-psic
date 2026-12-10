@@ -1,5 +1,5 @@
 import type { DiaISO } from './datas'
-import { mudancasPorOcorrencia, type Agendamento, type ConfigAgenda, type ItemComId, type SerieAgenda } from './agenda'
+import { mudancasPorOcorrencia, pertenceASerie, type Agendamento, type ConfigAgenda, type ItemComId, type SerieAgenda } from './agenda'
 import type { Paciente } from './tipos'
 
 /**
@@ -98,7 +98,7 @@ export function gerarIcs(series: ItemComId<SerieAgenda>[], agendamentos: ItemCom
     const titulo = escapar(tituloEvento(p, opcoes.nomeNoCalendario))
     const uid = `${id}@anotador`
     const regra = `FREQ=WEEKLY;INTERVAL=${Math.max(1, Math.round(s.intervaloSemanas))}${fim ? `;UNTIL=${fim.replace(/-/g, '')}T235959` : ''}`
-    const daSerie = [...mudancas.values()].filter((a) => a.dados.serieId === id)
+    const daSerie = [...mudancas.values()].filter((a) => a.dados.serieId === id && pertenceASerie(s, a.dados.ocorrencia!))
     const exdates = daSerie.filter((a) => a.dados.situacao === 'cancelada').map((a) => dataHora(a.dados.ocorrencia!, s.hora))
     const campos: [string, string][] = [
       ['UID', uid],
@@ -114,16 +114,18 @@ export function gerarIcs(series: ItemComId<SerieAgenda>[], agendamentos: ItemCom
 
     for (const { dados: a } of daSerie) {
       if (a.situacao === 'cancelada') continue
-      const mudou = a.data !== a.ocorrencia || a.hora !== s.hora || a.duracaoMin !== s.duracaoMin
+      const mudou = a.data !== a.ocorrencia || a.hora !== s.hora || a.duracaoMin !== s.duracaoMin || a.modalidade !== s.modalidade
       if (!mudou) continue
-      evento(linhas, [
+      const excecao: [string, string][] = [
         ['UID', uid],
         ['DTSTAMP', stamp],
         ['RECURRENCE-ID', dataHora(a.ocorrencia!, s.hora)],
         ['DTSTART', dataHora(a.data, a.hora)],
         ['DURATION', `PT${a.duracaoMin}M`],
         ['SUMMARY', titulo],
-      ])
+      ]
+      if (a.modalidade === 'online') excecao.push(['CATEGORIES', 'Online'])
+      evento(linhas, excecao)
     }
   }
 

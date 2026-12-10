@@ -16,6 +16,8 @@ export function numeroWhatsApp(texto: string | undefined): string | null {
   if (!texto) return null
   const candidatos = texto.match(/\+?\d[\d\s().-]{7,}\d/g) ?? []
   for (const c of candidatos) {
+    // CPF formatado (000.000.000-00) tem 11 dígitos, como um celular com DDD: não é telefone.
+    if (/^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(c.trim())) continue
     const internacional = c.trim().startsWith('+')
     let d = c.replace(/\D/g, '')
     if (internacional) {
