@@ -2029,10 +2029,26 @@ textarea {
   flex: none;
 }
 .amostra-fonte-legivel {
-  font-family: Verdana, 'DejaVu Sans', Tahoma, 'Noto Sans', sans-serif;
+  font-family: var(--fonte-legivel);
 }
 .amostra-fonte-serifada {
-  font-family: Georgia, 'Noto Serif', 'DejaVu Serif', 'Times New Roman', serif;
+  font-family: var(--fonte-serifada);
+}
+.seletor-visoes.aparencia-opcoes > .visao-botao {
+  border-radius: 1.25rem;
+}
+.amostra-cor {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  margin-right: 0.4rem;
+  vertical-align: -0.1rem;
+  border: 1px solid var(--texto-fraco);
+}
+.rodape-entrada {
+  text-align: center;
+  margin: 0 0 1.5rem;
 }
 .aparencia-amostra {
   list-style: none;

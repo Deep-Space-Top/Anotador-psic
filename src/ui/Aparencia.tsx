@@ -44,7 +44,7 @@ export function Aparencia() {
           ← Pacientes
         </button>
       </p>
-      <h1>Aparência</h1>
+      <h1>Aparência e acessibilidade</h1>
       <p className="txt-fraco">As mudanças valem na hora e ficam salvas só neste aparelho.</p>
 
       <Secao titulo="Texto">
@@ -84,17 +84,27 @@ export function Aparencia() {
         <Opcoes
           rotulo="Cor principal"
           valor={a.cor}
-          opcoes={[
-            { id: 'azul', rotulo: 'Azul' },
-            { id: 'verde', rotulo: 'Verde' },
-            { id: 'roxo', rotulo: 'Roxo' },
-            { id: 'grafite', rotulo: 'Grafite' },
-          ]}
+          opcoes={(
+            [
+              ['azul', 'Azul', '#2c5f8a'],
+              ['verde', 'Verde', '#2f6b3a'],
+              ['roxo', 'Roxo', '#5b3f8f'],
+              ['grafite', 'Grafite', '#3f4a55'],
+            ] as const
+          ).map(([id, nome, cor]) => ({
+            id,
+            rotulo: (
+              <>
+                <span className="amostra-cor" style={{ background: cor }} aria-hidden="true" />
+                {nome}
+              </>
+            ),
+          }))}
           aoEscolher={(cor) => mudar({ cor })}
         />
         <label className="aparencia-caixa">
           <input type="checkbox" checked={a.contrasteAlto} onChange={(e) => mudar({ contrasteAlto: e.target.checked })} />
-          Contraste alto (textos secundários e bordas mais escuros)
+          Contraste alto (textos secundários e bordas mais nítidos)
         </label>
         <Opcoes
           rotulo="Cores das fases e dos gráficos"

@@ -34,6 +34,7 @@ export const APARENCIA_PADRAO: Aparencia = {
   paleta: 'padrao',
 }
 
+/** Mesma chave lida por public/aparencia-inicial.js, que aplica os atributos antes do CSS desenhar a tela. */
 const CHAVE = 'anotador.aparencia'
 
 const um = <T extends string>(v: unknown, validos: readonly T[], padrao: T): T => (validos.includes(v as T) ? (v as T) : padrao)
@@ -75,6 +76,10 @@ export function aplicarAparencia(a: Aparencia, raiz: HTMLElement = document.docu
   definir('espaco', a.espacoAmplo ? 'amplo' : '', '')
   definir('contraste', a.contrasteAlto ? 'alto' : '', '')
   raiz.style.fontSize = a.tamanho === 100 ? '' : `${a.tamanho}%`
+  // Barra do navegador e da janela do app instalado na cor principal do tema escolhido.
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+  const primaria = getComputedStyle(raiz).getPropertyValue('--primaria').trim()
+  if (meta && primaria) meta.content = primaria
 }
 
 export function salvarAparencia(a: Aparencia): void {

@@ -56,16 +56,19 @@
 :root[data-tema='escuro'][data-cor='grafite'] { --primaria: #a9b6c2; }
 
 /* Paletas para daltonismo: as cinco fases com a maior distância mínima de cor na simulação de Machado
-   (2009) para cada tipo, entre as paletas de Okabe-Ito e Paul Tol. "Ok" vira a cor principal (azul),
-   para não depender de verde × vermelho. Os traços escurecem a própria cor, no claro e no escuro. */
+   (2009) para cada tipo, entre as paletas de Okabe-Ito e Paul Tol. "Ok" fica azul
+   fixo, para não depender de verde × vermelho (nem da cor principal escolhida). Os traços misturam a própria
+   cor com o texto e as faixas ganham contorno, porque amarelo e ciano quase somem sobre o branco. */
 :root[data-paleta] {
-  --traco-menstrual: color-mix(in srgb, var(--fase-menstrual) 70%, var(--texto));
-  --traco-folicular: color-mix(in srgb, var(--fase-folicular) 70%, var(--texto));
-  --traco-ovulatoria: color-mix(in srgb, var(--fase-ovulatoria) 70%, var(--texto));
-  --traco-lutea: color-mix(in srgb, var(--fase-lutea) 70%, var(--texto));
-  --traco-premenstrual: color-mix(in srgb, var(--fase-premenstrual) 70%, var(--texto));
-  --ok: var(--primaria);
+  --traco-menstrual: color-mix(in srgb, var(--fase-menstrual) 50%, var(--texto));
+  --traco-folicular: color-mix(in srgb, var(--fase-folicular) 50%, var(--texto));
+  --traco-ovulatoria: color-mix(in srgb, var(--fase-ovulatoria) 50%, var(--texto));
+  --traco-lutea: color-mix(in srgb, var(--fase-lutea) 50%, var(--texto));
+  --traco-premenstrual: color-mix(in srgb, var(--fase-premenstrual) 50%, var(--texto));
+  --ok: #2c5f8a;
 }
+:root[data-paleta] rect[class*='fase-'] { stroke-width: 1px; }
+:root[data-paleta] span.amostra[class*='fase-'] { box-shadow: inset 0 0 0 1px var(--texto-fraco); }
 /* Protanopia e deuteranopia (vermelho × verde). */
 :root[data-paleta='vermelho-verde'] {
   --fase-menstrual: #aa3377;
@@ -84,6 +87,11 @@
   --fase-premenstrual: #aa4499;
   --intensidade: #555555;
 }
+/* No escuro, a intensidade e o ok das paletas precisam de tons claros (o cinza escuro some sobre #1c1c1c). */
+@media (prefers-color-scheme: dark) {
+  :root[data-paleta]:not([data-tema='claro']) { --intensidade: #989898; --ok: #6aa5d8; }
+}
+:root[data-tema='escuro'][data-paleta] { --intensidade: #989898; --ok: #6aa5d8; }
 
 /* Contraste alto: texto secundário, bordas e grade mais próximos do texto, no claro e no escuro. */
 :root[data-contraste='alto'] {
@@ -95,10 +103,19 @@
 }
 
 /* Fonte e espaçamento. */
-:root[data-fonte='legivel'] { font-family: Verdana, 'DejaVu Sans', Tahoma, 'Noto Sans', sans-serif; }
-:root[data-fonte='serifada'] { font-family: Georgia, 'Noto Serif', 'DejaVu Serif', 'Times New Roman', serif; }
+:root {
+  --fonte-legivel: Verdana, 'DejaVu Sans', Tahoma, 'Noto Sans', sans-serif;
+  --fonte-serifada: Georgia, 'Noto Serif', 'DejaVu Serif', 'Times New Roman', serif;
+}
+:root[data-fonte='legivel'] { font-family: var(--fonte-legivel); }
+:root[data-fonte='serifada'] { font-family: var(--fonte-serifada); }
 :root[data-espaco='amplo'] {
   line-height: 1.7;
   letter-spacing: 0.02em;
   word-spacing: 0.08em;
+}
+/* O navegador zera o espaçamento dos campos e botões: aqui eles herdam o da página. */
+:root[data-espaco='amplo'] :is(input, textarea, select, button) {
+  letter-spacing: inherit;
+  word-spacing: inherit;
 }

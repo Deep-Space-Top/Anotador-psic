@@ -115,7 +115,9 @@ Tela **Aparência e acessibilidade** (rodapé, rota `/aparencia`, `src/ui/aparen
 - **Tema:** igual ao aparelho, claro ou escuro. O bloco escuro existe duas vezes (`prefers-color-scheme` em `estilos.css` e `[data-tema='escuro']` em `aparencia.css`); `aparencia.test.ts` confere que são iguais. CSS de módulo não usa `prefers-color-scheme`: use os tokens.
 - **Cor principal:** azul (padrão), verde, roxo ou grafite, com tons claros no escuro (texto da primária por cima com 4,5:1).
 - **Contraste alto:** `--texto-fraco`, bordas, grade e eixo misturados com `--texto` (`color-mix`), nos dois temas.
-- **Paletas para daltonismo:** "vermelho e verde" (protanopia e deuteranopia: `#aa3377`, `#66ccee`, `#228833`, `#f0e442`, `#785ef0`, menor ΔE ≈ 38) e "azul e amarelo" (tritanopia: `#fe6100`, `#f0e442`, `#66ccee`, `#785ef0`, `#aa4499`, menor ΔE ≈ 43), escolhidas entre Okabe-Ito e Paul Tol pela maior distância mínima na simulação. Nelas, `--ok` vira a primária e os traços são a própria cor misturada com `--texto`.
+- **Paletas para daltonismo:** "vermelho e verde" (protanopia e deuteranopia: `#aa3377`, `#66ccee`, `#228833`, `#f0e442`, `#785ef0`, menor ΔE ≈ 38) e "azul e amarelo" (tritanopia: `#fe6100`, `#f0e442`, `#66ccee`, `#785ef0`, `#aa4499`, menor ΔE ≈ 43), escolhidas entre Okabe-Ito e Paul Tol pela maior distância mínima na simulação. Nelas, `--ok` fica azul fixo (`#2c5f8a` / `#6aa5d8`), a intensidade vira cinza (`#555` / `#989898`), os traços são a própria cor misturada a 50% com `--texto` e as faixas e amostras de fase ganham contorno (amarelo e ciano quase somem sobre o branco).
+- A tela abre também antes do desbloqueio (link abaixo da entrada). `public/aparencia-inicial.js` aplica os atributos antes do primeiro desenho (arquivo à parte por causa da CSP) e o `theme-color` segue a cor principal.
+- Limite conhecido: os rótulos dentro dos gráficos SVG ficam em px e não acompanham o tamanho do texto.
 
 ## 6. Componentes
 

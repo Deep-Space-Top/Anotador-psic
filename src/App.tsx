@@ -20,7 +20,7 @@ import { Aparencia } from './ui/Aparencia'
 import { PaginaFinanceiro } from './ui/financeiro/PaginaFinanceiro'
 import { Importar } from './ui/importar/Importar'
 import { useLinkDePareamento } from './ui/linkPareamento'
-import { useRota } from './ui/rotas'
+import { ir, useRota } from './ui/rotas'
 import { SyncContexto, useSincronizacaoAuto } from './ui/sincronizacaoAuto'
 import './ui/modulos.css'
 
@@ -38,6 +38,7 @@ async function pedirArmazenamentoPersistente() {
 }
 
 export default function App() {
+  const rotaAberta = useRota()
   const [cofre, setCofre] = useState<Cofre | null>(null)
   const [existe, setExiste] = useState<boolean | null>(null)
   const escondidoEm = useRef<number | null>(null)
@@ -58,7 +59,15 @@ export default function App() {
   if (existe === null) return <div className="carregando">Abrindo…</div>
 
   if (!cofre) {
+    // Aparência abre também antes do desbloqueio: quem precisa de texto maior ou mais contraste ajusta antes de digitar a senha.
+    if (rotaAberta.partes[0] === 'aparencia')
+      return (
+        <main className="conteudo">
+          <Aparencia />
+        </main>
+      )
     return (
+      <>
       <Entrada
         arm={arm}
         existe={existe}
@@ -69,6 +78,12 @@ export default function App() {
         }}
         aoApagar={() => setExiste(false)}
       />
+      <p className="rodape-entrada">
+        <button type="button" className="botao-link" onClick={() => ir('/aparencia')}>
+          Aparência e acessibilidade
+        </button>
+      </p>
+      </>
     )
   }
 
