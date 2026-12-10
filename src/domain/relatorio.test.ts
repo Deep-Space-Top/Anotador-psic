@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { documentoEmTexto, montarRelatorio, PARTES_POR_FINALIDADE, type DadosRelatorio } from './relatorio'
 import type { Paciente, Sessao } from './tipos'
 
+// Dados fictícios (o CPF é um exemplo clássico de tutorial de validação).
 const paciente: Paciente = {
   tipo: 'paciente',
   nome: 'Ana Teste',
