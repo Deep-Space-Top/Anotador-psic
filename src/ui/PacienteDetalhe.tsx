@@ -17,7 +17,7 @@ import { Importar } from './importar/Importar'
 import { Encaminhar } from './exportar/Encaminhar'
 import { Escalas } from './escalas/Escalas'
 import { useChipAtivoVisivel } from './chipAtivo'
-import { irComAviso } from './textoNaoSalvo'
+import { irComAviso, irSemAviso } from './textoNaoSalvo'
 import { useMidia } from './midia'
 import { ParaEstaSessao } from './abas/ParaEstaSessao'
 import { MedicacoesEmUso } from './abas/Resumo'
@@ -60,7 +60,7 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
   // Texto digitado e ainda não salvo nesta tela: some se a aba mudar, então pergunta antes.
   const irSeguro = (caminho: string, abaAlvo: string) => {
     if (abaAlvo !== aba) irComAviso(caminho, raiz.current)
-    else ir(caminho)
+    else irSemAviso(caminho)
   }
 
   return (
@@ -82,7 +82,7 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
           {p.status === 'encerrada' && <span className="selo">Encerrada</span>}
           {estado?.tipo === 'ativo' && (
             <span className={`selo selo-fase fase-borda-${estado.fase}`}>
-              {ROTULO_FASE[estado.fase]} · dia {estado.dia}
+              {estado.hormonal && estado.fase === 'indeterminada' ? `Dia ${estado.dia} do ciclo` : `${ROTULO_FASE[estado.fase]} · dia ${estado.dia}`}
             </span>
           )}
           {p.acompanharCiclo && p.situacaoReprodutiva !== 'ciclando' && <span className="selo">{ROTULO_SITUACAO[p.situacaoReprodutiva]}</span>}

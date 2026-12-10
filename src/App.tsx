@@ -9,7 +9,7 @@ import { Agenda } from './ui/agenda/Agenda'
 import { NavegacaoPrincipal } from './ui/NavegacaoPrincipal'
 import { secaoAtual, useSemRegistro } from './ui/navegacao'
 import { ListaLateral } from './ui/ListaLateral'
-import { irComAviso } from './ui/textoNaoSalvo'
+import { irComAviso, temTextoNaoSalvo } from './ui/textoNaoSalvo'
 import { Entrada } from './ui/Entrada'
 import { Pacientes } from './ui/Pacientes'
 import { PacienteDetalhe } from './ui/PacienteDetalhe'
@@ -138,7 +138,12 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
               <span className="rotulo-sync-curto">{rotuloSyncCurto}</span>
             </span>
           </button>
-          <button type="button" className="botao-secundario" onClick={aoBloquear} aria-label="Bloquear">
+          <button
+            type="button"
+            className="botao-secundario"
+            onClick={() => (!temTextoNaoSalvo() || confirm('Há texto não salvo nesta tela. Bloquear mesmo assim?')) && aoBloquear()}
+            aria-label="Bloquear"
+          >
             <svg className="icone-cadeado" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M7 10V7a5 5 0 0 1 10 0v3h1.5v11h-13V10H7Zm2 0h6V7a3 3 0 0 0-6 0v3Z" />
             </svg>

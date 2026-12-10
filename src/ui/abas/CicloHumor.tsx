@@ -126,7 +126,7 @@ export function CicloHumor({
   const estado = paciente.acompanharCiclo ? estadoAtual(ms, hoje, paciente.situacaoReprodutiva) : null
   // Só com ciclo ativo e sem contracepção hormonal: gestação, menopausa e "não se aplica" não têm fases a mostrar.
   const mostrarFases = estado?.tipo === 'ativo' && !estado.hormonal
-  const opcoesVisao = VISOES.filter((v) => (v.id === 'fases' ? mostrarFases : !v.soCiclo || (paciente.acompanharCiclo && estado?.tipo !== 'nao-se-aplica')))
+  const opcoesVisao = VISOES.filter((v) => (v.id === 'fases' ? mostrarFases : !v.soCiclo || (paciente.acompanharCiclo && estado?.tipo !== 'nao-se-aplica' && paciente.situacaoReprodutiva !== 'contracepcao-hormonal')))
   // Um registro por dia: o do diário da paciente vale e o da sessão completa (domain/diarioPaciente.ts).
   const regs = unificarDiario(diario.map((d) => d.dados))
   // O formulário edita só o registro da sessão; o que veio do app da paciente não é sobrescrito.
@@ -289,6 +289,8 @@ export function CicloHumor({
               const inicio = String(d.get('inicio'))
               const fim = String(d.get('fim') ?? '') || undefined
               if (fim && fim < inicio) return alert('O fim não pode ser antes do início.')
+              const repetida = ms.find((m) => m.inicio === inicio || (m.inicio < inicio && m.fim && inicio <= m.fim))
+              if (repetida) return alert(`Já há uma menstruação registrada que começa em ${formatarDia(repetida.inicio)}${repetida.fim ? ` e vai até ${formatarDia(repetida.fim)}` : ''}. Exclua ou corrija a anterior.`)
               await cofre.salvar({ tipo: 'menstruacao', pacienteId, inicio, fim, fonte: (d.get('fonte') as 'sessao' | 'diario') ?? 'sessao' })
               form.reset()
             }}
@@ -310,7 +312,7 @@ export function CicloHumor({
 
           {inicios.length > 0 && (
             <details className="historico">
-              <summary>Histórico ({inicios.length} registros)</summary>
+              <summary>Histórico ({inicios.length === 1 ? '1 registro' : `${inicios.length} registros`})</summary>
               <ul className="lista-simples">
                 {inicios.map((m, k) => {
                   const anterior = inicios[k + 1]

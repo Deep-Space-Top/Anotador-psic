@@ -153,7 +153,7 @@ export function GraficoHumor({ registros, menstruacoes, medicacoes, hoje, dias =
                   <td>{r.deprimido ?? '—'}</td>
                   <td>{r.irritavel ?? '—'}</td>
                   <td>{r.ansioso ?? '—'}</td>
-                  <td>{r.horasSono ?? '—'}</td>
+                  <td>{r.horasSono == null ? '—' : String(r.horasSono).replace('.', ',')}</td>
                   <td>{r.adesao ? ROTULO_ADESAO[r.adesao] : '—'}</td>
                 </tr>
               ))}
@@ -282,7 +282,7 @@ export function GraficoHumor({ registros, menstruacoes, medicacoes, hoje, dias =
                     <>
                       <div>Elevado {regFoco.elevado ?? '—'} · Deprimido {regFoco.deprimido ?? '—'}</div>
                       <div>Irritab. {regFoco.irritavel ?? '—'} · Ansied. {regFoco.ansioso ?? '—'}</div>
-                      <div>Sono {regFoco.horasSono ?? '—'} h{regFoco.adesao ? ` · ${ROTULO_ADESAO[regFoco.adesao]}` : ''}</div>
+                      <div>Sono {regFoco.horasSono == null ? '—' : String(regFoco.horasSono).replace('.', ',')} h{regFoco.adesao ? ` · ${ROTULO_ADESAO[regFoco.adesao]}` : ''}</div>
                       {regFoco.nota && <div className="txt-fraco">{regFoco.nota}</div>}
                     </>
                   ) : (

@@ -100,7 +100,7 @@ export function PaginaFinanceiro() {
         <div className="numero">
           <span className="numero-rotulo">Sessões</span>
           <span className="numero-valor">{resumo.sessoes}</span>
-          <span className="numero-detalhe">{`${resumo.sessoesPagas} pagas · ${resumo.sessoesPacote} de pacote · ${resumo.sessoesPendentes} não pagas`}</span>
+          <span className="numero-detalhe">{`${resumo.sessoesPagas} ${resumo.sessoesPagas === 1 ? 'paga' : 'pagas'} · ${resumo.sessoesPacote} de pacote · ${resumo.sessoesPendentes} ${resumo.sessoesPendentes === 1 ? 'não paga' : 'não pagas'}`}</span>
         </div>
       </div>
 

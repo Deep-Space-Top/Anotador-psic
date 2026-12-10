@@ -33,7 +33,8 @@ export function Agenda() {
   const [painel, setPainel] = useState<Painel>(null)
   const domingo = somarDias(segunda, 6)
   const semana = ocorrencias(dados, segunda, domingo)
-  const pendentes = ocorrencias(dados, somarDias(hoje, -30), hoje).filter((o) => o.situacao === 'pendente')
+  // A mesma janela do contador da navegação e do Resumo (90 dias), para os números baterem.
+  const pendentes = ocorrencias(dados, somarDias(hoje, -90), hoje).filter((o) => o.situacao === 'pendente')
   const amanha = somarDias(hoje, 1)
   const deAmanha = ocorrencias(dados, amanha, amanha).filter((o) => o.situacao === 'marcada')
   const ehEstaSemana = segunda === inicioDaSemana(hoje)

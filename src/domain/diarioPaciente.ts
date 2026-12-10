@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { SINTOMAS_CICLO, type EntradaDiario, type Sangramento, type SintomaCiclo } from '../convite/tipos'
-import { diferencaDias, type DiaISO } from './datas'
+import { ROTULO_SANGRAMENTO, SINTOMAS_CICLO, type EntradaDiario, type Sangramento, type SintomaCiclo } from '../convite/tipos'
+import { diferencaDias, ehDiaValido, type DiaISO } from './datas'
 import { compararSemanas, type AnalisePreMenstrual, type Dimensao } from './premenstrual'
 import type { Menstruacao, RegistroDiario } from './tipos'
 
@@ -16,6 +16,35 @@ import type { Menstruacao, RegistroDiario } from './tipos'
 /** Textos que geram os ids no cofre (ver Cofre.idDeterministico). */
 export const chaveIdDoDia = (pacienteId: string, data: DiaISO) => `diario|dia|${pacienteId}|${data}`
 export const chaveIdDaMenstruacao = (pacienteId: string, inicio: DiaISO) => `diario|menstruacao|${pacienteId}|${inicio}`
+
+const ehNivel = (v: unknown): v is 0 | 1 | 2 | 3 => v === 0 || v === 1 || v === 2 || v === 3
+const HORA = /^([01]\d|2[0-3]):[0-5]\d$/
+
+/**
+ * Quem tem o link do convite escreve na caixa: o que chega é validado campo a campo antes de entrar no
+ * prontuário. Data inválida descarta o dia; campo fora do formato é ignorado.
+ */
+export function sanearEntrada(e: unknown): EntradaDiario | null {
+  if (!e || typeof e !== 'object') return null
+  const x = e as Record<string, unknown>
+  if (x.tipo !== 'dia' || typeof x.data !== 'string' || !ehDiaValido(x.data)) return null
+  if (typeof x.preenchidoEm !== 'string' || Number.isNaN(Date.parse(x.preenchidoEm))) return null
+  const out: EntradaDiario = { tipo: 'dia', data: x.data, preenchidoEm: x.preenchidoEm }
+  for (const k of ['deprimido', 'elevado', 'irritavel', 'ansioso'] as const) if (ehNivel(x[k])) out[k] = x[k]
+  if (typeof x.horasSono === 'number' && x.horasSono >= 0 && x.horasSono <= 24) out.horasSono = x.horasSono
+  for (const k of ['deitar', 'levantar'] as const) if (typeof x[k] === 'string' && HORA.test(x[k])) out[k] = x[k]
+  if (typeof x.sangramento === 'string' && Object.hasOwn(ROTULO_SANGRAMENTO, x.sangramento)) out.sangramento = x.sangramento as Sangramento
+  if (x.sintomas && typeof x.sintomas === 'object') {
+    const s = x.sintomas as Record<string, unknown>
+    const validos = Object.fromEntries(SINTOMAS_CICLO.filter((c) => ehNivel(s[c.id])).map((c) => [c.id, s[c.id]]))
+    if (Object.keys(validos).length) out.sintomas = validos
+  }
+  if (x.adesao === 'total' || x.adesao === 'parcial' || x.adesao === 'nenhuma') out.adesao = x.adesao
+  if (typeof x.alcool === 'boolean') out.alcool = x.alcool
+  if (typeof x.drogas === 'boolean') out.drogas = x.drogas
+  if (typeof x.nota === 'string') out.nota = x.nota.slice(0, 2000)
+  return out
+}
 
 /** Converte o dia preenchido pela paciente no registro diário do prontuário. */
 export function registroDaEntrada(pacienteId: string, conviteId: string, e: EntradaDiario, hlc: string): RegistroDiario {

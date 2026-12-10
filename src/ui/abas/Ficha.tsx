@@ -162,7 +162,7 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
                   </button>
                 )}{' '}
                 {!m.fim && (
-                  <button className="botao-link" onClick={() => cofre.salvar({ ...m, fim: hoje }, id)}>
+                  <button className="botao-link" onClick={() => confirm(`Encerrar ${m.nome} hoje?`) && cofre.salvar({ ...m, fim: hoje }, id)}>
                     Encerrar hoje
                   </button>
                 )}{' '}

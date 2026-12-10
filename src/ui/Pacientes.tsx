@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { estadoAtual, ROTULO_FASE } from '../domain/ciclo'
 import { formatarDia, hojeLocal } from '../domain/datas'
 import { interpretarMenstrua } from '../domain/cadastro'
+import { nomeComparavel } from '../domain/medicacao'
 import type { Menstrua, Paciente } from '../domain/tipos'
 import { CamposCiclo } from './CamposCadastro'
 import { AgendaDeHoje } from './agenda/AgendaDeHoje'
@@ -30,10 +31,10 @@ export function Pacientes() {
   const [verEncerradas, setVerEncerradas] = useState(false)
   const hoje = hojeLocal()
 
-  const termo = busca.trim().toLowerCase()
+  const termo = nomeComparavel(busca)
   const lista = pacientes
     .filter((p) => (verEncerradas ? true : p.dados.status === 'ativa'))
-    .filter((p) => !termo || `${p.dados.nome} ${p.dados.nomeSocial ?? ''}`.toLowerCase().includes(termo))
+    .filter((p) => !termo || nomeComparavel(`${p.dados.nome} ${p.dados.nomeSocial ?? ''}`).includes(termo))
     .sort((a, b) => nomeExibido(a.dados).localeCompare(nomeExibido(b.dados), 'pt-BR'))
 
   return (
@@ -120,7 +121,7 @@ export function Pacientes() {
                     {p.status === 'encerrada' && <span className="selo">Encerrada</span>}
                     {estado?.tipo === 'ativo' && (
                       <span className={`selo selo-fase fase-borda-${estado.fase}`}>
-                        {ROTULO_FASE[estado.fase]} · dia {estado.dia}
+                        {estado.hormonal && estado.fase === 'indeterminada' ? `Dia ${estado.dia} do ciclo` : `${ROTULO_FASE[estado.fase]} · dia ${estado.dia}`}
                       </span>
                     )}
                     {fixados.some((a) => a.dados.categoria === 'risco') && <span className="selo selo-risco">Risco</span>}
