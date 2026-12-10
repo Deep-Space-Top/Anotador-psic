@@ -1078,6 +1078,13 @@ textarea {
   height: auto;
 }
 
+/* Telas largas (desktop grande e ultrawide): o conteúdo cresce para não virar uma coluna estreita no meio da tela. */
+@media (min-width: 1440px) {
+  .conteudo {
+    max-width: 1280px;
+  }
+}
+
 @media (max-width: 600px) {
   .conteudo {
     padding: 0.75rem;
