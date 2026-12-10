@@ -328,7 +328,7 @@ export function GraficoEscalas({ aplicacoes, menstruacoes, hoje, mostrarFases, i
 
       <figcaption className="grafico-legenda legenda">
         {mostrarFases && <LegendaFases fases={fasesPresentes} />}
-        {mostrarFases && <span className="legenda-item txt-fraco">faixa mais fraca = estimada (ciclo em aberto)</span>}
+        {mostrarFases && <span className="legenda-item txt-fraco">faixa clara = estimada; tracejada = prevista</span>}
         {algumRisco && (
           <span className="legenda-item">
             <span className="amostra amostra-risco" aria-hidden="true" /> ! = item 9 pontuou

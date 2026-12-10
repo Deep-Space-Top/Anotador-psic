@@ -4,13 +4,8 @@
 /* Agenda: estilos só deste módulo. Usa os tokens de src/estilos.css e o DESIGN.md. */
 
 :root {
-  --agenda-aviso: #8a5a00;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --agenda-aviso: #e0a440;
-  }
+  /* Mesmos valores de --aviso no claro e no escuro (inclusive com o tema escolhido em Aparência). */
+  --agenda-aviso: var(--aviso);
 }
 
 /* A semana em 7 colunas precisa de mais largura que o detalhe da paciente. */

@@ -54,7 +54,7 @@ Cada fase tem um **preenchimento** (área grande, como a barra ou a faixa do cic
 | Pré-menstrual | `#ee7fac` | `#e95b95` | `#e24d8b` |
 | Indeterminada | `#b8b8b8` | `#8e8e8e` | `#7a7a7a` |
 
-A ordem das cores segue a ordem do ciclo e foi validada para daltonismo. Não troque uma cor isolada: mude o conjunto e valide de novo. A intensidade (0 a 3) usa `--intensidade` (`#6a4ce2` / `#9887ef`) em 4 passos de luminância bem separados, conferidos nos dois modos. Não reaproveite o roxo da intensidade com outro sentido.
+A ordem das cores segue a ordem do ciclo. Na simulação de Machado (2009), a menor distância entre duas fases da paleta padrão é baixa na deuteranopia (ΔE ≈ 6), por isso existem as paletas alternativas da seção 5.1; os nomes das fases sempre aparecem escritos. Não troque uma cor isolada: mude o conjunto e valide de novo. A intensidade (0 a 3) usa `--intensidade` (`#6a4ce2` / `#9887ef`) em 4 passos de luminância bem separados, conferidos nos dois modos. Não reaproveite o roxo da intensidade com outro sentido.
 
 ### Tipografia
 
@@ -105,6 +105,17 @@ Use `min-width` (mobile first). O topo alinha com o mesmo contêiner do conteúd
 - Regiões que rolam: `tabindex="0"`, `role="region"` e `aria-label`.
 - Abas que trocam a rota: `aria-current="page"`, ou o padrão completo tablist/tab/tabpanel com as setas do teclado.
 - Estado da sincronização com texto ou `aria-label`, nunca só com a cor do ponto.
+
+## 5.1 Aparência e acessibilidade
+
+Tela **Aparência e acessibilidade** (rodapé, rota `/aparencia`, `src/ui/aparencia.ts` e `src/ui/aparencia.css`). As escolhas ficam no `localStorage` do aparelho, fora do cofre (não é dado clínico e precisa valer antes do desbloqueio), e são aplicadas como atributos `data-*` no `<html>` antes do primeiro desenho.
+
+- **Tamanho do texto:** 100%, 112,5%, 125%, 137,5% ou 150% na raiz. Como tudo usa `rem`, a interface inteira acompanha. A matriz de 200% continua valendo.
+- **Fonte:** padrão do sistema, "mais legível" (Verdana/DejaVu Sans) ou serifada (Georgia). **Espaço amplo:** entrelinha 1,7, `letter-spacing: 0.02em`, `word-spacing: 0.08em`.
+- **Tema:** igual ao aparelho, claro ou escuro. O bloco escuro existe duas vezes (`prefers-color-scheme` em `estilos.css` e `[data-tema='escuro']` em `aparencia.css`); `aparencia.test.ts` confere que são iguais. CSS de módulo não usa `prefers-color-scheme`: use os tokens.
+- **Cor principal:** azul (padrão), verde, roxo ou grafite, com tons claros no escuro (texto da primária por cima com 4,5:1).
+- **Contraste alto:** `--texto-fraco`, bordas, grade e eixo misturados com `--texto` (`color-mix`), nos dois temas.
+- **Paletas para daltonismo:** "vermelho e verde" (protanopia e deuteranopia: `#aa3377`, `#66ccee`, `#228833`, `#f0e442`, `#785ef0`, menor ΔE ≈ 38) e "azul e amarelo" (tritanopia: `#fe6100`, `#f0e442`, `#66ccee`, `#785ef0`, `#aa4499`, menor ΔE ≈ 43), escolhidas entre Okabe-Ito e Paul Tol pela maior distância mínima na simulação. Nelas, `--ok` vira a primária e os traços são a própria cor misturada com `--texto`.
 
 ## 6. Componentes
 

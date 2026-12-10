@@ -44,8 +44,10 @@
   background: var(--fundo);
 }
 
+/* Tema escuro: segue o sistema, a menos que a pessoa escolha "Claro" em Aparência. O mesmo bloco vale para
+   "Escuro" escolhido à mão, em aparencia.css (um teste confere que os dois são iguais). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-tema='claro']) {
     color-scheme: dark;
     --fundo: #121212;
     --superficie: #1c1c1c;
@@ -1991,4 +1993,54 @@ textarea {
 .cal-fase.prevista {
   outline: 1px dashed var(--texto-fraco);
   outline-offset: -1px;
+}
+
+/* Tela Aparência (src/ui/Aparencia.tsx). Os grupos usam os chips de visão; aqui eles quebram linha em
+   qualquer largura, porque cada opção precisa ficar visível para quem enxerga pouco. */
+.aparencia-grupo {
+  border: 0;
+  margin: 0 0 1rem;
+  padding: 0;
+  min-width: 0;
+}
+.aparencia-grupo legend {
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+  padding: 0;
+}
+.seletor-visoes.aparencia-opcoes {
+  flex-wrap: wrap;
+  overflow-x: visible;
+  background: none;
+}
+.seletor-visoes.aparencia-opcoes > .visao-botao {
+  white-space: normal;
+}
+.aparencia-caixa {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  margin-bottom: 0.75rem;
+}
+.aparencia-caixa input {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+}
+.amostra-fonte-legivel {
+  font-family: Verdana, 'DejaVu Sans', Tahoma, 'Noto Sans', sans-serif;
+}
+.amostra-fonte-serifada {
+  font-family: Georgia, 'Noto Serif', 'DejaVu Serif', 'Times New Roman', serif;
+}
+.aparencia-amostra {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+  font-size: 0.95rem;
+}
+.aparencia-amostra .amostra {
+  width: 1.25rem;
+  height: 1.25rem;
 }

@@ -1,0 +1,104 @@
+/* SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+ * SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* Preferências de aparência (src/ui/aparencia.ts, DESIGN.md seção Acessibilidade). Carregado depois de
+   estilos.css: a ordem dos blocos abaixo importa. */
+
+/* Tema escuro escolhido à mão: cópia do bloco escuro de estilos.css (aparencia.test.ts confere). */
+:root[data-tema='escuro'] {
+  color-scheme: dark;
+  --fundo: #121212;
+  --superficie: #1c1c1c;
+  --texto: #efefef;
+  --texto-fraco: #9c9c9c;
+  --borda: #343434;
+  --grade: #2a2a2a;
+  --eixo: #555555;
+  --primaria: #6aa5d8;
+  --primaria-texto: #0d1b26;
+  --perigo: #f07167;
+  /* Texto escuro sobre o vermelho claro do modo escuro (branco dava 2,9:1). */
+  --perigo-texto: #1a0f0d;
+  --ok: #5bd16d;
+  --risco-fundo: #3a1d1b;
+  --alergia-fundo: #3a2c14;
+  --alergia-borda: #e0a440;
+  --borda-campo: #757575;
+  --aviso: #e0a440;
+  --traco-menstrual: #338ced;
+  --traco-folicular: #e76624;
+  --traco-ovulatoria: #00a888;
+  --traco-lutea: #d28e05;
+  --traco-premenstrual: #e24d8b;
+  --traco-indeterminada: #7a7a7a;
+  --fase-menstrual: #338ced;
+  --fase-folicular: #e76624;
+  --fase-ovulatoria: #00a888;
+  --fase-lutea: #d28e05;
+  --fase-premenstrual: #e24d8b;
+  --fase-indeterminada: #7a7a7a;
+  --intensidade: #9887ef;
+  --marca-humor: #d6d6d6;
+  --marca-sono: #8a8a8a;
+}
+
+/* Cor principal. No escuro, tons claros com texto escuro por cima (contraste de 4,5:1 nos botões). */
+:root[data-cor='verde'] { --primaria: #2f6b3a; }
+:root[data-cor='roxo'] { --primaria: #5b3f8f; }
+:root[data-cor='grafite'] { --primaria: #3f4a55; }
+@media (prefers-color-scheme: dark) {
+  :root[data-cor='verde']:not([data-tema='claro']) { --primaria: #6cc283; }
+  :root[data-cor='roxo']:not([data-tema='claro']) { --primaria: #b39ae8; }
+  :root[data-cor='grafite']:not([data-tema='claro']) { --primaria: #a9b6c2; }
+}
+:root[data-tema='escuro'][data-cor='verde'] { --primaria: #6cc283; }
+:root[data-tema='escuro'][data-cor='roxo'] { --primaria: #b39ae8; }
+:root[data-tema='escuro'][data-cor='grafite'] { --primaria: #a9b6c2; }
+
+/* Paletas para daltonismo: as cinco fases com a maior distância mínima de cor na simulação de Machado
+   (2009) para cada tipo, entre as paletas de Okabe-Ito e Paul Tol. "Ok" vira a cor principal (azul),
+   para não depender de verde × vermelho. Os traços escurecem a própria cor, no claro e no escuro. */
+:root[data-paleta] {
+  --traco-menstrual: color-mix(in srgb, var(--fase-menstrual) 70%, var(--texto));
+  --traco-folicular: color-mix(in srgb, var(--fase-folicular) 70%, var(--texto));
+  --traco-ovulatoria: color-mix(in srgb, var(--fase-ovulatoria) 70%, var(--texto));
+  --traco-lutea: color-mix(in srgb, var(--fase-lutea) 70%, var(--texto));
+  --traco-premenstrual: color-mix(in srgb, var(--fase-premenstrual) 70%, var(--texto));
+  --ok: var(--primaria);
+}
+/* Protanopia e deuteranopia (vermelho × verde). */
+:root[data-paleta='vermelho-verde'] {
+  --fase-menstrual: #aa3377;
+  --fase-folicular: #66ccee;
+  --fase-ovulatoria: #228833;
+  --fase-lutea: #f0e442;
+  --fase-premenstrual: #785ef0;
+  --intensidade: #555555;
+}
+/* Tritanopia (azul × amarelo). */
+:root[data-paleta='azul-amarelo'] {
+  --fase-menstrual: #fe6100;
+  --fase-folicular: #f0e442;
+  --fase-ovulatoria: #66ccee;
+  --fase-lutea: #785ef0;
+  --fase-premenstrual: #aa4499;
+  --intensidade: #555555;
+}
+
+/* Contraste alto: texto secundário, bordas e grade mais próximos do texto, no claro e no escuro. */
+:root[data-contraste='alto'] {
+  --texto-fraco: color-mix(in srgb, var(--texto) 85%, var(--fundo));
+  --borda: color-mix(in srgb, var(--texto) 55%, var(--fundo));
+  --borda-campo: color-mix(in srgb, var(--texto) 75%, var(--fundo));
+  --grade: color-mix(in srgb, var(--texto) 30%, var(--fundo));
+  --eixo: color-mix(in srgb, var(--texto) 65%, var(--fundo));
+}
+
+/* Fonte e espaçamento. */
+:root[data-fonte='legivel'] { font-family: Verdana, 'DejaVu Sans', Tahoma, 'Noto Sans', sans-serif; }
+:root[data-fonte='serifada'] { font-family: Georgia, 'Noto Serif', 'DejaVu Serif', 'Times New Roman', serif; }
+:root[data-espaco='amplo'] {
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+  word-spacing: 0.08em;
+}
