@@ -1,7 +1,7 @@
-import { useState } from 'react'
-import { estadoAtual, ROTULO_FASE, segmentosDeFase } from '../../domain/ciclo'
+import { useEffect, useRef, useState } from 'react'
+import { estadoAtual } from '../../domain/ciclo'
 import { diferencaDias, formatarDia, hojeLocal, somarDias } from '../../domain/datas'
-import { mediasPorFase } from '../../domain/humor'
+import { diasSemRegistro } from '../../domain/humor'
 import { analisarPreMenstrual, DIMENSOES, ROTULO_DIMENSAO } from '../../domain/premenstrual'
 import type { Nivel, Paciente, RegistroDiario } from '../../domain/tipos'
 import { Campo, Dia, Secao, Vazio } from '../comum'
@@ -58,16 +58,27 @@ function SeletorNivel({ nome, rotulo, valor }: { nome: string; rotulo: string; v
 
 const fmt = (v: number | null, casas = 1) => (v === null ? '—' : v.toFixed(casas).replace('.', ','))
 
+const DATA_ISO = /^\d{4}-\d{2}-\d{2}$/
+
 export function CicloHumor({
+  pedido = 'inicial',
   pacienteId,
   paciente,
   abrirRegistro = false,
   diaInicial = null,
+  foco = null,
+  desde = null,
 }: {
+  /** Identifica cada pedido da barra de ações; muda a cada toque e dispara a rolagem para o formulário. */
+  pedido?: string
   pacienteId: string
   paciente: Paciente
   abrirRegistro?: boolean
   diaInicial?: string | null
+  /** `menstruacao`: a barra de ações pediu o formulário de menstruação. */
+  foco?: string | null
+  /** Data da última sessão: com ela, o registro abre em hoje e mostra quantos dias faltam desde então. */
+  desde?: string | null
 }) {
   const cofre = useCofre()
   const menstruacoes = useRegistros('menstruacao', pacienteId)
@@ -76,9 +87,31 @@ export function CicloHumor({
   const hoje = hojeLocal()
   const [dias, setDias] = useState(60)
   const [visao, setVisao] = useState<Visao>('linha')
-  const diaValido = diaInicial && /^\d{4}-\d{2}-\d{2}$/.test(diaInicial) && diaInicial <= hoje ? diaInicial : hoje
-  const [dataRegistro, setDataRegistro] = useState(diaValido)
+  const desdeValido = desde && DATA_ISO.test(desde) && desde < hoje ? desde : null
+  const diaValido = diaInicial && DATA_ISO.test(diaInicial) && diaInicial <= hoje ? diaInicial : hoje
+  const [dataRegistro, setDataRegistro] = useState(desdeValido ? hoje : diaValido)
   const [registroAberto, setRegistroAberto] = useState(abrirRegistro)
+  // Um pedido novo da barra abre o registro, sem trocar a data nem apagar o que já está escrito.
+  const [pedidoVisto, setPedidoVisto] = useState(pedido)
+  if (pedido !== pedidoVisto) {
+    setPedidoVisto(pedido)
+    if (abrirRegistro) setRegistroAberto(true)
+  }
+  const registroRef = useRef<HTMLDivElement>(null)
+  const menstruacaoRef = useRef<HTMLDivElement>(null)
+  const inicioRef = useRef<HTMLInputElement>(null)
+
+  // Cada pedido da barra desce até o formulário pedido e põe o foco no primeiro campo. Não remonta a aba:
+  // a data e o texto que já estão na tela ficam como estão.
+  useEffect(() => {
+    if (foco === 'menstruacao' && menstruacaoRef.current) {
+      menstruacaoRef.current.scrollIntoView({ block: 'start' })
+      inicioRef.current?.focus({ preventScroll: true })
+    } else if (abrirRegistro) {
+      // Depois de desenhar o formulário, para a rolagem pousar nele e não no botão que o abre.
+      requestAnimationFrame(() => registroRef.current?.scrollIntoView({ block: 'start' }))
+    }
+  }, [pedido, foco, abrirRegistro])
 
   const ms = menstruacoes.map((m) => m.dados)
   // Com contracepção hormonal, as fases naturais não se aplicam: ficam de fora as visões e marcações de fase.
@@ -90,7 +123,7 @@ export function CicloHumor({
   const existente = diario.find((d) => d.dados.data === dataRegistro)
   const inicios = [...menstruacoes].sort((a, b) => (a.dados.inicio < b.dados.inicio ? 1 : -1))
   const pm = paciente.acompanharCiclo ? analisarPreMenstrual(ms, regs) : null
-  const medias = paciente.acompanharCiclo ? mediasPorFase(regs, segmentosDeFase(ms, somarDias(hoje, -365), hoje)) : []
+  const faltam = desdeValido ? diasSemRegistro(desdeValido, hoje, regs.map((r) => r.data)) : null
 
   return (
     <div>
@@ -103,6 +136,7 @@ export function CicloHumor({
         </Secao>
       )}
 
+      <div ref={registroRef} className="ancora">
       <Secao titulo="Registro do dia">
         {!registroAberto ? (
           <div>
@@ -140,7 +174,7 @@ export function CicloHumor({
             if ((e.nativeEvent as SubmitEvent).submitter?.getAttribute('data-ir') === 'anterior') setDataRegistro(somarDias(dataRegistro, -1))
           }}
         >
-          <div className="linha">
+          <div className="linha linha-dia-fonte">
             <div className="dia-registro">
               <button type="button" className="botao-secundario" aria-label="Dia anterior" onClick={() => setDataRegistro(somarDias(dataRegistro, -1))}>
                 ‹
@@ -165,6 +199,13 @@ export function CicloHumor({
               </select>
             </Campo>
           </div>
+          {desdeValido && faltam !== null && (
+            <p className="nota aviso-lacuna">
+              {faltam > 0
+                ? `Desde ${formatarDia(desdeValido)} faltam ${faltam} ${faltam === 1 ? 'dia' : 'dias'} sem registro.`
+                : `Desde ${formatarDia(desdeValido)} já há registro em todos os dias.`}
+            </p>
+          )}
           {existente && <p className="txt-fraco nota">Editando o registro de {formatarDia(dataRegistro)}. Salvar substitui o anterior.</p>}
           <div className="grade-niveis">
             <SeletorNivel nome="elevado" rotulo="Humor elevado (mais alto do dia)" valor={existente?.dados.elevado} />
@@ -215,8 +256,10 @@ export function CicloHumor({
         </form>
         )}
       </Secao>
+      </div>
 
       {paciente.acompanharCiclo && (
+        <div ref={menstruacaoRef} className="ancora">
         <Secao titulo="Menstruação">
           <form
             className="linha-form"
@@ -232,7 +275,7 @@ export function CicloHumor({
             }}
           >
             <Campo rotulo="Início da menstruação">
-              <input type="date" name="inicio" max={hoje} defaultValue={hoje} required />
+              <input ref={inicioRef} type="date" name="inicio" max={hoje} defaultValue={hoje} required />
             </Campo>
             <Campo rotulo="Fim (opcional)">
               <input type="date" name="fim" max={hoje} />
@@ -272,6 +315,7 @@ export function CicloHumor({
             </details>
           )}
         </Secao>
+        </div>
       )}
 
       <Secao
@@ -298,47 +342,13 @@ export function CicloHumor({
       </Secao>
 
 
-      {mostrarFases && medias.length > 0 && (
-        <Secao titulo="Médias por fase (últimos 12 meses)">
-          <div className="tabela-rolagem" tabIndex={0} role="region" aria-label="Médias por fase, tabela com rolagem">
-            <table className="tabela">
-              <thead>
-                <tr>
-                  <th>Fase</th>
-                  <th>Dias</th>
-                  <th>Deprimido</th>
-                  <th>Elevado</th>
-                  <th>Irritab.</th>
-                  <th>Ansied.</th>
-                  <th>Sono (h)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {medias.map((m) => (
-                  <tr key={m.fase}>
-                    <td>
-                      <span className={`amostra fase-${m.fase}`} /> {ROTULO_FASE[m.fase]}
-                    </td>
-                    <td>{m.dias}</td>
-                    <td>{fmt(m.deprimido)}</td>
-                    <td>{fmt(m.elevado)}</td>
-                    <td>{fmt(m.irritavel)}</td>
-                    <td>{fmt(m.ansioso)}</td>
-                    <td>{fmt(m.horasSono)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Secao>
-      )}
-
       {pm && pm.ciclos.length > 0 && (
         <Secao titulo="Semana pré-menstrual × pós-menstrual (adaptado do C-PASS)">
           <p className="txt-fraco nota">
             Compara os dias −7 a −1 antes de cada menstruação com os dias 4 a 10 do ciclo seguinte. Um ciclo conta como alterado quando alguma dimensão sobe 30% da
             escala, chega a moderado antes e fica em leve ou menos depois. {pm.ciclosAvaliaveis} de {pm.ciclos.length} ciclos têm registros suficientes.
           </p>
+          <p className="txt-fraco nota">Escala: 0 nada · 1 leve · 2 moderado · 3 grave. Cada número é a média dos dias do período.</p>
           <div className="tabela-rolagem" tabIndex={0} role="region" aria-label="Semana pré e pós-menstrual, tabela com rolagem">
             <table className="tabela">
               <thead>

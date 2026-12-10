@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { faseNaData, ROTULO_FASE } from '../../domain/ciclo'
 import { formatarDia, hojeLocal } from '../../domain/datas'
 import type { NivelRisco, Paciente, Sessao } from '../../domain/tipos'
@@ -110,7 +110,23 @@ function FormularioSessao({
   )
 }
 
-export function Sessoes({ pacienteId, paciente, abrirNova = false }: { pacienteId: string; paciente: Paciente; abrirNova?: boolean }) {
+/** Data da sessão anterior à de `dia`, entre as sessões já registradas. */
+function anteriorA(ordenadas: { dados: Sessao }[], dia: string): string | undefined {
+  return ordenadas.map((s) => s.dados.data).find((d) => d < dia)
+}
+
+export function Sessoes({
+  pedido = 'inicial',
+  pacienteId,
+  paciente,
+  abrirNova = false,
+}: {
+  /** Identifica cada pedido "Nova sessão" da barra: a aba reage a ele sem ser montada de novo. */
+  pedido?: string
+  pacienteId: string
+  paciente: Paciente
+  abrirNova?: boolean
+}) {
   const cofre = useCofre()
   const sessoes = useRegistros('sessao', pacienteId)
   const restritos = useRegistros('restrito', pacienteId)
@@ -118,12 +134,26 @@ export function Sessoes({ pacienteId, paciente, abrirNova = false }: { pacienteI
   const [editando, setEditando] = useState<string | null>(null)
   const [novaAberta, setNovaAberta] = useState(sessoes.length === 0 || abrirNova)
   const [salva, setSalva] = useState<Sessao | null>(null)
+  const raiz = useRef<HTMLDivElement>(null)
+  // Um pedido novo abre o formulário sem apagar o que já foi escrito nele.
+  const [pedidoVisto, setPedidoVisto] = useState(pedido)
+  if (pedido !== pedidoVisto) {
+    setPedidoVisto(pedido)
+    if (abrirNova) setNovaAberta(true)
+  }
+
+  // E leva a rolagem e o foco até a evolução.
+  useEffect(() => {
+    if (!abrirNova || !novaAberta) return
+    raiz.current?.scrollIntoView({ block: 'start' })
+    raiz.current?.querySelector<HTMLTextAreaElement>('textarea[name=resumo]')?.focus({ preventScroll: true })
+  }, [pedido, novaAberta, abrirNova])
   const ordenadas = [...sessoes].sort((a, b) => (a.dados.data < b.dados.data ? 1 : -1))
   const sessaoEditada = editando ? cofre.obter(editando, 'sessao')?.dados : undefined
   const ultimoPlano = ordenadas.map((s) => s.dados).find((s) => s.plano)
 
   return (
-    <div>
+    <div ref={raiz} className="ancora">
       <Secao
         titulo="Evolução das sessões"
         acao={
@@ -143,11 +173,17 @@ export function Sessoes({ pacienteId, paciente, abrirNova = false }: { pacienteI
         {salva && (
           <div className="aviso-pos-sessao" role="status">
             <span>Sessão de {formatarDia(salva.data)} salva.</span>
-            <button className="botao-secundario" onClick={() => ir(`/paciente/${pacienteId}/ciclo?registrar=dia&dia=${salva.data}&t=${Date.now()}`)}>
-              Registrar humor desde {formatarDia(salva.data)}
-            </button>
+            {anteriorA(ordenadas, salva.data) ? (
+              <button className="botao-secundario" onClick={() => ir(`/paciente/${pacienteId}/ciclo?registrar=dia&desde=${anteriorA(ordenadas, salva.data)}&t=${Date.now()}`)}>
+                Registrar humor desde {formatarDia(anteriorA(ordenadas, salva.data) as string)}
+              </button>
+            ) : (
+              <button className="botao-secundario" onClick={() => ir(`/paciente/${pacienteId}/ciclo?registrar=dia&t=${Date.now()}`)}>
+                Registrar humor
+              </button>
+            )}
             {paciente.acompanharCiclo && (
-              <button className="botao-secundario" onClick={() => ir(`/paciente/${pacienteId}/ciclo?t=${Date.now()}`)}>
+              <button className="botao-secundario" onClick={() => ir(`/paciente/${pacienteId}/ciclo?foco=menstruacao&t=${Date.now()}`)}>
                 Registrar menstruação
               </button>
             )}

@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react'
 import { estadoAtual, ROTULO_FASE } from '../domain/ciclo'
 import { hojeLocal } from '../domain/datas'
 import { ROTULO_SITUACAO } from '../domain/tipos'
@@ -20,6 +21,8 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
   const cofre = useCofre()
   useVersaoCofre()
   const { params } = useRota()
+  const [editando, setEditando] = useState(false)
+  const raiz = useRef<HTMLDivElement>(null)
   const item = cofre.obter(id, 'paciente')
   const alergias = useRegistros('alergia', id)
   const alertas = useRegistros('alerta', id)
@@ -28,18 +31,33 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
   if (!item) {
     return (
       <p className="aviso">
-        Paciente não encontrada. <button className="botao-link" onClick={() => ir('/')}>Voltar à lista</button>
+        Cadastro não encontrado. <button className="botao-link" onClick={() => ir('/')}>Voltar à lista</button>
       </p>
     )
   }
   const p = item.dados
   const estado = p.acompanharCiclo ? estadoAtual(menstruacoes.map((m) => m.dados), hojeLocal(), p.situacaoReprodutiva) : null
-  // `t` muda a cada pedido de registro: as abas recebem uma chave nova e abrem o formulário certo.
+  // `t` muda a cada pedido da barra de ações. A aba que já está aberta reage ao pedido sem ser montada de novo,
+  // para não apagar um texto que a profissional esteja escrevendo.
   const pedido = params.get('t') ?? 'inicial'
 
+  // Texto digitado e ainda não salvo nesta tela: some se a aba mudar, então pergunta antes.
+  const temTextoNaoSalvo = () =>
+    [...(raiz.current?.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>('textarea, input[type=text], input:not([type])') ?? [])].some(
+      (el) => el.value.trim() !== '' && el.value !== el.defaultValue,
+    )
+  const irSeguro = (caminho: string, abaAlvo: string) => {
+    if (abaAlvo !== aba && temTextoNaoSalvo() && !confirm('Há texto não salvo nesta aba. Sair mesmo assim?')) return
+    ir(caminho)
+  }
+
   return (
-    <div>
-      <button type="button" className="botao-link" onClick={() => ir('/')}>
+    <div
+      ref={raiz}
+      onFocus={(e) => /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && setEditando(true)}
+      onBlur={(e) => /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && setEditando(false)}
+    >
+      <button type="button" className="botao-link" onClick={() => irSeguro('/', '')}>
         ← Pacientes
       </button>
       <header className="cabecalho-paciente">
@@ -72,15 +90,15 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
           ))}
       </header>
 
-      <nav className="acoes-paciente" aria-label="Registrar">
-        <button type="button" className="botao" onClick={() => ir(`/paciente/${id}/sessoes?nova=1&t=${Date.now()}`)}>
+      <nav className={`acoes-paciente${editando ? ' oculta' : ''}`} aria-label="Registrar">
+        <button type="button" className="botao" onClick={() => irSeguro(`/paciente/${id}/sessoes?nova=1&t=${Date.now()}`, 'sessoes')}>
           Nova sessão
         </button>
-        <button type="button" className="botao-secundario" onClick={() => ir(`/paciente/${id}/ciclo?registrar=dia&t=${Date.now()}`)}>
-          Registrar humor
+        <button type="button" className="botao-secundario" onClick={() => irSeguro(`/paciente/${id}/ciclo?registrar=dia&t=${Date.now()}`, 'ciclo')}>
+          Registrar dia
         </button>
         {p.acompanharCiclo && (
-          <button type="button" className="botao-secundario" onClick={() => ir(`/paciente/${id}/ciclo?t=${Date.now()}`)}>
+          <button type="button" className="botao-secundario" onClick={() => irSeguro(`/paciente/${id}/ciclo?foco=menstruacao&t=${Date.now()}`, 'ciclo')}>
             Menstruação
           </button>
         )}
@@ -93,7 +111,7 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
             type="button"
             aria-current={aba === a.id ? 'page' : undefined}
             className={aba === a.id ? 'aba ativa' : 'aba'}
-            onClick={() => ir(`/paciente/${id}/${a.id}`)}
+            onClick={() => irSeguro(`/paciente/${id}/${a.id}`, a.id)}
           >
             <span className="rotulo-longo">{a.rotulo}</span>
             <span className="rotulo-curto">{'curto' in a ? a.curto : a.rotulo}</span>
@@ -102,9 +120,16 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
       </nav>
 
       {aba === 'resumo' && <Resumo pacienteId={id} paciente={p} />}
-      {aba === 'sessoes' && <Sessoes key={pedido} pacienteId={id} paciente={p} abrirNova={params.get('nova') === '1'} />}
+      {aba === 'sessoes' && <Sessoes pedido={pedido} pacienteId={id} paciente={p} abrirNova={params.get('nova') === '1'} />}
       {aba === 'ciclo' && (
-        <CicloHumor key={pedido} pacienteId={id} paciente={p} abrirRegistro={params.get('registrar') === 'dia'} diaInicial={params.get('dia')} />
+        <CicloHumor
+          pedido={pedido}
+          pacienteId={id}
+          paciente={p}
+          abrirRegistro={params.get('registrar') === 'dia'}
+          foco={params.get('foco')}
+          desde={params.get('desde')}
+        />
       )}
       {aba === 'ficha' && <Ficha pacienteId={id} paciente={p} />}
     </div>

@@ -76,12 +76,12 @@ A ordem das cores segue a ordem do ciclo e foi validada para daltonismo. Não tr
 
 | Faixa | Largura | Layout |
 |---|---|---|
-| Compacto | 320–399 | uma coluna, abas em grade de 4 com rótulos curtos, topo com ícones |
+| Compacto | 320–399 | uma coluna, abas em uma linha com rolagem horizontal e rótulos curtos, topo com ícones |
 | Celular | 400–599 | uma coluna, abas fixas abaixo do topo, barra de ações no rodapé |
 | Tablet | 600–1199 | uma coluna larga e grades de 2 colunas nos formulários e no Resumo |
 | Desktop | 1200–1799 | lista de pacientes lateral (280–320 px) e detalhe até 960 px |
 | Largo | ≥ 1800 | lista lateral, detalhe e coluna de resumo clínico fixo (fase, alertas, alergias, medicações) |
-| Baixo | altura < 500 | celular deitado: topo não fixo, só as abas fixas |
+| Baixo | altura < 500 | celular deitado: hoje o topo continua fixo, o que come a primeira tela; a rodada 3 decide se deixa de ser fixo |
 
 Use `min-width` (mobile first). O topo alinha com o mesmo contêiner do conteúdo. Nenhum elemento pode passar da largura da tela: tabela e gráfico rolam dentro do próprio contêiner, com foco pelo teclado e rótulos fixos fora da área que rola.
 

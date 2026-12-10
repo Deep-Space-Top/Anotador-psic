@@ -90,6 +90,7 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
   else conteudo = <Pacientes />
 
   const rotuloSync = !sync.relay ? 'Sem sincronização' : sync.rodando ? 'Sincronizando…' : sync.erro ? 'Erro ao sincronizar' : 'Sincronizado'
+  const rotuloSyncCurto = !sync.relay ? 'Local' : sync.rodando ? 'Sincronizando…' : sync.erro ? 'Erro' : 'Sincronizado'
 
   return (
     <SyncContexto.Provider value={sync}>
@@ -106,7 +107,10 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
             aria-label={rotuloSync}
           >
             <span className="ponto-sync" aria-hidden="true" />
-            <span className="texto-sync">{rotuloSync}</span>
+            <span className="texto-sync">
+              <span className="rotulo-sync-longo">{rotuloSync}</span>
+              <span className="rotulo-sync-curto">{rotuloSyncCurto}</span>
+            </span>
           </button>
           <button type="button" className="botao-secundario" onClick={aoBloquear} aria-label="Bloquear">
             <svg className="icone-cadeado" viewBox="0 0 24 24" aria-hidden="true" focusable="false">

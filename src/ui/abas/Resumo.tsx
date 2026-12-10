@@ -1,6 +1,6 @@
 import { analisarPreMenstrual, ROTULO_DIMENSAO } from '../../domain/premenstrual'
 import { detectarSinais, ROTULO_SINAL } from '../../domain/humor'
-import { hojeLocal } from '../../domain/datas'
+import { diferencaDias, hojeLocal } from '../../domain/datas'
 import type { Paciente } from '../../domain/tipos'
 import { Dia, Secao, Vazio } from '../comum'
 import { useRegistros } from '../contexto'
@@ -69,7 +69,14 @@ export function Resumo({ pacienteId, paciente }: { pacienteId: string; paciente:
             {agruparSinais(sinais).map((g) => (
               <li key={g.chave}>
                 <strong>{ROTULO_SINAL[g.tipo]}</strong>: {g.descricao} (
-                {g.periodos.map((p) => (p.fim !== p.inicio ? `${dataCurta(p.inicio, hoje)} a ${dataCurta(p.fim, hoje)}` : dataCurta(p.inicio, hoje))).join('; ')})
+                {g.periodos
+                  .map((p) => {
+                    const dias = diferencaDias(p.fim, p.inicio) + 1
+                    const quando = p.fim !== p.inicio ? `${dataCurta(p.inicio, hoje)} a ${dataCurta(p.fim, hoje)}` : dataCurta(p.inicio, hoje)
+                    return `${quando}, ${dias} ${dias === 1 ? 'dia' : 'dias'}`
+                  })
+                  .join('; ')}
+                )
               </li>
             ))}
           </ul>
