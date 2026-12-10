@@ -5,6 +5,7 @@ import type { Paciente } from '../../domain/tipos'
 import { Dia, Secao, Vazio } from '../comum'
 import { useRegistros } from '../contexto'
 import { ir } from '../rotas'
+import { ComplementosResumo } from '../alertas/ComplementosResumo'
 
 export function Resumo({ pacienteId, paciente }: { pacienteId: string; paciente: Paciente }) {
   const medicacoes = useRegistros('medicacao', pacienteId)
@@ -34,6 +35,8 @@ export function Resumo({ pacienteId, paciente }: { pacienteId: string; paciente:
           </ul>
         )}
       </Secao>
+
+      <ComplementosResumo pacienteId={pacienteId} paciente={paciente} />
 
       <Secao titulo="Sinais para avaliar">
         {sinais.length === 0 && !pm?.padraoConsistente ? (

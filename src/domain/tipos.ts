@@ -24,6 +24,8 @@ export interface Paciente {
   acompanharCiclo: boolean
   situacaoReprodutiva: SituacaoReprodutiva
   situacaoDesde?: DiaISO
+  /** Histórico de transtorno bipolar, mania/hipomania ou psicose pós-parto (usado nos alertas de medicação e fase reprodutiva). Ausente = não informado. */
+  historicoHumorElevado?: boolean
   status: 'ativa' | 'encerrada'
   encerramento?: { data: DiaISO; motivo: string; encaminhamento?: string }
 }
@@ -106,6 +108,22 @@ export interface RegistroDiario {
   fonte: 'paciente' | 'retrospectivo'
 }
 
+/** Uma aplicação de escala de rastreio (PHQ-9 ou GAD-7). A pontuação não é gravada: sai de `respostas`. */
+export interface AplicacaoEscala {
+  tipo: 'escala'
+  pacienteId: string
+  escala: 'phq9' | 'gad7'
+  data: DiaISO
+  /** Uma resposta por item, de 0 (nenhuma vez) a 3 (quase todos os dias). */
+  respostas: Nivel[]
+  /** Pergunta final de dificuldade funcional (não entra na soma). */
+  dificuldade?: Nivel
+  modo: 'sessao' | 'autopreenchida'
+  observacao?: string
+  /** Alerta de risco criado a partir desta aplicação (item 9 do PHQ-9 acima de 0). */
+  alertaId?: string
+}
+
 export type Registro =
   | Paciente
   | Medicacao
@@ -115,6 +133,7 @@ export type Registro =
   | RegistroRestrito
   | Menstruacao
   | RegistroDiario
+  | AplicacaoEscala
 
 export type TipoRegistro = Registro['tipo']
 

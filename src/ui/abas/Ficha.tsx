@@ -290,7 +290,7 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
           className="botao-perigo"
           onClick={async () => {
             if (prompt(`Para excluir ${paciente.nome} e todos os registros dela, digite EXCLUIR`) !== 'EXCLUIR') return
-            const tipos = ['medicacao', 'alergia', 'alerta', 'sessao', 'restrito', 'menstruacao', 'diario'] as const
+            const tipos = ['medicacao', 'alergia', 'alerta', 'sessao', 'restrito', 'menstruacao', 'diario', 'escala'] as const
             for (const t of tipos) for (const item of cofre.listar(t)) if (item.dados.pacienteId === pacienteId) await cofre.excluir(item.id)
             await cofre.excluir(pacienteId)
             ir('/')

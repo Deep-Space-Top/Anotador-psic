@@ -8,11 +8,13 @@ import { Resumo } from './abas/Resumo'
 import { Sessoes } from './abas/Sessoes'
 import { CicloHumor } from './abas/CicloHumor'
 import { Ficha } from './abas/Ficha'
+import { Escalas } from './escalas/Escalas'
 
 const ABAS = [
   { id: 'resumo', rotulo: 'Resumo' },
   { id: 'sessoes', rotulo: 'Sessões' },
   { id: 'ciclo', rotulo: 'Ciclo e humor' },
+  { id: 'escalas', rotulo: 'Escalas' },
   { id: 'ficha', rotulo: 'Ficha' },
 ] as const
 
@@ -78,6 +80,7 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
       {aba === 'resumo' && <Resumo pacienteId={id} paciente={p} />}
       {aba === 'sessoes' && <Sessoes pacienteId={id} paciente={p} />}
       {aba === 'ciclo' && <CicloHumor pacienteId={id} paciente={p} />}
+      {aba === 'escalas' && <Escalas pacienteId={id} paciente={p} />}
       {aba === 'ficha' && <Ficha pacienteId={id} paciente={p} />}
     </div>
   )

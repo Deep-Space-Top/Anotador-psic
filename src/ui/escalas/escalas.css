@@ -1,0 +1,303 @@
+/* Escalas de rastreio (PHQ-9, GAD-7). Usa só os tokens de estilos.css; --aviso e --borda-campo têm reserva até o PR de design. */
+
+.acoes-escala {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+.form-escala-topo h4 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.form-escala-topo .nota {
+  margin: 0.25rem 0 0;
+}
+
+.enunciado-escala {
+  margin: 0;
+  font-weight: 600;
+}
+
+.itens-escala {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.item-escala {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.item-escala legend {
+  padding: 0;
+  margin-bottom: 0.4rem;
+  line-height: 1.35;
+}
+
+.item-num {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.item-sem-resposta legend {
+  color: var(--perigo);
+}
+
+/* Quatro respostas: 2 x 2 no celular, uma linha a partir de 600 px. */
+.opcoes-escala {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+@media (min-width: 600px) {
+  .opcoes-escala {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.opcoes-escala label {
+  position: relative;
+  display: block;
+}
+
+.opcoes-escala input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+}
+
+.opcoes-escala label > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+  min-height: 2.75rem;
+  height: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  padding: 0.35rem 0.4rem;
+  border: 1px solid var(--borda-campo, #8a857c);
+  border-radius: 8px;
+  font-size: 0.875rem;
+  line-height: 1.25;
+  cursor: pointer;
+  background: var(--superficie);
+}
+
+.opcoes-escala .opcao-valor {
+  color: var(--texto-fraco);
+  font-variant-numeric: tabular-nums;
+}
+
+.opcoes-escala input:checked + span {
+  background: var(--primaria);
+  color: var(--primaria-texto);
+  border-color: var(--primaria);
+}
+
+.opcoes-escala input:checked + span .opcao-valor {
+  color: inherit;
+}
+
+.opcoes-escala input:focus-visible + span {
+  outline: 2px solid var(--primaria);
+  outline-offset: 2px;
+}
+
+.aviso-risco-item,
+.aviso-salvo-risco,
+.sinal-risco {
+  background: var(--risco-fundo);
+  border-left: 4px solid var(--perigo);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  margin: 0.5rem 0 0;
+}
+
+.total-escala {
+  font-variant-numeric: tabular-nums;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+}
+
+.aviso-salvo {
+  border-left: 4px solid var(--ok);
+  background: var(--fundo);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.aviso-salvo p {
+  margin: 0.15rem 0;
+}
+
+.aviso-salvo-risco {
+  border-left-color: var(--perigo);
+  background: var(--risco-fundo);
+  margin: 0 0 0.75rem;
+}
+
+.sinal-escala {
+  border-left: 4px solid var(--aviso, #8a5a00);
+  padding: 0.25rem 0.75rem;
+  margin: 0.75rem 0 0;
+}
+
+/* Gráfico */
+.grafico-area-escalas {
+  position: relative;
+  touch-action: pan-y;
+}
+
+.grafico-svg .linha-escala {
+  fill: none;
+  stroke: var(--marca-humor);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.grafico-svg .ponto-escala {
+  fill: var(--superficie);
+  stroke: var(--marca-humor);
+  stroke-width: 2;
+}
+
+.grafico-svg .ponto-risco {
+  fill: var(--perigo);
+  stroke: var(--superficie);
+}
+
+.grafico-svg .marca-risco {
+  fill: var(--perigo);
+  font-weight: 700;
+}
+
+.grafico-svg .linha-foco {
+  stroke: var(--texto);
+  stroke-opacity: 0.35;
+  stroke-width: 1;
+}
+
+.grafico-svg .janela-foco path {
+  stroke: var(--texto);
+  stroke-width: 1.5;
+}
+
+.amostra-risco {
+  background: var(--perigo);
+  border-radius: 999px;
+}
+
+.dica-risco {
+  color: var(--perigo);
+  font-weight: 600;
+}
+
+/* Lista de aplicações */
+.lista-aplicacoes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.aplicacao {
+  border-top: 1px solid var(--grade);
+  padding-top: 0.75rem;
+}
+
+.aplicacao:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.aplicacao-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+}
+
+.aplicacao-total {
+  font-variant-numeric: tabular-nums;
+}
+
+.aplicacao-detalhe {
+  font-size: 0.875rem;
+  margin-top: 0.15rem;
+}
+
+/* Faixa de gravidade: texto + borda (cor não é a única pista). */
+.selo-faixa {
+  border-width: 1px;
+}
+
+.faixa-grau-2 {
+  border-color: var(--aviso, #8a5a00);
+}
+
+.faixa-grau-3,
+.faixa-grau-4 {
+  border-color: var(--perigo);
+  border-width: 2px;
+}
+
+.respostas-escala {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.875rem;
+}
+
+.respostas-escala li strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.acoes-aplicacao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-top: 0.25rem;
+}
+
+.botao-link-perigo {
+  color: var(--perigo);
+}
+
+.selo-resumo {
+  margin-left: 0.4rem;
+}
+
+@media (pointer: coarse) {
+  .acoes-aplicacao .botao-link,
+  .grafico-escalas .botao-link,
+  .aviso-salvo .botao-link {
+    min-height: 2.75rem;
+  }
+
+  .historico summary {
+    min-height: 2.75rem;
+    display: flex;
+    align-items: center;
+  }
+}
+
+.ver-todas {
+  margin-top: 0.75rem;
+}
