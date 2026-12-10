@@ -5,16 +5,19 @@ import { useEffect, useRef, useState } from 'react'
 import { estadoAtual } from '../../domain/ciclo'
 import { diferencaDias, formatarDia, hojeLocal, somarDias } from '../../domain/datas'
 import { diasSemRegistro } from '../../domain/humor'
+import { unificarDiario } from '../../domain/diarioPaciente'
 import { analisarPreMenstrual, DIMENSOES, ROTULO_DIMENSAO } from '../../domain/premenstrual'
 import type { Nivel, Paciente, RegistroDiario } from '../../domain/tipos'
 import { Campo, Dia, Secao, Vazio } from '../comum'
 import { useCofre, useRegistros } from '../contexto'
+import { DiarioPaciente, RelatoDaPaciente } from '../DiarioPaciente'
 import { FaixaCiclo } from '../graficos/FaixaCiclo'
 import { GraficoCalendario } from '../graficos/GraficoCalendario'
 import { GraficoCiclos } from '../graficos/GraficoCiclos'
 import { GraficoFases } from '../graficos/GraficoFases'
 import { GraficoHumor } from '../graficos/GraficoHumor'
 import { GraficoSonoHumor } from '../graficos/GraficoSonoHumor'
+import { SintomasDoCiclo } from '../SintomasCiclo'
 
 type Visao = 'linha' | 'calendario' | 'fases' | 'ciclos' | 'sono'
 
@@ -122,14 +125,19 @@ export function CicloHumor({
   // Só com ciclo ativo e sem contracepção hormonal: gestação, menopausa e "não se aplica" não têm fases a mostrar.
   const mostrarFases = estado?.tipo === 'ativo' && !estado.hormonal
   const opcoesVisao = VISOES.filter((v) => (v.id === 'fases' ? mostrarFases : !v.soCiclo || (paciente.acompanharCiclo && estado?.tipo !== 'nao-se-aplica')))
-  const regs = diario.map((d) => d.dados)
-  const existente = diario.find((d) => d.dados.data === dataRegistro)
+  // Um registro por dia: o do diário da paciente vale e o da sessão completa (domain/diarioPaciente.ts).
+  const regs = unificarDiario(diario.map((d) => d.dados))
+  // O formulário edita só o registro da sessão; o que veio do app da paciente não é sobrescrito.
+  const existente = diario.find((d) => d.dados.data === dataRegistro && !d.dados.origem)
+  const daPaciente = diario.find((d) => d.dados.data === dataRegistro && d.dados.origem)
   const inicios = [...menstruacoes].sort((a, b) => (a.dados.inicio < b.dados.inicio ? 1 : -1))
   const pm = paciente.acompanharCiclo ? analisarPreMenstrual(ms, regs) : null
   const faltam = desdeValido ? diasSemRegistro(desdeValido, hoje, regs.map((r) => r.data)) : null
 
   return (
     <div>
+      <DiarioPaciente pacienteId={pacienteId} paciente={paciente} />
+
       {paciente.acompanharCiclo && (
         <Secao titulo="Ciclo menstrual">
           {estado?.tipo === 'ativo' && <FaixaCiclo estado={estado} />}
@@ -209,7 +217,13 @@ export function CicloHumor({
                 : `Desde ${formatarDia(desdeValido)} já há registro em todos os dias.`}
             </p>
           )}
-          {existente && <p className="txt-fraco nota">Editando o registro de {formatarDia(dataRegistro)}. Salvar substitui o anterior.</p>}
+          {daPaciente && <RelatoDaPaciente registro={daPaciente.dados} />}
+          {daPaciente && <p className="nota">Relato da sessão, à parte: não muda o relato da paciente. Nos gráficos vale o dela, e o da sessão completa o que faltar.</p>}
+          {existente && (
+            <p className="txt-fraco nota">
+              {daPaciente ? `Editando o relato da sessão de ${formatarDia(dataRegistro)}: salvar substitui esse relato, não o da paciente.` : `Editando o registro de ${formatarDia(dataRegistro)}. Salvar substitui o anterior.`}
+            </p>
+          )}
           <div className="grade-niveis">
             <SeletorNivel nome="elevado" rotulo="Humor elevado (mais alto do dia)" valor={existente?.dados.elevado} />
             <SeletorNivel nome="deprimido" rotulo="Humor deprimido (mais baixo do dia)" valor={existente?.dados.deprimido} />
@@ -321,6 +335,7 @@ export function CicloHumor({
         </div>
       )}
 
+
       <Secao
         titulo="Humor, sono e fases"
         acao={
@@ -383,6 +398,8 @@ export function CicloHumor({
           </div>
         </Secao>
       )}
+
+      {pm && <SintomasDoCiclo menstruacoes={ms} registros={regs} humor={pm} />}
     </div>
   )
 }

@@ -16,5 +16,5 @@
     "noUnusedParameters": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["worker/**/*.ts", "relay/nucleo.d.mts"]
+  "include": ["worker/**/*.ts", "relay/nucleo.d.mts", "relay/caixas.d.mts"]
 }

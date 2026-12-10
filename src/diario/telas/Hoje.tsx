@@ -1,0 +1,224 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { ROTULO_SANGRAMENTO, SINTOMAS_CICLO, type EntradaDiario, type Sangramento } from '../../convite/tipos'
+import { ehDiaValido, hojeLocal, somarDias, type DiaISO } from '../../domain/datas'
+import { AvisoCrise, Cartao, Escolha, PassoHoras, PerguntaNivel } from '../componentes'
+import type { Diario } from '../nucleo'
+import { diaPorExtenso, distancia, podeEditar, quando, DIAS_EDITAVEIS } from '../util'
+
+type Rascunho = Omit<EntradaDiario, 'tipo' | 'preenchidoEm'>
+
+const SANGRAMENTOS = (Object.keys(ROTULO_SANGRAMENTO) as Sangramento[]).map((v) => ({ v, r: ROTULO_SANGRAMENTO[v] }))
+
+function rascunhoDe(diario: Diario, data: DiaISO): Rascunho {
+  const salvo = diario.dia(data)
+  if (!salvo) return { data }
+  const { tipo: _t, preenchidoEm: _p, ...resto } = salvo
+  return resto
+}
+
+const igual = (a: Rascunho, b: Rascunho) => JSON.stringify(ordenar(a)) === JSON.stringify(ordenar(b))
+function ordenar(r: Rascunho) {
+  return Object.fromEntries(
+    Object.entries(r)
+      .filter(([, v]) => v !== undefined && v !== '' && !(typeof v === 'object' && v && Object.values(v).every((x) => x === undefined)))
+      .sort(([a], [b]) => (a < b ? -1 : 1)),
+  )
+}
+
+type EstadoEnvio = { tipo: 'nada' } | { tipo: 'salvando' } | { tipo: 'enviado' } | { tipo: 'pendente' } | { tipo: 'encerrado' }
+
+export function Hoje({ diario, diaInicial }: { diario: Diario; diaInicial?: string }) {
+  const hoje = hojeLocal()
+  const inicial = diaInicial && ehDiaValido(diaInicial) && podeEditar(diaInicial, hoje) ? diaInicial : hoje
+  const [data, setData] = useState<DiaISO>(inicial)
+  const [r, setR] = useState<Rascunho>(() => rascunhoDe(diario, inicial))
+  const [envio, setEnvio] = useState<EstadoEnvio>({ tipo: 'nada' })
+  const [alvo, setAlvo] = useState<HTMLElement | null>(null)
+  const m = diario.config.modulos
+  const salvo = diario.dia(data)
+  const sujo = !igual(r, rascunhoDe(diario, data))
+  const quem = diario.config.nomeProfissional || 'quem acompanha você'
+  const sintomasMarcados = Object.values(r.sintomas ?? {}).filter((v) => v !== undefined).length
+  // Um toque marca os 9 como Nada: assim os dias sem sintomas também entram na comparação pré × pós-menstrual.
+  const semSintomas = SINTOMAS_CICLO.every((x) => r.sintomas?.[x.id] === 0)
+
+  useEffect(() => setAlvo(document.getElementById('barra-salvar')), [])
+
+  function irPara(d: DiaISO) {
+    if (sujo && !confirm('Há alterações não salvas neste dia. Sair sem salvar?')) return
+    setData(d)
+    setR(rascunhoDe(diario, d))
+    setEnvio({ tipo: 'nada' })
+    window.scrollTo({ top: 0 })
+  }
+
+  const mudar = <K extends keyof Rascunho>(k: K, v: Rascunho[K]) => {
+    setR((x) => ({ ...x, [k]: v }))
+    setEnvio({ tipo: 'nada' })
+  }
+
+  async function salvar() {
+    setEnvio({ tipo: 'salvando' })
+    await diario.salvarDia({ ...r, data })
+    setR(rascunhoDe(diario, data))
+    try {
+      const e = await diario.enviar()
+      setEnvio({ tipo: e === 'enviado' ? 'enviado' : e === 'encerrado' ? 'encerrado' : 'pendente' })
+    } catch {
+      setEnvio({ tipo: 'pendente' })
+    }
+  }
+
+  const textoEstado =
+    envio.tipo === 'salvando'
+      ? 'Salvando…'
+      : envio.tipo === 'enviado'
+        ? `Salvo e enviado para ${quem}.`
+        : envio.tipo === 'pendente'
+          ? 'Salvo no celular. Será enviado quando houver internet.'
+          : envio.tipo === 'encerrado'
+            ? 'Salvo no celular. O convite foi encerrado e nada mais é enviado.'
+            : sujo
+              ? 'Alterações ainda não salvas.'
+              : salvo
+                ? `Preenchido ${quando(salvo.preenchidoEm)}.`
+                : 'Dia ainda sem registro.'
+
+  const barra = (
+    <div className="d-salvar">
+      <span className={`d-salvar-texto ${envio.tipo === 'pendente' ? 'd-pendente' : ''}`} role="status" aria-live="polite">
+        {textoEstado}
+      </span>
+      <button type="button" className="d-botao" disabled={!sujo || envio.tipo === 'salvando'} onClick={() => void salvar()}>
+        Salvar dia
+      </button>
+    </div>
+  )
+
+  return (
+    <main className="d-pagina d-com-nav">
+      <h1 className="sr-only">Registrar o dia</h1>
+      <div className="d-navdata">
+        <button type="button" aria-label="Dia anterior" disabled={!podeEditar(somarDias(data, -1), hoje)} onClick={() => irPara(somarDias(data, -1))}>
+          ‹
+        </button>
+        <div className="d-navdata-texto" aria-live="polite">
+          <strong>{distancia(data, hoje)}</strong>
+          <span className="d-fraco">{diaPorExtenso(data)}</span>
+        </div>
+        <button type="button" aria-label="Dia seguinte" disabled={data >= hoje} onClick={() => irPara(somarDias(data, 1))}>
+          ›
+        </button>
+      </div>
+      {data === somarDias(hoje, -DIAS_EDITAVEIS) && <p className="d-fraco">Dá para completar até {DIAS_EDITAVEIS} dias para trás.</p>}
+
+      <Cartao titulo="Humor">
+        <PerguntaNivel rotulo="Tristeza ou desânimo" valor={r.deprimido} aoMudar={(v) => mudar('deprimido', v)} />
+        <PerguntaNivel rotulo="Euforia ou aceleração" dica="Mais animação, ideias ou energia do que o normal para você" valor={r.elevado} aoMudar={(v) => mudar('elevado', v)} />
+        <PerguntaNivel rotulo="Irritação ou raiva" valor={r.irritavel} aoMudar={(v) => mudar('irritavel', v)} />
+        <PerguntaNivel rotulo="Ansiedade ou tensão" valor={r.ansioso} aoMudar={(v) => mudar('ansioso', v)} />
+      </Cartao>
+      {r.deprimido === 3 && <AvisoCrise abertura="Se o dia está muito pesado, você não precisa esperar a próxima sessão." />}
+
+      {m.includes('sono') && (
+        <Cartao titulo="Sono">
+          <PassoHoras rotulo="Horas dormidas na última noite" valor={r.horasSono} aoMudar={(v) => mudar('horasSono', v)} />
+          <details className="d-recolhivel" open={Boolean(r.deitar || r.levantar)}>
+            <summary>Horários (opcional)</summary>
+            <div className="d-recolhivel-corpo">
+              <div className="d-linha-campos">
+                <label className="d-campo">
+                  <span className="d-campo-rotulo">Deitou</span>
+                  <input type="time" value={r.deitar ?? ''} onChange={(e) => mudar('deitar', e.target.value || undefined)} />
+                </label>
+                <label className="d-campo">
+                  <span className="d-campo-rotulo">Levantou</span>
+                  <input type="time" value={r.levantar ?? ''} onChange={(e) => mudar('levantar', e.target.value || undefined)} />
+                </label>
+              </div>
+            </div>
+          </details>
+        </Cartao>
+      )}
+
+      {m.includes('menstruacao') && (
+        <Cartao titulo="Menstruação">
+          <Escolha rotulo="Sangramento hoje" dica="Escape é só uma mancha, sem precisar de absorvente" opcoes={SANGRAMENTOS} valor={r.sangramento} aoMudar={(v) => mudar('sangramento', v)} />
+        </Cartao>
+      )}
+
+      {m.includes('sintomas') && (
+        <section className="d-cartao" aria-label="Sintomas do ciclo">
+          <details className="d-recolhivel" open={sintomasMarcados > 0 && !semSintomas}>
+            <summary>
+              <span>
+                Sintomas do ciclo
+                <span className="d-pergunta-dica"> {semSintomas ? '· nenhum hoje' : sintomasMarcados ? `· ${sintomasMarcados} marcados` : '· opcional'}</span>
+              </span>
+            </summary>
+            <div className="d-recolhivel-corpo">
+              {SINTOMAS_CICLO.map((s) => (
+                <PerguntaNivel key={s.id} rotulo={s.rotulo} valor={r.sintomas?.[s.id]} aoMudar={(v) => mudar('sintomas', { ...r.sintomas, [s.id]: v })} />
+              ))}
+            </div>
+          </details>
+          {(sintomasMarcados === 0 || semSintomas) && (
+            <button
+              type="button"
+              className="d-opcao d-nenhum"
+              aria-pressed={semSintomas}
+              onClick={() => mudar('sintomas', semSintomas ? undefined : Object.fromEntries(SINTOMAS_CICLO.map((x) => [x.id, 0])))}
+            >
+              Nenhum desses sintomas hoje
+            </button>
+          )}
+        </section>
+      )}
+
+      {(m.includes('medicacao') || m.includes('substancias')) && (
+        <Cartao titulo={m.includes('medicacao') ? 'Medicação' : 'Álcool e outras drogas'}>
+          {m.includes('medicacao') && (
+            <Escolha
+              rotulo="Tomou a medicação de hoje?"
+              opcoes={[
+                { v: 'total', r: 'Sim, toda' },
+                { v: 'parcial', r: 'Só parte' },
+                { v: 'nenhuma', r: 'Não' },
+              ]}
+              valor={r.adesao}
+              aoMudar={(v) => mudar('adesao', v)}
+            />
+          )}
+          {m.includes('substancias') && (
+            <>
+              {m.includes('medicacao') && <h2>Álcool e outras drogas</h2>}
+              <label className="d-marcar">
+                <input type="checkbox" checked={r.alcool === true} onChange={(e) => mudar('alcool', e.target.checked || undefined)} />
+                <span>Bebi álcool hoje</span>
+              </label>
+              <label className="d-marcar">
+                <input type="checkbox" checked={r.drogas === true} onChange={(e) => mudar('drogas', e.target.checked || undefined)} />
+                <span>Usei outras drogas hoje</span>
+              </label>
+            </>
+          )}
+        </Cartao>
+      )}
+
+      <Cartao titulo="Nota">
+        <label className="d-campo">
+          <span className="d-campo-rotulo">Algo que queira contar sobre o dia (opcional). {quem.charAt(0).toUpperCase() + quem.slice(1)} vai ler.</span>
+          <textarea value={r.nota ?? ''} maxLength={2000} onChange={(e) => mudar('nota', e.target.value || undefined)} />
+        </label>
+      </Cartao>
+
+      {r.deprimido !== 3 && <AvisoCrise />}
+
+      {alvo ? createPortal(barra, alvo) : barra}
+    </main>
+  )
+}

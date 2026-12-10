@@ -44,26 +44,33 @@ export interface ResultadoDimensao {
   alterado: boolean
 }
 
-export interface ResultadoCicloPM {
+export interface ResultadoCicloPM<K extends string = Dimensao> {
   inicioCiclo: DiaISO
   proximoInicio: DiaISO
-  dimensoes: Record<Dimensao, ResultadoDimensao>
+  dimensoes: Record<K, ResultadoDimensao>
   alterado: boolean
   avaliavel: boolean
 }
 
-export interface AnalisePreMenstrual {
-  ciclos: ResultadoCicloPM[]
+export interface AnalisePreMenstrual<K extends string = Dimensao> {
+  ciclos: ResultadoCicloPM<K>[]
   ciclosAvaliaveis: number
   ciclosAlterados: number
   padraoConsistente: boolean
-  dimensoesAlteradas: Dimensao[]
+  dimensoesAlteradas: K[]
 }
 
-function valoresNaJanela(porDia: Map<DiaISO, RegistroDiario>, de: DiaISO, dias: number, dim: Dimensao): number[] {
+/** Um item comparado entre as duas semanas: de onde vem o valor (0 a 3) de cada dia. */
+export interface ItemComparado<K extends string> {
+  id: K
+  valor: (r: RegistroDiario) => number | undefined
+}
+
+function valoresNaJanela(porDia: Map<DiaISO, RegistroDiario>, de: DiaISO, dias: number, valor: (r: RegistroDiario) => number | undefined): number[] {
   const out: number[] = []
   for (let i = 0; i < dias; i++) {
-    const v = porDia.get(somarDias(de, i))?.[dim]
+    const r = porDia.get(somarDias(de, i))
+    const v = r ? valor(r) : undefined
     if (typeof v === 'number') out.push(v)
   }
   return out
@@ -71,25 +78,26 @@ function valoresNaJanela(porDia: Map<DiaISO, RegistroDiario>, de: DiaISO, dias: 
 
 const media = (v: number[]) => v.reduce((s, x) => s + x, 0) / v.length
 
-export function analisarPreMenstrual(menstruacoes: Menstruacao[], registros: RegistroDiario[]): AnalisePreMenstrual {
+/** Compara a semana pré-menstrual com a pós-menstrual para qualquer conjunto de itens de 0 a 3. */
+export function compararSemanas<K extends string>(menstruacoes: Menstruacao[], registros: RegistroDiario[], itens: ItemComparado<K>[]): AnalisePreMenstrual<K> {
   const p = PARAMETROS_CPASS
   const porDia = new Map(registros.map((r) => [r.data, r]))
   const inicios = iniciosOrdenados(menstruacoes)
-  const ciclos: ResultadoCicloPM[] = []
+  const ciclos: ResultadoCicloPM<K>[] = []
 
   for (let i = 0; i + 1 < inicios.length; i++) {
     const proximo = inicios[i + 1]
     const inicioPre = somarDias(proximo, -7)
     const inicioPos = somarDias(proximo, 3)
-    const dimensoes = {} as Record<Dimensao, ResultadoDimensao>
+    const dimensoes = {} as Record<K, ResultadoDimensao>
     let avaliavel = false
     let alterado = false
-    for (const dim of DIMENSOES) {
-      const pre = valoresNaJanela(porDia, inicioPre, 7, dim)
-      const pos = valoresNaJanela(porDia, inicioPos, 7, dim)
+    for (const item of itens) {
+      const pre = valoresNaJanela(porDia, inicioPre, 7, item.valor)
+      const pos = valoresNaJanela(porDia, inicioPos, 7, item.valor)
       const dadosSuficientes = pre.length >= p.minimoRegistrosPorSemana && pos.length >= p.minimoRegistrosPorSemana
       if (!dadosSuficientes) {
-        dimensoes[dim] = { mediaPre: pre.length ? media(pre) : null, mediaPos: pos.length ? media(pos) : null, mudanca: null, dadosSuficientes, alterado: false }
+        dimensoes[item.id] = { mediaPre: pre.length ? media(pre) : null, mediaPos: pos.length ? media(pos) : null, mudanca: null, dadosSuficientes, alterado: false }
         continue
       }
       avaliavel = true
@@ -98,13 +106,13 @@ export function analisarPreMenstrual(menstruacoes: Menstruacao[], registros: Reg
       const mudanca = (mediaPre - mediaPos) / p.amplitudeEscala
       const dimAlterada = mudanca >= p.mudancaRelativa && Math.max(...pre) >= p.picoPreMinimo && Math.max(...pos) <= p.picoPosMaximo
       if (dimAlterada) alterado = true
-      dimensoes[dim] = { mediaPre, mediaPos, mudanca, dadosSuficientes, alterado: dimAlterada }
+      dimensoes[item.id] = { mediaPre, mediaPos, mudanca, dadosSuficientes, alterado: dimAlterada }
     }
     ciclos.push({ inicioCiclo: inicios[i], proximoInicio: proximo, dimensoes, alterado, avaliavel })
   }
 
   const ciclosAlterados = ciclos.filter((c) => c.alterado).length
-  const dimensoesAlteradas = DIMENSOES.filter((d) => ciclos.filter((c) => c.dimensoes[d].alterado).length >= p.ciclosParaPadrao)
+  const dimensoesAlteradas = itens.map((x) => x.id).filter((d) => ciclos.filter((c) => c.dimensoes[d].alterado).length >= p.ciclosParaPadrao)
   return {
     ciclos,
     ciclosAvaliaveis: ciclos.filter((c) => c.avaliavel).length,
@@ -112,4 +120,12 @@ export function analisarPreMenstrual(menstruacoes: Menstruacao[], registros: Reg
     padraoConsistente: ciclosAlterados >= p.ciclosParaPadrao,
     dimensoesAlteradas,
   }
+}
+
+export function analisarPreMenstrual(menstruacoes: Menstruacao[], registros: RegistroDiario[]): AnalisePreMenstrual {
+  return compararSemanas(
+    menstruacoes,
+    registros,
+    DIMENSOES.map((d) => ({ id: d, valor: (r: RegistroDiario) => r[d] })),
+  )
 }

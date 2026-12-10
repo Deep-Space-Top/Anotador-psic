@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { Agendamento, ConfigAgenda, SerieAgenda } from './agenda'
+import type { Modulo, Sangramento, SintomaCiclo } from '../convite/tipos'
 import type { DiaISO } from './datas'
 
 export type Nivel = 0 | 1 | 2 | 3
@@ -203,6 +204,8 @@ export interface Menstruacao {
   fim?: DiaISO
   fluxo?: 'leve' | 'moderado' | 'intenso'
   fonte: 'sessao' | 'diario' | 'importado'
+  /** Calculada dos dias de sangramento do diário da paciente (recalculada a cada importação; não editar à mão). */
+  derivadaDoDiario?: true
 }
 
 export interface RegistroDiario {
@@ -222,6 +225,43 @@ export interface RegistroDiario {
   drogas?: boolean
   nota?: string
   fonte: 'paciente' | 'retrospectivo'
+  /** Sangramento do dia, vindo do diário da paciente. As menstruações derivadas saem daqui. */
+  sangramento?: Sangramento
+  /** Sintomas do ciclo (itens a partir do DSM-5 para TDPM), vindos do diário da paciente. */
+  sintomas?: Partial<Record<SintomaCiclo, Nivel>>
+  /** Presente quando o dia veio do app da paciente: de qual convite, a versão e quando ela preencheu. */
+  origem?: { convite: string; hlc: string; preenchidoEm: string }
+}
+
+/**
+ * Convite do diário da paciente (docs/DIARIO.md). Guarda o segredo da caixa e a chave privada que
+ * decifra o que a paciente envia; por estar no cofre, todos os aparelhos pareados conseguem receber.
+ */
+export interface Convite {
+  tipo: 'convite'
+  pacienteId: string
+  /** Segredo do link (16 bytes, base64url): gera o id da caixa e o token de escrita. */
+  segredo: string
+  /** Token de leitura da caixa, que só a psicóloga tem. */
+  leitura: string
+  chavePrivada: JsonWebKey
+  chavePublica: string
+  relay: string
+  /** Endereço do app da paciente usado no link. */
+  enderecoDiario: string
+  modulos: Modulo[]
+  nomeProfissional?: string
+  /** Confirmação da psicóloga: paciente maior de idade, ou responsável autorizou (LGPD art. 14). */
+  autorizacao: 'maior' | 'responsavel'
+  criadoEm: string
+  status: 'ativo' | 'encerrado'
+  encerradoEm?: string
+  /** Aceite do termo no aparelho da paciente. */
+  consentimento?: { versao: number; aceitoEm: string }
+  /** A paciente saiu do diário pelo próprio app. */
+  saidaEm?: string
+  /** Ids aleatórios dos celulares que já enviaram por este convite. Mais de um pode ser link vazado. */
+  aparelhos?: string[]
 }
 
 /** Uma aplicação de escala de rastreio (PHQ-9 ou GAD-7). A pontuação não é gravada: sai de `respostas`. */
@@ -257,13 +297,14 @@ export type Registro =
   | AplicacaoEscala
   | Profissional
   | DocumentoEmitido
+  | Convite
 
 export type TipoRegistro = Registro['tipo']
 
 export type RegistroDoTipo<T extends TipoRegistro> = Extract<Registro, { tipo: T }>
 
 /** Tipos de registro que pertencem a uma paciente (têm `pacienteId`). */
-export const TIPOS_DA_PACIENTE = ['medicacao', 'alergia', 'alerta', 'sessao', 'restrito', 'menstruacao', 'diario', 'pacote', 'documento', 'serie-agenda', 'agendamento', 'escala'] as const satisfies readonly TipoRegistro[]
+export const TIPOS_DA_PACIENTE = ['medicacao', 'alergia', 'alerta', 'sessao', 'restrito', 'menstruacao', 'diario', 'pacote', 'documento', 'serie-agenda', 'agendamento', 'escala', 'convite'] as const satisfies readonly TipoRegistro[]
 
 export const ID_PROFISSIONAL = 'profissional'
 

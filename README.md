@@ -19,6 +19,7 @@ O mesmo código roda como app instalável no navegador (Android, Chromebook, qua
 - **Gráficos:** linha do tempo, calendário do mês, sono × humor, média por fase e duração dos ciclos, com a fase prevista nos próximos dias.
 - **Celular:** instala como app no Android, no Chromebook e no iPhone/iPad (pela Tela de Início do Safari).
 - **Paciente de exemplo** fictícia, para conhecer os gráficos sem digitar dados reais.
+- **Diário da paciente:** a paciente registra humor, sono, menstruação e sintomas do ciclo no próprio celular, todo dia, e os registros chegam ao prontuário cifrados. Ela não vê nada do prontuário. Ver [docs/DIARIO.md](docs/DIARIO.md).
 
 O desenho completo (referências, ciclos clínicos e evidências, algoritmos, modelo de dados, LGPD e CFP) está em [docs/PROJETO.md](docs/PROJETO.md).
 
@@ -96,6 +97,15 @@ No iPhone, faça o passo 3 **dentro do app instalado na Tela de Início**, não 
 Dali em diante cada aparelho sincroniza sozinho ao abrir, alguns segundos depois de cada alteração e a cada minuto. Sem internet, use **Baixar backup** num aparelho e **Importar backup deste cofre** no outro.
 
 <img src="docs/img/celular.png" alt="App no celular" width="300">
+
+## Convidar a paciente para o diário
+
+1. Na paciente, aba **Ciclo e humor**, toque em **Convidar** na faixa **Diário da paciente**, no topo. Escolha o que a pessoa vai registrar, confirme a idade e que explicou o termo, e toque em **Gerar convite**. Precisa da sincronização ligada (o diário usa o mesmo servidor).
+2. A pessoa lê o QR code com a câmera do celular, ou abre o link que você mandou (**Copiar link** ou **Enviar pelo WhatsApp**). Quem tiver o link consegue escrever no diário: mande só para ela. Depois que ela aceita o termo, o QR e o link somem da tela; **Gerenciar** › **Mostrar QR de novo** traz de volta.
+3. No celular, o app (`<endereço do app>/diario/`) mostra o termo, pede um PIN opcional (6 a 8 números) e ensina a pôr na tela inicial e a criar um lembrete diário no calendário.
+4. O que ela registra aparece na faixa do diário, no **Registro do dia** (só para leitura), nos gráficos e nos sinais. Os dias com sangramento viram registros de menstruação sozinhos.
+
+No iPhone vale a mesma regra do pareamento: se o diário instalado na Tela de Início abrir vazio, ela lê o QR code ou cola o link dentro dele. **Gerenciar** › **Encerrar convite** para o envio na hora; os dias já recebidos ficam no prontuário.
 
 ## Publicar o app com sincronização (Cloudflare, grátis)
 

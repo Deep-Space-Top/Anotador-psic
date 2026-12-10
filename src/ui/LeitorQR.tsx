@@ -8,6 +8,8 @@ interface Props {
   /** Recebe o texto do QR. Devolve false para recusar e continuar lendo. */
   aoLer: (texto: string) => boolean
   aoFechar: () => void
+  /** Aviso quando o QR lido não serve (padrão: o do pareamento). */
+  avisoInvalido?: string
 }
 
 function mensagemDaCamera(e: unknown): string {
@@ -23,9 +25,10 @@ function mensagemDaCamera(e: unknown): string {
  * Importa: no iPhone, o app instalado na Tela de Início guarda dados separados do Safari. Um QR lido pela
  * câmera do sistema abre o Safari, e o pareamento iria para o lugar errado. Lendo aqui, fica no app.
  */
-export function LeitorQR({ aoLer, aoFechar }: Props) {
+export function LeitorQR({ aoLer, aoFechar, avisoInvalido = 'Esse QR code não é de pareamento do Anotador.' }: Props) {
   const video = useRef<HTMLVideoElement>(null)
   const aoLerRef = useRef(aoLer)
+  const avisoRef = useRef(avisoInvalido)
   const [erro, setErro] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [pronto, setPronto] = useState(false)
@@ -82,7 +85,7 @@ export function LeitorQR({ aoLer, aoFechar }: Props) {
           cancelAnimationFrame(quadro)
           stream?.getTracks().forEach((t) => t.stop())
         } else {
-          setAviso('Esse QR code não é de pareamento do Anotador.')
+          setAviso(avisoRef.current)
         }
       }
       quadro = requestAnimationFrame(ler)

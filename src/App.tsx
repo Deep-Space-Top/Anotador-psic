@@ -10,6 +10,7 @@ import { Entrada } from './ui/Entrada'
 import { Pacientes } from './ui/Pacientes'
 import { PacienteDetalhe } from './ui/PacienteDetalhe'
 import { Sincronizacao } from './ui/Sincronizacao'
+import { useDiariosAuto } from './ui/diariosAuto'
 import { Sobre, URL_CODIGO } from './ui/Sobre'
 import { PaginaFinanceiro } from './ui/financeiro/PaginaFinanceiro'
 import { Importar } from './ui/importar/Importar'
@@ -87,6 +88,7 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
     return () => observador.disconnect()
   }, [])
   const sync = useSincronizacaoAuto(cofre)
+  useDiariosAuto(cofre)
   // Com o cofre aberto, um link de pareamento não serve aqui, mas a chave dele sai da barra de endereço.
   useLinkDePareamento()
   const [secao, id, aba] = rota.partes
