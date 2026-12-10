@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { historicoCiclos, matrizSonoHumor, semanasDoMes } from './visoes'
+import { faseProjetada, historicoCiclos, matrizSonoHumor, medianaCiclos, semanasDoMes } from './visoes'
 import type { RegistroDiario } from './tipos'
 
 const reg = (data: string, p: Partial<RegistroDiario>): RegistroDiario => ({ tipo: 'diario', pacienteId: 'p', data, fonte: 'paciente', ...p })
@@ -66,5 +66,39 @@ describe('historicoCiclos', () => {
 
   it('sem duas menstruações não há ciclo fechado', () => {
     expect(historicoCiclos([{ inicio: '2026-01-01' }])).toEqual([])
+  })
+})
+
+describe('medianaCiclos', () => {
+  it('é null quando nenhum ciclo cai na faixa válida, em vez de inventar um padrão', () => {
+    expect(medianaCiclos([{ inicio: '2026-01-01' }, { inicio: '2026-04-01' }])).toBeNull() // 90 dias
+  })
+
+  it('usa a mediana dos ciclos válidos quando há', () => {
+    expect(medianaCiclos([{ inicio: '2026-01-01' }, { inicio: '2026-01-29' }, { inicio: '2026-02-26' }])).toBe(28)
+  })
+})
+
+describe('faseProjetada', () => {
+  // Dois ciclos de 29 dias; o último começou em 28/11/2026, então a próxima menstruação cai em 27/12.
+  const menstruacoes = [{ inicio: '2026-10-01' }, { inicio: '2026-10-30' }, { inicio: '2026-11-28' }].map((m) => ({
+    ...m,
+    tipo: 'menstruacao' as const,
+    pacienteId: 'p',
+    fonte: 'sessao' as const,
+  }))
+  const hoje = '2026-12-10'
+
+  it('não projeta dias até hoje, que vêm dos segmentos reais', () => {
+    expect(faseProjetada(menstruacoes, '2026-12-10', hoje)).toBeNull()
+  })
+
+  it('marca a próxima menstruação como menstrual prevista, sem a regra de atraso', () => {
+    expect(faseProjetada(menstruacoes, '2026-12-27', hoje)).toEqual({ fase: 'menstrual', previsto: true })
+    expect(faseProjetada(menstruacoes, '2026-12-31', hoje)).toEqual({ fase: 'menstrual', previsto: true })
+  })
+
+  it('segue a sequência normal depois da menstruação prevista', () => {
+    expect(faseProjetada(menstruacoes, '2027-01-01', hoje)).toEqual({ fase: 'folicular', previsto: true })
   })
 })

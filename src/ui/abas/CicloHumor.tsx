@@ -67,7 +67,9 @@ export function CicloHumor({ pacienteId, paciente }: { pacienteId: string; pacie
   const [dias, setDias] = useState(60)
   const [visao, setVisao] = useState<Visao>('linha')
   const [dataRegistro, setDataRegistro] = useState(hoje)
-  const opcoesVisao = VISOES.filter((v) => !v.soCiclo || paciente.acompanharCiclo)
+  // Com contracepção hormonal, as fases naturais não se aplicam: ficam de fora as visões e marcações de fase.
+  const mostrarFases = paciente.acompanharCiclo && paciente.situacaoReprodutiva !== 'contracepcao-hormonal'
+  const opcoesVisao = VISOES.filter((v) => (v.id === 'fases' ? mostrarFases : !v.soCiclo || paciente.acompanharCiclo))
 
   const ms = menstruacoes.map((m) => m.dados)
   const regs = diario.map((d) => d.dados)
@@ -156,9 +158,9 @@ export function CicloHumor({ pacienteId, paciente }: { pacienteId: string; pacie
       >
         <SeletorVisao opcoes={opcoesVisao} atual={visao} aoEscolher={setVisao} />
         {visao === 'linha' && (
-          <GraficoHumor registros={regs} menstruacoes={ms} medicacoes={medicacoes.map((m) => m.dados)} hoje={hoje} dias={dias} mostrarCiclo={paciente.acompanharCiclo} />
+          <GraficoHumor registros={regs} menstruacoes={ms} medicacoes={medicacoes.map((m) => m.dados)} hoje={hoje} dias={dias} mostrarCiclo={mostrarFases} />
         )}
-        {visao === 'calendario' && <GraficoCalendario registros={regs} menstruacoes={ms} hoje={hoje} mostrarCiclo={paciente.acompanharCiclo} />}
+        {visao === 'calendario' && <GraficoCalendario registros={regs} menstruacoes={ms} hoje={hoje} mostrarCiclo={mostrarFases} />}
         {visao === 'sono' && <GraficoSonoHumor registros={regs} hoje={hoje} dias={dias} />}
         {visao === 'fases' && <GraficoFases registros={regs} menstruacoes={ms} hoje={hoje} />}
         {visao === 'ciclos' && <GraficoCiclos menstruacoes={ms} />}
@@ -248,7 +250,7 @@ export function CicloHumor({ pacienteId, paciente }: { pacienteId: string; pacie
         </form>
       </Secao>
 
-      {paciente.acompanharCiclo && medias.length > 0 && (
+      {mostrarFases && medias.length > 0 && (
         <Secao titulo="Médias por fase (últimos 12 meses)">
           <div className="tabela-rolagem">
             <table className="tabela">

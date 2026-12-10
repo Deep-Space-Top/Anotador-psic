@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ehDesktop } from './plataforma'
 
 type NavegadorComPwa = Navigator & { standalone?: boolean }
 
@@ -17,6 +18,7 @@ function ehIos(): boolean {
 export function Instalacao() {
   const [instalado] = useState(jaInstalado)
 
+  if (ehDesktop()) return null
   if (instalado) {
     return <p className="txt-fraco nota">Você está usando o app instalado na tela inicial.</p>
   }
@@ -28,16 +30,17 @@ export function Instalacao() {
         <ol>
           <li>Abra este endereço no Safari.</li>
           <li>
-            Toque no botão <strong>Compartilhar</strong> (quadrado com seta para cima).
+            Toque em <strong>Compartilhar</strong> (quadrado com seta para cima). Se ele não aparecer na barra, procure no menu <strong>•••</strong> ao lado do
+            endereço.
           </li>
           <li>
-            Role e toque em <strong>Adicionar à Tela de Início</strong>.
+            Toque em <strong>Adicionar à Tela de Início</strong>. Se aparecer a opção <strong>Abrir como app web</strong>, deixe-a ligada.
           </li>
           <li>Abra o Anotador pelo ícone novo.</li>
         </ol>
         <p className="txt-fraco nota">
-          O app instalado guarda os dados separadamente do Safari. Registros feitos no Safari não aparecem no app instalado, então escolha um lugar e use sempre
-          ele.
+          Use sempre o app pelo ícone instalado. O Safari comum pode apagar os dados de sites pouco usados, e o app na Tela de Início tem regra própria de
+          armazenamento. Os registros feitos no Safari não aparecem no app instalado, então escolha um lugar e use sempre ele.
         </p>
       </div>
     )

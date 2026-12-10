@@ -1,4 +1,4 @@
-import { iniciosOrdenados, PARAMETROS_CICLO } from './ciclo'
+import { estatisticaCiclo, faseNoDia, iniciosOrdenados, PARAMETROS_CICLO, type FaseOuIndeterminada } from './ciclo'
 import { diferencaDias, type DiaISO } from './datas'
 import type { Menstruacao, RegistroDiario } from './tipos'
 
@@ -85,4 +85,32 @@ export function historicoCiclos(menstruacoes: Pick<Menstruacao, 'inicio'>[], max
     ciclos.push({ inicio: inicios[i - 1], duracao, dentroDaFaixa: duracao >= duracaoMinima && duracao <= duracaoMaxima })
   }
   return ciclos.slice(-maximo)
+}
+
+/** Mediana da duração dos ciclos válidos, ou null quando não há nenhum (a estatística devolve um padrão nesse caso). */
+export function medianaCiclos(menstruacoes: Pick<Menstruacao, 'inicio'>[]): number | null {
+  const e = estatisticaCiclo(menstruacoes)
+  return e.ciclosValidos > 0 ? e.duracaoTipica : null
+}
+
+/**
+ * Fase de um dia depois de hoje, projetada a partir do último início e da duração típica.
+ * A regra de atraso de `segmentosDeFase` vale para o passado; no futuro o ciclo recomeça
+ * a cada `duracaoTipica` dias. Devolve null para dias até hoje (use os segmentos reais).
+ */
+export function faseProjetada(
+  menstruacoes: Menstruacao[],
+  dia: DiaISO,
+  hoje: DiaISO,
+): { fase: FaseOuIndeterminada; previsto: true } | null {
+  if (dia <= hoje) return null
+  const passadas = menstruacoes.filter((m) => m.inicio <= hoje)
+  const inicios = iniciosOrdenados(passadas)
+  if (inicios.length === 0) return null
+  const ultimo = inicios[inicios.length - 1]
+  const registro = passadas.find((m) => m.inicio === ultimo)
+  const L = estatisticaCiclo(passadas).duracaoTipica
+  const diasMenstruacao = registro?.fim ? diferencaDias(registro.fim, ultimo) + 1 : PARAMETROS_CICLO.menstruacaoPadrao
+  const posicao = ((diferencaDias(dia, ultimo) % L) + L) % L
+  return { fase: faseNoDia(posicao + 1, L, diasMenstruacao), previsto: true }
 }

@@ -49,7 +49,7 @@ export function GraficoSonoHumor({ registros, hoje, dias }: Props) {
             </caption>
             <thead>
               <tr>
-                <th scope="col">Humor × sono</th>
+                <th scope="col">Humor</th>
                 {FAIXAS_SONO.map((f) => (
                   <th key={f.rotulo} scope="col">
                     {f.rotulo}
@@ -60,9 +60,7 @@ export function GraficoSonoHumor({ registros, hoje, dias }: Props) {
             <tbody>
               {[3, 2, 1, 0].map((nivel) => (
                 <tr key={nivel}>
-                  <th scope="row">
-                    {NIVEIS[nivel]} ({nivel})
-                  </th>
+                  <th scope="row">{NIVEIS[nivel]}</th>
                   {matriz.contagem[nivel].map((n, j) => (
                     <td
                       key={j}
