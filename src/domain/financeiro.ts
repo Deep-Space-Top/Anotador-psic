@@ -325,10 +325,6 @@ export function inicioSugeridoPacote(sessoes: CobravelItem[], situacao: Situacao
   return primeira && primeira < hoje ? primeira : hoje
 }
 
-export function idFechamento(periodo: string): string {
-  return `fechamento:${periodo}`
-}
-
 export function criarFechamento(resumo: ResumoPeriodo, hoje: DiaISO, observacao?: string): Fechamento {
   return {
     tipo: 'fechamento',
@@ -361,7 +357,9 @@ function formatarDiaCurto(dia: DiaISO): string {
 }
 
 function csvCampo(v: string | number | undefined): string {
-  const t = v === undefined ? '' : String(v)
+  let t = v === undefined ? '' : String(v)
+  // Texto que começa com = + - @ vira fórmula no Excel (nome ou descrição digitados): o apóstrofo o deixa como texto.
+  if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`
   return /[";\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t
 }
 
@@ -389,7 +387,7 @@ export interface ItemRecibo {
 
 /**
  * Sessões pagas com data entre `de` e `ate`, para o recibo de reembolso do plano de saúde. Sessão de pacote
- * pago entra com o valor do pacote dividido pelo número de sessões.
+ * pago entra com o valor do pacote dividido pelo número de sessões (a última leva o resto dos centavos).
  */
 export function itensRecibo(sessoes: CobravelItem[], pacotes: Item<Pacote>[], de: DiaISO, ate: DiaISO): ItemRecibo[] {
   const situacao = calcularSituacao(sessoes, pacotes)
@@ -401,7 +399,11 @@ export function itensRecibo(sessoes: CobravelItem[], pacotes: Item<Pacote>[], de
     if (e?.tipo === 'pago' && e.valorCentavos) out.push({ data: s.dados.data, valorCentavos: e.valorCentavos })
     if (e?.tipo === 'pacote' && e.pagoEm) {
       const p = porId.get(e.pacoteId)
-      if (p?.valorCentavos) out.push({ data: s.dados.data, valorCentavos: Math.round(p.valorCentavos / p.sessoes) })
+      // Parte inteira por sessão; a última sessão do pacote leva o resto, para a soma bater com o valor pago.
+      if (p?.valorCentavos) {
+        const parte = Math.floor(p.valorCentavos / p.sessoes)
+        out.push({ data: s.dados.data, valorCentavos: e.numero === p.sessoes ? p.valorCentavos - parte * (p.sessoes - 1) : parte })
+      }
     }
   }
   return out.sort((a, b) => (a.data < b.data ? -1 : 1))
@@ -431,18 +433,20 @@ function ate999(n: number): string {
 export function valorPorExtenso(centavos: number): string {
   const reais = Math.floor(centavos / 100)
   const cent = centavos % 100
-  const grupos: string[] = []
   const milhoes = Math.floor(reais / 1_000_000)
   const milhares = Math.floor((reais % 1_000_000) / 1000)
   const resto = reais % 1000
-  if (milhoes) grupos.push(milhoes === 1 ? 'um milhão' : `${ate999(milhoes)} milhões`)
-  if (milhares) grupos.push(milhares === 1 ? 'mil' : `${ate999(milhares)} mil`)
-  if (resto) grupos.push(ate999(resto))
+  // [texto, valor do grupo]
+  const grupos: [string, number][] = []
+  if (milhoes) grupos.push([milhoes === 1 ? 'um milhão' : `${ate999(milhoes)} milhões`, milhoes])
+  if (milhares) grupos.push([milhares === 1 ? 'mil' : `${ate999(milhares)} mil`, milhares])
+  if (resto) grupos.push([ate999(resto), resto])
   let texto = ''
-  grupos.forEach((g, i) => {
+  grupos.forEach(([g, n], i) => {
     if (i === 0) texto = g
-    // "mil e duzentos", "mil duzentos e trinta"
-    else texto += resto && i === grupos.length - 1 && (resto < 100 || resto % 100 === 0) ? ` e ${g}` : ` ${g}`
+    // O último grupo leva "e" quando é menor que cem ou centena redonda: "mil e duzentos",
+    // "um milhão e quinhentos mil", mas "mil duzentos e trinta".
+    else texto += i === grupos.length - 1 && (n < 100 || n % 100 === 0) ? ` e ${g}` : ` ${g}`
   })
   const partes: string[] = []
   if (reais) partes.push(`${texto}${milhoes && !milhares && !resto ? ' de' : ''} ${reais === 1 ? 'real' : 'reais'}`)

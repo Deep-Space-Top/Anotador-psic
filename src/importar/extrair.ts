@@ -63,8 +63,14 @@ export async function ocr(imagens: FonteImagem[], progresso: (fracao: number) =>
   return (await ocrPaginas(imagens, progresso)).join('\n\n')
 }
 
-/** OCR em português, um texto por imagem. */
-export async function ocrPaginas(imagens: FonteImagem[], progresso: (fracao: number) => void): Promise<string[]> {
+interface SessaoOcr {
+  /** Lê uma imagem; `total` páginas no progresso. */
+  ler(img: FonteImagem): Promise<string>
+  fechar(): Promise<void>
+}
+
+/** Abre o OCR em português uma vez para várias páginas (o modelo leva alguns segundos para carregar). */
+async function abrirOcr(total: number, progresso: (fracao: number) => void): Promise<SessaoOcr> {
   const { createWorker, OEM, PSM } = await import('tesseract.js')
   const nucleo = (await temSimd()) ? 'tesseract-core-simd-lstm.js' : 'tesseract-core-lstm.js'
   let atual = 0
@@ -76,22 +82,38 @@ export async function ocrPaginas(imagens: FonteImagem[], progresso: (fracao: num
     cacheMethod: 'none',
     gzip: true,
     logger: (m) => {
-      if (m.status === 'recognizing text') progresso((atual + m.progress) / imagens.length)
+      if (m.status === 'recognizing text') progresso((atual + m.progress) / total)
     },
   })
   try {
     await worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO, preserve_interword_spaces: '1' })
-    const textos: string[] = []
-    for (const img of imagens) {
+  } catch (e) {
+    await worker.terminate()
+    throw e
+  }
+  return {
+    async ler(img) {
       const preparada = img instanceof Blob ? await reduzir(img) : img
       const { data } = await worker.recognize(preparada)
-      textos.push(data.text.trim())
       atual++
-      progresso(atual / imagens.length)
-    }
+      progresso(atual / total)
+      return data.text.trim()
+    },
+    fechar: async () => {
+      await worker.terminate()
+    },
+  }
+}
+
+/** OCR em português, um texto por imagem. */
+export async function ocrPaginas(imagens: FonteImagem[], progresso: (fracao: number) => void): Promise<string[]> {
+  const sessao = await abrirOcr(imagens.length, progresso)
+  try {
+    const textos: string[] = []
+    for (const img of imagens) textos.push(await sessao.ler(img))
     return textos
   } finally {
-    await worker.terminate()
+    await sessao.fechar()
   }
 }
 
@@ -130,6 +152,7 @@ async function extrairPdf(arquivo: File, progresso: Progresso): Promise<Extraido
   const doc = await tarefa.promise
   const paginas: string[] = []
   const escaneadas: number[] = []
+  const vazias: number[] = []
   try {
     for (let n = 1; n <= doc.numPages; n++) {
       progresso(`Lendo página ${n} de ${doc.numPages}`, (n - 1) / doc.numPages)
@@ -149,24 +172,42 @@ async function extrairPdf(arquivo: File, progresso: Progresso): Promise<Extraido
       paginas[n - 1] = texto.trim()
     }
     if (escaneadas.length) {
-      const canvases: HTMLCanvasElement[] = []
-      for (const n of escaneadas) {
-        const pagina = await doc.getPage(n)
-        const vp = pagina.getViewport({ scale: 1 })
-        const escala = Math.min(3, 2400 / Math.max(vp.width, vp.height))
-        const viewport = pagina.getViewport({ scale: escala })
-        const canvas = document.createElement('canvas')
-        canvas.width = Math.round(viewport.width)
-        canvas.height = Math.round(viewport.height)
-        await pagina.render({ canvas, canvasContext: canvas.getContext('2d')!, viewport }).promise
-        canvases.push(canvas)
+      // Uma página por vez (desenha, lê, solta o canvas): o Safari do iPhone tem um limite total de memória
+      // para canvas, e várias páginas desenhadas juntas saem em branco, sem erro.
+      const rotulo = `Lendo ${escaneadas.length === 1 ? 'a página escaneada' : `${escaneadas.length} páginas escaneadas`}`
+      const sessao = await abrirOcr(escaneadas.length, (f) => progresso(rotulo, f))
+      try {
+        for (const n of escaneadas) {
+          const pagina = await doc.getPage(n)
+          const vp = pagina.getViewport({ scale: 1 })
+          const escala = Math.min(3, 2400 / Math.max(vp.width, vp.height))
+          const viewport = pagina.getViewport({ scale: escala })
+          const canvas = document.createElement('canvas')
+          canvas.width = Math.round(viewport.width)
+          canvas.height = Math.round(viewport.height)
+          try {
+            await pagina.render({ canvas, canvasContext: canvas.getContext('2d')!, viewport }).promise
+            paginas[n - 1] = await sessao.ler(canvas)
+          } finally {
+            canvas.width = 0
+            canvas.height = 0
+            pagina.cleanup()
+          }
+          if (paginas[n - 1].replace(/\s/g, '').length < 5) vazias.push(n)
+        }
+      } finally {
+        await sessao.fechar()
       }
-      const lidos = await ocrPaginas(canvases, (f) => progresso(`Lendo ${escaneadas.length === 1 ? 'a página escaneada' : `${escaneadas.length} páginas escaneadas`}`, f))
-      escaneadas.forEach((n, i) => (paginas[n - 1] = lidos[i]))
     }
   } finally {
     await tarefa.destroy()
   }
   const via = escaneadas.length ? 'pdf-ocr' : 'pdf'
-  return { nome: arquivo.name, texto: paginas.filter(Boolean).join('\n\n'), via, aviso: escaneadas.length ? 'Parte do PDF era imagem e foi lida por OCR: confira palavras e datas.' : undefined }
+  const avisos: string[] = []
+  if (escaneadas.length) avisos.push('Parte do PDF era imagem e foi lida por OCR: confira palavras e datas.')
+  if (vazias.length)
+    avisos.push(
+      `${vazias.length === 1 ? `A página ${vazias[0]} saiu` : `As páginas ${vazias.join(', ')} saíram`} sem texto: pode ser página em branco, imagem escura ou falta de memória no aparelho. Se faltar algo, fotografe essas páginas e importe as fotos.`,
+    )
+  return { nome: arquivo.name, texto: paginas.filter(Boolean).join('\n\n'), via, aviso: avisos.join(' ') || undefined }
 }

@@ -1,4 +1,4 @@
-import type { Registro } from '../domain/tipos'
+import type { Registro, TipoRegistro } from '../domain/tipos'
 import { cifrar, decifrar, desembrulharChave, embrulharChave, gerarChaveCofre, importarChaveAes, ITERACOES_PBKDF2, type ChaveEmbrulhada, type Envelope } from './cripto'
 
 /**
@@ -23,14 +23,34 @@ export interface ConteudoTransferencia {
 const ID = 'transferencia'
 
 /**
- * Tira o que nunca sai do consultório: registro restrito, pacotes, pagamento das sessões e o combinado de
- * cobrança (com os CPFs). Aplicado ao criar o arquivo e de novo ao abrir, para arquivos de outra versão.
+ * O que vai para o outro psicólogo, tipo a tipo. É um Record de todos os tipos de propósito: um tipo novo de
+ * registro só compila depois de alguém decidir aqui se ele sai do consultório (lista de inclusão, nunca de
+ * exclusão). 'paciente' vai à parte, sem o combinado de cobrança.
+ */
+export const VAI_NA_TRANSFERENCIA: Record<TipoRegistro, boolean> = {
+  paciente: false,
+  medicacao: true,
+  alergia: true,
+  alerta: true,
+  sessao: true, // sem o pagamento
+  menstruacao: true,
+  diario: true,
+  documento: true,
+  restrito: false, // anotação pessoal do profissional
+  pacote: false,
+  fechamento: false,
+  profissional: false,
+}
+
+/**
+ * Deixa só o que pode sair do consultório: os tipos marcados em VAI_NA_TRANSFERENCIA, sessões sem o pagamento
+ * e a paciente sem o combinado de cobrança (com os CPFs). Aplicado ao criar o arquivo e de novo ao abrir.
  */
 export function semDadosDoConsultorio(c: ConteudoTransferencia): ConteudoTransferencia {
   const { cobranca: _c, ...paciente } = c.paciente
   const registros: Registro[] = []
   for (const r of c.registros) {
-    if (!('pacienteId' in r) || r.tipo === 'restrito' || r.tipo === 'pacote') continue
+    if (!('pacienteId' in r) || VAI_NA_TRANSFERENCIA[r.tipo] !== true) continue
     if (r.tipo === 'sessao') {
       const { pagamento: _p, ...s } = r
       registros.push(s)

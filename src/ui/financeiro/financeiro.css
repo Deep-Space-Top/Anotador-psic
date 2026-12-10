@@ -347,3 +347,26 @@
     align-items: center;
   }
 }
+
+/* Por paciente: o nome quebra linha para os valores (o dado principal) caberem; no celular some a contagem. */
+.tabela-por-paciente td:first-child {
+  white-space: normal;
+  min-inline-size: 7rem;
+}
+
+.tabela-por-paciente td:first-child .botao-link {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.tabela-por-paciente .sem-valor {
+  display: block;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 599px) {
+  .tabela-por-paciente .col-sessoes {
+    display: none;
+  }
+}

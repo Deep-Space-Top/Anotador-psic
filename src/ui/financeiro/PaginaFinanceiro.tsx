@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { formatarDia, hojeLocal } from '../../domain/datas'
-import { criarFechamento, diferencaDoFechamento, formatarReais, idFechamento, lancamentosCsv, nomePeriodo, resumirPeriodo, ROTULO_FORMA, type ResumoPeriodo } from '../../domain/financeiro'
+import { criarFechamento, diferencaDoFechamento, formatarReais, lancamentosCsv, nomePeriodo, resumirPeriodo, ROTULO_FORMA, type ResumoPeriodo } from '../../domain/financeiro'
 import { montarLote } from '../../domain/receitaSaude'
 import type { Profissional } from '../../domain/tipos'
 import { baixarArquivo, Campo, Secao, Vazio } from '../comum'
@@ -165,11 +165,11 @@ function PorPaciente({ resumo }: { resumo: ResumoPeriodo }) {
         <Vazio>Nenhuma sessão nem pagamento neste período.</Vazio>
       ) : (
         <div className="tabela-rolagem" tabIndex={0} role="region" aria-label="Totais por paciente">
-          <table className="tabela">
+          <table className="tabela tabela-por-paciente">
             <thead>
               <tr>
                 <th>Paciente</th>
-                <th className="num">Sessões</th>
+                <th className="num col-sessoes">Sessões</th>
                 <th className="num">Recebido</th>
                 <th className="num">A receber</th>
               </tr>
@@ -182,11 +182,11 @@ function PorPaciente({ resumo }: { resumo: ResumoPeriodo }) {
                       {l.nome}
                     </button>
                   </td>
-                  <td className="num">{l.sessoes}</td>
+                  <td className="num col-sessoes">{l.sessoes}</td>
                   <td className="num">{formatarReais(l.recebidoCentavos)}</td>
                   <td className="num">
                     {formatarReais(l.pendenteCentavos)}
-                    {l.pendentesSemValor > 0 && <span className="txt-fraco"> · {l.pendentesSemValor} sem valor</span>}
+                    {l.pendentesSemValor > 0 && <span className="txt-fraco sem-valor">{l.pendentesSemValor} sem valor</span>}
                   </td>
                 </tr>
               ))}
@@ -200,9 +200,12 @@ function PorPaciente({ resumo }: { resumo: ResumoPeriodo }) {
 
 function Fechamento({ periodo, resumo }: { periodo: string; resumo: ResumoPeriodo }) {
   const cofre = useCofre()
-  useVersaoCofre()
   const hoje = hojeLocal()
-  const f = cofre.obter(idFechamento(periodo), 'fechamento')?.dados
+  // Id aleatório (o período não vai em claro no envelope); se dois aparelhos fecharem o mesmo período, vale o mais recente.
+  const item = useRegistros('fechamento')
+    .filter((i) => i.dados.periodo === periodo)
+    .sort((a, b) => (a.dados.fechadoEm < b.dados.fechadoEm ? 1 : -1))[0]
+  const f = item?.dados
   const [observacao, setObservacao] = useState('')
   const diferenca = f ? diferencaDoFechamento(f, resumo) : null
 
@@ -224,7 +227,7 @@ function Fechamento({ periodo, resumo }: { periodo: string; resumo: ResumoPeriod
             )}
             <div className="acoes">
               {diferenca && (
-                <button type="button" className="botao" onClick={() => cofre.salvar(criarFechamento(resumo, hoje, f.observacao), idFechamento(periodo))}>
+                <button type="button" className="botao" onClick={() => cofre.salvar(criarFechamento(resumo, hoje, f.observacao), item?.id)}>
                   Fechar de novo
                 </button>
               )}
@@ -233,7 +236,7 @@ function Fechamento({ periodo, resumo }: { periodo: string; resumo: ResumoPeriod
                 className="botao-secundario"
                 onClick={async () => {
                   if (!confirm('Reabrir este período? O fechamento guardado será apagado.')) return
-                  await cofre.excluir(idFechamento(periodo))
+                  if (item) await cofre.excluir(item.id)
                 }}
               >
                 Reabrir
@@ -251,7 +254,7 @@ function Fechamento({ periodo, resumo }: { periodo: string; resumo: ResumoPeriod
                 type="button"
                 className="botao"
                 onClick={async () => {
-                  await cofre.salvar(criarFechamento(resumo, hoje, observacao.trim() || undefined), idFechamento(periodo))
+                  await cofre.salvar(criarFechamento(resumo, hoje, observacao.trim() || undefined))
                   setObservacao('')
                 }}
               >

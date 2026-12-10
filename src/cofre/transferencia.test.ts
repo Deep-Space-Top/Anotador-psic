@@ -9,6 +9,8 @@ const registros: Registro[] = [
   { tipo: 'medicacao', pacienteId: 'velho', nome: 'Lítio', dose: '300 mg' },
   { tipo: 'restrito', pacienteId: 'velho', data: '2026-01-01', texto: 'nunca sai' },
   { tipo: 'pacote', pacienteId: 'velho', sessoes: 4, inicio: '2026-01-01' },
+  // Tipo que esta versão não conhece (de outro módulo ou versão): não sai.
+  { tipo: 'convite', pacienteId: 'velho', segredo: 'x' } as unknown as Registro,
 ]
 
 describe('transferência', () => {

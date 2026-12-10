@@ -274,3 +274,25 @@
     min-block-size: 44px;
   }
 }
+
+/* Opções do documento: o fieldset só serve para travar tudo de uma vez depois de corrigir a prévia. */
+.campos-encaminhar {
+  display: grid;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.encaminhar-travado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.encaminhar-travado p {
+  margin: 0;
+  flex: 1 1 16rem;
+}

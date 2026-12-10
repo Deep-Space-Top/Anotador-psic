@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import type { Documento } from '../../domain/relatorio'
 import { useProfissional } from '../financeiro/dados'
 import { SeusDados } from '../financeiro/SeusDados'
 import { criarTransferencia } from '../../cofre/transferencia'
@@ -61,6 +62,10 @@ export function Encaminhar({ pacienteId, paciente }: { pacienteId: string; pacie
   const [ate, setAte] = useState('')
   const [sigilo, setSigilo] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
+  // Depois da primeira correção na prévia, o documento fica congelado e as opções travam: refazer a prévia
+  // (ou um render novo, como a sincronização chegando) apagaria o que foi escrito nela.
+  const [congelado, setCongelado] = useState<Documento | null>(null)
+  const [versaoPrevia, setVersaoPrevia] = useState(0)
   const [htmlImpressao, setHtmlImpressao] = useState('')
   const previaRef = useRef<HTMLDivElement>(null)
   // Imprimir, baixar e copiar o mesmo documento atualizam uma só cópia; mudar o conteúdo cria outra.
@@ -107,12 +112,18 @@ export function Encaminhar({ pacienteId, paciente }: { pacienteId: string; pacie
   )
   const chavePrevia = JSON.stringify([finalidade, partes, destinatario, motivo, analise, desde, ate])
 
+  function recomecar() {
+    if (!confirm('Recomeçar o texto? As correções feitas na prévia serão perdidas.')) return
+    setCongelado(null)
+    setVersaoPrevia((v) => v + 1)
+  }
+
   async function registrarCopia(texto: string) {
     const registro: DocumentoEmitido = {
       tipo: 'documento',
       pacienteId,
       data: hojeLocal(),
-      titulo: doc.titulo,
+      titulo: (congelado ?? doc).titulo,
       finalidade: ROTULO_FINALIDADE[finalidade] + (motivo.trim() ? ': ' + motivo.trim() : ''),
       destinatario: destinatario.trim(),
       texto,
@@ -159,7 +170,8 @@ export function Encaminhar({ pacienteId, paciente }: { pacienteId: string; pacie
       return
     }
     setErroSenha(null)
-    const registros = TIPOS_DA_PACIENTE.filter((t) => t !== 'restrito' && t !== 'pacote').flatMap((t) =>
+    // criarTransferencia deixa só os tipos que podem sair (VAI_NA_TRANSFERENCIA).
+    const registros = TIPOS_DA_PACIENTE.flatMap((t) =>
       cofre
         .listar(t)
         .filter((i) => 'pacienteId' in i.dados && i.dados.pacienteId === pacienteId)
@@ -191,55 +203,65 @@ export function Encaminhar({ pacienteId, paciente }: { pacienteId: string; pacie
         <h2>Encaminhar ou exportar</h2>
       </header>
 
-      <Secao titulo="Para quem">
-        <div className="opcoes-finalidade" role="radiogroup" aria-label="Para quem">
-          {FINALIDADES.map((f) => (
-            <label key={f} className={finalidade === f ? 'opcao-finalidade selecionada' : 'opcao-finalidade'}>
-              <input type="radio" name="finalidade" value={f} checked={finalidade === f} onChange={() => trocarFinalidade(f)} />
-              <span className="opcao-finalidade-titulo">{ROTULO_FINALIDADE[f]}</span>
-              <span className="txt-fraco">{DESCRICAO_FINALIDADE[f]}</span>
+      {congelado && (
+        <div className="encaminhar-aviso encaminhar-travado" role="status">
+          <p>Você corrigiu o texto da prévia, então as opções ficam travadas para não apagar as correções.</p>
+          <button type="button" className="botao-secundario" onClick={recomecar}>
+            Recomeçar o texto
+          </button>
+        </div>
+      )}
+      <fieldset className="campos-encaminhar" disabled={congelado !== null}>
+        <Secao titulo="Para quem">
+          <div className="opcoes-finalidade" role="radiogroup" aria-label="Para quem">
+            {FINALIDADES.map((f) => (
+              <label key={f} className={finalidade === f ? 'opcao-finalidade selecionada' : 'opcao-finalidade'}>
+                <input type="radio" name="finalidade" value={f} checked={finalidade === f} onChange={() => trocarFinalidade(f)} />
+                <span className="opcao-finalidade-titulo">{ROTULO_FINALIDADE[f]}</span>
+                <span className="txt-fraco">{DESCRICAO_FINALIDADE[f]}</span>
+              </label>
+            ))}
+          </div>
+        </Secao>
+
+        <Secao titulo="Dados do documento">
+          <div className="form-documento">
+            <Campo rotulo="Destinatário">
+              <input value={destinatario} placeholder={PLACEHOLDER_DESTINATARIO[finalidade]} onChange={(e) => setDestinatario(e.target.value)} />
+            </Campo>
+            <Campo rotulo={finalidade === 'paciente' ? 'Finalidade (opcional)' : 'Motivo do encaminhamento'}>
+              <textarea rows={2} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+            </Campo>
+            <Campo
+              rotulo="Análise e síntese do caso"
+              dica="Escreva com suas palavras o que o destinatário precisa saber, só o necessário para a finalidade (Código de Ética, arts. 6º e 12)."
+            >
+              <textarea rows={6} value={analise} onChange={(e) => setAnalise(e.target.value)} />
+            </Campo>
+            <div className="linha">
+              <Campo rotulo="Sessões de" dica="Em branco: todo o acompanhamento">
+                <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
+              </Campo>
+              <Campo rotulo="até">
+                <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} />
+              </Campo>
+            </div>
+          </div>
+        </Secao>
+
+        <Secao titulo="O que incluir">
+          {PARTES.map((p) => (
+            <label key={p} className="opcao">
+              <input type="checkbox" checked={partes.includes(p)} onChange={() => alternarParte(p)} />
+              {ROTULO_PARTE[p]}
             </label>
           ))}
-        </div>
-      </Secao>
-
-      <Secao titulo="Dados do documento">
-        <div className="form-documento">
-          <Campo rotulo="Destinatário">
-            <input value={destinatario} placeholder={PLACEHOLDER_DESTINATARIO[finalidade]} onChange={(e) => setDestinatario(e.target.value)} />
-          </Campo>
-          <Campo rotulo={finalidade === 'paciente' ? 'Finalidade (opcional)' : 'Motivo do encaminhamento'}>
-            <textarea rows={2} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
-          </Campo>
-          <Campo
-            rotulo="Análise e síntese do caso"
-            dica="Escreva com suas palavras o que o destinatário precisa saber, só o necessário para a finalidade (Código de Ética, arts. 6º e 12)."
-          >
-            <textarea rows={6} value={analise} onChange={(e) => setAnalise(e.target.value)} />
-          </Campo>
-          <div className="linha">
-            <Campo rotulo="Sessões de" dica="Em branco: todo o acompanhamento">
-              <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
-            </Campo>
-            <Campo rotulo="até">
-              <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} />
-            </Campo>
-          </div>
-        </div>
-      </Secao>
-
-      <Secao titulo="O que incluir">
-        {PARTES.map((p) => (
-          <label key={p} className="opcao">
-            <input type="checkbox" checked={partes.includes(p)} onChange={() => alternarParte(p)} />
-            {ROTULO_PARTE[p]}
-          </label>
-        ))}
-        <p className="nota txt-fraco">Registro restrito e pagamentos nunca entram.</p>
-        {partes.includes('evolucao') && finalidade !== 'psicologo' && finalidade !== 'paciente' && (
-          <p className="encaminhar-aviso">A evolução completa raramente é necessária fora da troca de psicólogo. Prefira a síntese.</p>
-        )}
-      </Secao>
+          <p className="nota txt-fraco">Registro restrito e pagamentos nunca entram.</p>
+          {partes.includes('evolucao') && finalidade !== 'psicologo' && finalidade !== 'paciente' && (
+            <p className="encaminhar-aviso">A evolução completa raramente é necessária fora da troca de psicólogo. Prefira a síntese.</p>
+          )}
+        </Secao>
+      </fieldset>
 
       {(!profissional?.nome || !profissional?.crp) && (
         <Secao titulo="Seus dados">
@@ -259,9 +281,9 @@ export function Encaminhar({ pacienteId, paciente }: { pacienteId: string; pacie
       )}
 
       <Secao titulo="Prévia">
-        <p className="nota txt-fraco">Você pode corrigir o texto direto na prévia. Mudar as opções acima refaz a prévia.</p>
-        <div ref={previaRef} key={chavePrevia}>
-          <DocumentoVisual doc={doc} editavel nivel={3} />
+        <p className="nota txt-fraco">Você pode corrigir o texto direto na prévia. Depois da primeira correção, as opções acima ficam travadas.</p>
+        <div ref={previaRef} key={`${chavePrevia}:${versaoPrevia}`} onInput={() => setCongelado((c) => c ?? doc)}>
+          <DocumentoVisual doc={congelado ?? doc} editavel nivel={3} />
         </div>
         <div className="acoes encaminhar-acoes">
           <button type="button" className="botao" disabled={!liberado} onClick={imprimirPrevia}>

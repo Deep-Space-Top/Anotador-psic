@@ -143,6 +143,14 @@ describe('resumirPeriodo', () => {
     expect(csv.split('\r\n')[1]).toBe('05/01/2026;Bia;111;;;Pacote de 2 sessões;Pix;360,00;não')
   })
 
+  it('CSV não deixa texto digitado virar fórmula no Excel', () => {
+    const resumo = {
+      porPaciente: [{ pacienteId: 'p', nome: '=HIPERLINK("http://x")', cpf: '+55', pagadorNome: '@mae', pagadorCpf: '-1' }],
+      lancamentos: [{ data: '2026-01-05', pacienteId: 'p', descricao: 'Sessão de 05/01', valorCentavos: 100, recibo: false }],
+    } as unknown as Parameters<typeof lancamentosCsv>[0]
+    expect(lancamentosCsv(resumo).split('\r\n')[1]).toBe(`05/01/2026;"'=HIPERLINK(""http://x"")";'+55;'@mae;'-1;Sessão de 05/01;;1,00;não`)
+  })
+
   it('fechamento guarda os totais e acusa mudança posterior', () => {
     const jan = resumirPeriodo(dados, '2026-01')
     const f = criarFechamento(jan, '2026-02-01')
@@ -164,6 +172,15 @@ describe('recibo', () => {
     expect(valorPorExtenso(200000)).toBe('dois mil reais')
     expect(valorPorExtenso(2101)).toBe('vinte e um reais e um centavo')
     expect(valorPorExtenso(100000000)).toBe('um milhão de reais')
+    expect(valorPorExtenso(150000000)).toBe('um milhão e quinhentos mil reais')
+    expect(valorPorExtenso(123000000)).toBe('um milhão duzentos e trinta mil reais')
+    expect(valorPorExtenso(100050000)).toBe('um milhão e quinhentos reais')
+  })
+  it('pacote no recibo: a última sessão leva o resto e a soma bate com o valor pago', async () => {
+    const { itensRecibo } = await import('./financeiro')
+    const sessoes = ['2026-03-02', '2026-03-09', '2026-03-16'].map((d, i) => sessao(String(i), d, { modo: 'pacote' }))
+    const itens = itensRecibo(sessoes, [pacote('k', '2026-03-01', 3, { valorCentavos: 100000, pagoEm: '2026-03-01' })], '2026-03-01', '2026-03-31')
+    expect(itens.map((i) => i.valorCentavos)).toEqual([33333, 33333, 33334])
   })
   it('itens do recibo: avulsas pagas e sessões de pacote pago', async () => {
     const { itensRecibo } = await import('./financeiro')

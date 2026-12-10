@@ -121,10 +121,13 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
             aria-current={aba === a.id ? 'page' : undefined}
             className={aba === a.id ? 'aba ativa' : 'aba'}
             onClick={() => irSeguro(`/paciente/${id}/${a.id}`, a.id)}
-            aria-label={'curto' in a && a.curto.length < 3 ? a.rotulo : undefined}
           >
             <span className="rotulo-longo">{a.rotulo}</span>
-            <span className="rotulo-curto">{'curto' in a ? a.curto : a.rotulo}</span>
+            <span className="rotulo-curto">
+              {'curto' in a ? a.curto : a.rotulo}
+              {/* "R$" sozinho não diz a seção: o leitor de tela ouve "R$ Pagamentos" (o nome contém o texto visível). */}
+              {'curto' in a && a.curto.length < 3 && <span className="so-leitor"> {a.rotulo}</span>}
+            </span>
           </button>
         ))}
       </nav>

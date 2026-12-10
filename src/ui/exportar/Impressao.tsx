@@ -1,4 +1,4 @@
-import { createElement, useEffect, useState, type ReactNode } from 'react'
+import { createElement, memo, useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { BlocoDoc, Documento } from '../../domain/relatorio'
 import './exportar.css'
@@ -68,7 +68,7 @@ function Bloco({ b, nivel }: { b: BlocoDoc; nivel: number }) {
  * Documento no papel: mesma aparência na prévia e na impressão. `nivel` é o nível do título do documento:
  * 1 na impressão e no arquivo; dentro de uma tela, o nível abaixo do título da seção (a tela já tem um h1).
  */
-export function DocumentoVisual({ doc, editavel = false, nivel = 1 }: { doc: Documento; editavel?: boolean; nivel?: number }) {
+export const DocumentoVisual = memo(function DocumentoVisual({ doc, editavel = false, nivel = 1 }: { doc: Documento; editavel?: boolean; nivel?: number }) {
   return (
     <article className="documento" contentEditable={editavel} suppressContentEditableWarning spellCheck={editavel}>
       {createElement(titulo(nivel), { className: 'doc-titulo' }, doc.titulo)}
@@ -90,4 +90,4 @@ export function DocumentoVisual({ doc, editavel = false, nivel = 1 }: { doc: Doc
       <p className="doc-rodape">{doc.rodape}</p>
     </article>
   )
-}
+})

@@ -104,10 +104,9 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
           Anotador
         </button>
         <nav className="topo-nav">
-          <button type="button" className={`botao-secundario botao-financeiro${secao === 'financeiro' ? ' ativo' : ''}`} onClick={() => ir('/financeiro')} aria-label="Financeiro" aria-current={secao === 'financeiro' ? 'page' : undefined}>
-            <span className="icone-financeiro" aria-hidden="true">
-              R$
-            </span>
+          <button type="button" className={`botao-secundario botao-financeiro${secao === 'financeiro' ? ' ativo' : ''}`} onClick={() => ir('/financeiro')} aria-current={secao === 'financeiro' ? 'page' : undefined}>
+            {/* Sem aria-label: o nome lido ("R$ Financeiro") contém o texto visível (WCAG 2.5.3). */}
+            <span className="icone-financeiro">R$</span>
             <span className="texto-financeiro">Financeiro</span>
           </button>
           <button
