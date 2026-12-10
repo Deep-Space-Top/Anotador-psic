@@ -56,7 +56,8 @@ Código: [`src/domain/ciclo.ts`](../src/domain/ciclo.ts), [`premenstrual.ts`](..
 - **Armazenamento:** IndexedDB (Dexie). Cada registro é um envelope `{ id, hlc, iv, ct }` cifrado com AES-GCM 256; `id` e `hlc` entram como dados autenticados.
 - **Chaves:** chave do cofre de 32 bytes aleatórios, embrulhada por PBKDF2-SHA-256 (600 mil iterações) a partir da senha de cada aparelho. Endereço e token no relay derivados por HKDF.
 - **Sincronização:** envia pendentes, recebe tudo desde o último cursor, vence o HLC maior por registro. Exclusão é uma nova versão marcada como excluída.
-- **Pareamento:** QR code com link do app; a chave e o endereço do relay vão depois do `#`, parte que o navegador não envia ao site.
+- **Hospedagem da sincronização:** um Worker da Cloudflare entrega o app e o relay em `/api`, no mesmo endereço; cada cofre é um Durable Object com SQLite próprio (plano gratuito). O app acha o relay sozinho no próprio site. O mesmo núcleo (`relay/nucleo.mjs`) roda em Node para quem quiser hospedar por conta própria. Descartados: WebRTC direto (exige os dois aparelhos abertos e falha em 4G sem servidor intermediário) e pasta no Google Drive/Dropbox (exige registrar app OAuth e complica o login no desktop).
+- **Pareamento:** QR code com link do app; a chave e o endereço do relay vão depois do `#`, parte que o navegador não envia ao site. O QR é lido pela câmera dentro do app (jsQR), porque no iPhone o app da Tela de Início não compartilha armazenamento com o Safari.
 - **Desktop:** Tauri 2 com o WebView do sistema; instaladores gerados no GitHub Actions.
 
 ## Modelo de dados

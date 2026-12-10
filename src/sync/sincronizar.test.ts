@@ -10,7 +10,7 @@ import { ArmazenamentoIndexedDB } from '../cofre/armazenamento'
 import { Cofre } from '../cofre/cofre'
 import type { Paciente, Sessao } from '../domain/tipos'
 import { ClienteRelay, ErroRelay } from './cliente'
-import { configurarRelay, sincronizar } from './sincronizar'
+import { configurarRelay, dividirEmLotes, sincronizar } from './sincronizar'
 import { criarLinkPareamento, lerLinkPareamento } from './pareamento'
 
 const rapido = { iteracoes: 1000 }
@@ -18,19 +18,26 @@ let n = 0
 const novoArm = () => new ArmazenamentoIndexedDB(`teste-sync-${n++}`)
 const paciente = (nome: string): Paciente => ({ tipo: 'paciente', nome, acompanharCiclo: true, situacaoReprodutiva: 'ciclando', status: 'ativa' })
 
-let servidor: Server
+// RELAY_EXTERNO=http://127.0.0.1:8788/api roda os mesmos testes contra outro relay (por exemplo, o Worker em `wrangler dev`).
+const externo = process.env.RELAY_EXTERNO
+let servidor: Server | undefined
 let dir: string
 let url: string
 
 beforeAll(async () => {
+  if (externo) {
+    url = externo
+    return
+  }
   dir = await mkdtemp(join(tmpdir(), 'relay-'))
   servidor = criarRelay({ dir })
-  await new Promise<void>((ok) => servidor.listen(0, '127.0.0.1', ok))
+  await new Promise<void>((ok) => servidor!.listen(0, '127.0.0.1', ok))
   url = `http://127.0.0.1:${(servidor.address() as AddressInfo).port}`
 })
 
 afterAll(async () => {
-  await new Promise((ok) => servidor.close(ok))
+  if (!servidor) return
+  await new Promise((ok) => servidor!.close(ok))
   await rm(dir, { recursive: true, force: true })
 })
 
@@ -87,7 +94,7 @@ describe('sincronização pelo relay', () => {
     expect(await sincronizar(computador)).toMatchObject({ enviados: 0, recebidos: 0 })
   })
 
-  it('o relay guarda só texto cifrado', async () => {
+  it.skipIf(externo)('o relay guarda só texto cifrado', async () => {
     const { computador } = await parear()
     await computador.salvar(paciente('Nome Secreto Da Paciente'))
     await sincronizar(computador)
@@ -135,5 +142,20 @@ describe('link de pareamento', () => {
   it('recusa links estranhos', () => {
     expect(lerLinkPareamento('#/pacientes')).toBeNull()
     expect(lerLinkPareamento('#/parear?k=curta')).toBeNull()
+  })
+})
+
+describe('lotes de envio', () => {
+  const env = (i: number, ct: string) => ({ id: `id${i}`, hlc: '0000000001-00000-a', iv: 'iv', ct })
+
+  it('limita a quantidade por lote', () => {
+    const lotes = dividirEmLotes(Array.from({ length: 250 }, (_, i) => env(i, 'x')))
+    expect(lotes.map((l) => l.length)).toEqual([100, 100, 50])
+  })
+
+  it('separa anotações grandes para não passar do limite do relay', () => {
+    const grande = 'a'.repeat(600_000)
+    const lotes = dividirEmLotes([env(1, grande), env(2, grande), env(3, 'x'), env(4, grande)])
+    expect(lotes.map((l) => l.map((e) => e.id))).toEqual([['id1'], ['id2', 'id3'], ['id4']])
   })
 })

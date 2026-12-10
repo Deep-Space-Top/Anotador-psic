@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { Cofre } from '../cofre/cofre'
+import { configurarRelayAutomatico } from '../sync/descoberta'
 import { relayConfigurado, sincronizar, ultimaSincronizacao, type ResultadoSync } from '../sync/sincronizar'
 
 export interface EstadoSync {
@@ -23,7 +24,10 @@ export function useSync(): EstadoSync {
 const INTERVALO_MS = 60_000
 const ESPERA_APOS_ALTERACAO_MS = 3_000
 
-/** Sincroniza ao abrir, alguns segundos depois de cada alteração local, a cada minuto e ao voltar a internet. */
+/**
+ * Sincroniza ao abrir, alguns segundos depois de cada alteração local, a cada minuto e ao voltar a internet.
+ * Se o cofre ainda não tem relay, procura um no próprio site antes (o site publicado na Cloudflare já tem).
+ */
 export function useSincronizacaoAuto(cofre: Cofre): EstadoSync {
   const [relay, setRelay] = useState<string | undefined>()
   const [rodando, setRodando] = useState(false)
@@ -55,7 +59,10 @@ export function useSincronizacaoAuto(cofre: Cofre): EstadoSync {
   }, [cofre])
 
   useEffect(() => {
-    void recarregar().then(sincronizarAgora)
+    void configurarRelayAutomatico(cofre)
+      .catch(() => undefined)
+      .then(recarregar)
+      .then(sincronizarAgora)
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible') void sincronizarAgora()
     }, INTERVALO_MS)

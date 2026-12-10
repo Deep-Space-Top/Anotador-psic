@@ -64,6 +64,9 @@ jobs:
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Endereço do app publicado (Settings > Secrets and variables > Actions > Variables > ENDERECO_APP).
+          # Com ele, o programa de desktop já acha o servidor de sincronização sozinho.
+          VITE_ENDERECO_APP: ${{ vars.ENDERECO_APP }}
         with:
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
           releaseName: 'Anotador ${{ github.ref_name }}'

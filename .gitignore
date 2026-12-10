@@ -27,3 +27,7 @@ dist-ssr
 src-tauri/target
 dados-relay
 *.tmp
+
+# Cloudflare (wrangler dev)
+.wrangler
+.dev.vars

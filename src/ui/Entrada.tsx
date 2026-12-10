@@ -1,11 +1,14 @@
-import { useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent } from 'react'
 import type { Armazenamento } from '../cofre/armazenamento'
 import { Cofre } from '../cofre/cofre'
 import { SenhaIncorreta } from '../cofre/cripto'
+import { configurarRelayAutomatico } from '../sync/descoberta'
 import { configurarRelay, sincronizar } from '../sync/sincronizar'
 import { lerLinkPareamento } from '../sync/pareamento'
 import { Campo } from './comum'
-import { ir, useRota } from './rotas'
+import { LeitorQR } from './LeitorQR'
+import { useLinkDePareamento } from './linkPareamento'
+import { ir } from './rotas'
 
 interface Props {
   arm: Armazenamento
@@ -22,9 +25,14 @@ function mensagemDeErro(e: unknown): string {
 }
 
 export function Entrada({ arm, existe, aoAbrir, aoApagar }: Props) {
-  const rota = useRota()
-  const pareamento = rota.partes[0] === 'parear' ? lerLinkPareamento(window.location.hash) : null
-  const [modo, setModo] = useState<'inicio' | 'criar' | 'parear' | 'restaurar'>(pareamento ? 'parear' : 'inicio')
+  const recebido = useLinkDePareamento()
+  const [modo, setModo] = useState<'inicio' | 'criar' | 'parear' | 'restaurar'>(recebido ? 'parear' : 'inicio')
+  // Um link de pareamento que chega com o app aberto leva direto para a tela de pareamento.
+  const [vezVista, setVezVista] = useState(recebido?.vez ?? -1)
+  if (recebido && recebido.vez !== vezVista) {
+    setVezVista(recebido.vez)
+    setModo('parear')
+  }
 
   if (existe) return <Desbloqueio arm={arm} aoAbrir={aoAbrir} aoApagar={aoApagar} />
 
@@ -46,7 +54,9 @@ export function Entrada({ arm, existe, aoAbrir, aoApagar }: Props) {
         </div>
       )}
       {modo === 'criar' && <CriarCofre arm={arm} aoAbrir={aoAbrir} voltar={() => setModo('inicio')} />}
-      {modo === 'parear' && <ParearAparelho arm={arm} aoAbrir={aoAbrir} linkInicial={pareamento ? window.location.href : ''} voltar={() => setModo('inicio')} />}
+      {modo === 'parear' && (
+        <ParearAparelho key={recebido?.vez ?? 'manual'} arm={arm} aoAbrir={aoAbrir} linkInicial={recebido?.link ?? ''} voltar={() => setModo('inicio')} />
+      )}
       {modo === 'restaurar' && <RestaurarBackup arm={arm} aoAbrir={aoAbrir} voltar={() => setModo('inicio')} />}
     </div>
   )
@@ -117,42 +127,103 @@ function CriarCofre({ arm, aoAbrir, voltar }: { arm: Armazenamento; aoAbrir: (c:
   )
 }
 
+/** iPhone ou iPad no Safari, fora do app instalado na Tela de Início. */
+function iosNoNavegador(): boolean {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  const instalado = (navigator as Navigator & { standalone?: boolean }).standalone === true || matchMedia('(display-mode: standalone)').matches
+  return ios && !instalado
+}
+
 function ParearAparelho({ arm, aoAbrir, linkInicial, voltar }: { arm: Armazenamento; aoAbrir: (c: Cofre) => void; linkInicial: string; voltar: () => void }) {
   const { erro, ocupado, enviar } = useEnvio()
+  const [link, setLink] = useState(linkInicial)
+  const [lendo, setLendo] = useState(false)
+  const [colando, setColando] = useState(() => linkInicial !== '' && lerLinkPareamento(linkInicial) === null)
+  const linkValido = lerLinkPareamento(link) !== null
+  const noSafari = iosNoNavegador()
+
+  const aoLer = useCallback((texto: string) => {
+    if (!lerLinkPareamento(texto)) return false
+    setLink(texto)
+    setLendo(false)
+    return true
+  }, [])
+
+  const camposSenha = (
+    <>
+      <SenhaNova />
+      {erro && <p className="erro">{erro}</p>}
+    </>
+  )
+  const botaoParear = (
+    <button className="botao" disabled={ocupado || !linkValido}>
+      {ocupado ? 'Pareando…' : 'Parear'}
+    </button>
+  )
+
   return (
     <form
       className="cartao"
       onSubmit={enviar(async (form) => {
-        const link = String(new FormData(form).get('link') ?? '')
         const dados = lerLinkPareamento(link)
         if (!dados) throw new Error('Link de pareamento inválido. Gere outro QR code no aparelho de origem.')
         const cofre = await Cofre.instalarChave(arm, dados.chave, lerSenhaNova(form))
-        if (dados.relay) {
-          await configurarRelay(cofre, dados.relay)
-          try {
-            await sincronizar(cofre)
-          } catch {
-            /* a sincronização automática tenta de novo depois */
-          }
+        try {
+          // O link traz o servidor de sincronização; se não trouxer, procura no próprio site.
+          if (dados.relay) await configurarRelay(cofre, dados.relay)
+          else await configurarRelayAutomatico(cofre)
+          await sincronizar(cofre)
+        } catch {
+          /* a sincronização automática tenta de novo depois */
         }
         aoAbrir(cofre)
         ir('/')
       })}
     >
       <h2>Parear com outro aparelho</h2>
-      <p>No aparelho que já tem o cofre, abra Sincronização e toque em "Mostrar QR code". Leia o QR com a câmera deste aparelho, ou cole aqui o link que aparece embaixo dele.</p>
-      <Campo rotulo="Link de pareamento">
-        <textarea name="link" rows={3} defaultValue={linkInicial} required />
-      </Campo>
-      <SenhaNova />
-      {erro && <p className="erro">{erro}</p>}
+      <p>No aparelho que já tem o cofre, abra Sincronização e toque em "Mostrar QR code". Depois leia o QR por aqui.</p>
+      {noSafari && (
+        <div className="aviso-pareamento">
+          <p>
+            <strong>No iPhone, faça o pareamento dentro do app instalado.</strong> O Safari e o app da Tela de Início guardam os dados separados.
+          </p>
+          <p>
+            Se ainda não instalou: toque em Compartilhar (no iOS 26 ele fica no menu •••), depois em "Adicionar à Tela de Início", deixe ligado "Abrir como app
+            web" e abra o app pela Tela de Início. Lá dentro, gere um QR novo no outro aparelho e leia por ali.
+          </p>
+        </div>
+      )}
+      {lendo ? (
+        <LeitorQR aoLer={aoLer} aoFechar={() => setLendo(false)} />
+      ) : linkValido ? (
+        <p className="ok-texto">
+          {noSafari ? 'QR code lido aqui no Safari. Para usar o app instalado, leia um QR novo por lá.' : 'QR code lido. Agora crie a senha deste aparelho.'}
+        </p>
+      ) : (
+        <button type="button" className="botao" onClick={() => setLendo(true)}>
+          Ler QR code com a câmera
+        </button>
+      )}
+      <details open={colando} onToggle={(e) => setColando(e.currentTarget.open)}>
+        <summary>Colar o link em vez de usar a câmera</summary>
+        <Campo rotulo="Link de pareamento">
+          <textarea name="link" rows={3} value={link} onChange={(e) => setLink(e.target.value)} />
+        </Campo>
+      </details>
+      {noSafari ? (
+        <details>
+          <summary>Parear aqui no Safari mesmo assim</summary>
+          {camposSenha}
+          <div className="acoes">{botaoParear}</div>
+        </details>
+      ) : (
+        camposSenha
+      )}
       <div className="acoes">
         <button type="button" className="botao-secundario" onClick={voltar}>
           Voltar
         </button>
-        <button className="botao" disabled={ocupado}>
-          {ocupado ? 'Pareando…' : 'Parear'}
-        </button>
+        {!noSafari && botaoParear}
       </div>
     </form>
   )

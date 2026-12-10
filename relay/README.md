@@ -1,7 +1,14 @@
 # Relay de sincronização
 
-Servidor pequeno, sem dependências, que passa os dados **cifrados** de um aparelho para o outro.
+Servidor pequeno que passa os dados **cifrados** de um aparelho para o outro.
 Ele guarda só envelopes `{ id, hlc, iv, ct }`: não tem a chave do cofre e não consegue ler nenhum dado.
+
+**O jeito recomendado não precisa deste diretório:** publicando o app na Cloudflare (veja o README principal), a sincronização já vem junto, em `/api`. O código aqui serve para quem prefere hospedar o próprio servidor.
+
+- `nucleo.mjs`: rotas, validação e autenticação, com APIs padrão da web. É o mesmo código que roda no Worker (`worker/index.ts`).
+- `server.mjs`: servidor Node sem dependências, que guarda um arquivo JSON por cofre.
+
+No app, em **Sincronização → Trocar ou desligar o servidor**, informe o endereço do relay.
 
 ## Rodar
 
@@ -44,9 +51,11 @@ fly deploy
 
 ## API
 
-- `GET /saude` responde `{ "ok": true }`.
+Todas as rotas também respondem com o prefixo `/api` (é onde ficam no Worker).
+
+- `GET /saude` responde `{ "ok": true, "servico": "anotador-relay", "versao": 1 }`. O app usa o campo `servico` para achar o relay sozinho.
 - `POST /v1/cofres/:cofreId/envelopes` com `Authorization: Bearer <token>` e corpo `{ "envelopes": [...] }`. O primeiro envio registra o token do cofre; os seguintes precisam do mesmo token. Para cada `id`, fica a versão com `hlc` maior.
-- `GET /v1/cofres/:cofreId/envelopes?desde=<cursor>` devolve `{ envelopes, cursor, maisDados }`, em páginas de 500.
+- `GET /v1/cofres/:cofreId/envelopes?desde=<cursor>` devolve `{ envelopes, cursor, maisDados }`, em páginas de 300.
 
 `cofreId` e `token` são derivados da chave do cofre por HKDF no aparelho. O relay guarda só o SHA-256 do token.
 

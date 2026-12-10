@@ -1,13 +1,23 @@
 name: CI
 
+# Para economizar minutos do GitHub Actions: roda em push na main e em PR pronto para revisão
+# (rascunho não roda), ignora mudanças só de documentação e cancela a execução anterior do mesmo PR.
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore: ['**.md', 'docs/**']
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   web:
     name: Testes e build do app
+    if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,6 +33,8 @@ jobs:
       - name: Build do PWA
         run: npm run build
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
         with:
           name: pwa-dist
           path: dist
+          retention-days: 7
