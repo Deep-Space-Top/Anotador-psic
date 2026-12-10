@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * Relógio lógico híbrido (HLC): ordena versões de um registro entre aparelhos
  * mesmo quando os relógios estão um pouco dessincronizados.

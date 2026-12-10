@@ -1,9 +1,17 @@
-import { useState } from 'react'
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { useEffect, useRef, useState } from 'react'
 import { faseNaData, ROTULO_FASE } from '../../domain/ciclo'
-import { hojeLocal } from '../../domain/datas'
+import { formatarDia, hojeLocal } from '../../domain/datas'
 import type { NivelRisco, Paciente, Sessao } from '../../domain/tipos'
+import { AgendaPaciente } from '../agenda/AgendaPaciente'
 import { Campo, Dia, Secao, Vazio } from '../comum'
 import { useCofre, useRegistros } from '../contexto'
+import { CamposPagamento, lerPagamento } from '../financeiro/CamposPagamento'
+import { useSituacao } from '../financeiro/dados'
+import { SeloPagamento } from '../financeiro/SeloPagamento'
+import { ir } from '../rotas'
 
 const ROTULO_RISCO: Record<NivelRisco, string> = {
   'nao-avaliado': 'Não avaliado',
@@ -13,91 +21,222 @@ const ROTULO_RISCO: Record<NivelRisco, string> = {
   alto: 'Alto',
 }
 
-export function Sessoes({ pacienteId, paciente }: { pacienteId: string; paciente: Paciente }) {
+/** Evolução primeiro. Data, modalidade, duração e risco ficam numa linha que abre os campos. */
+function FormularioSessao({
+  pacienteId,
+  paciente,
+  id,
+  sessao,
+  ultimoPlano,
+  aoConcluir,
+  aoCancelar,
+}: {
+  pacienteId: string
+  paciente: Paciente
+  id?: string
+  sessao?: Sessao
+  ultimoPlano?: Sessao
+  aoConcluir: (salva: Sessao) => void
+  aoCancelar: () => void
+}) {
   const cofre = useCofre()
-  const sessoes = useRegistros('sessao', pacienteId)
-  const restritos = useRegistros('restrito', pacienteId)
-  const menstruacoes = useRegistros('menstruacao', pacienteId).map((m) => m.dados)
-  const [editando, setEditando] = useState<string | null>(null)
-  const [novaAberta, setNovaAberta] = useState(sessoes.length === 0)
-  const ordenadas = [...sessoes].sort((a, b) => (a.dados.data < b.dados.data ? 1 : -1))
-  const sessaoEditada = editando ? cofre.obter(editando, 'sessao')?.dados : undefined
+  const [data, setData] = useState(sessao?.data ?? hojeLocal())
+  const [modalidade, setModalidade] = useState<'presencial' | 'online'>(sessao?.modalidade ?? 'presencial')
+  const [duracao, setDuracao] = useState(String(sessao?.duracaoMin ?? 50))
+  const [risco, setRisco] = useState<NivelRisco>(sessao?.risco ?? 'nao-avaliado')
+  const resumoMetadados = `${data === hojeLocal() ? 'Hoje' : formatarDia(data)} · ${modalidade === 'online' ? 'Online' : 'Presencial'} · ${
+    duracao ? `${duracao} min` : 'sem duração'
+  } · Risco ${ROTULO_RISCO[risco].toLowerCase()}`
 
-  const salvar = async (form: HTMLFormElement, id?: string) => {
-    const d = new FormData(form)
-    const sessao: Sessao = {
-      tipo: 'sessao',
-      pacienteId,
-      data: String(d.get('data')),
-      duracaoMin: d.get('duracao') ? Number(d.get('duracao')) : undefined,
-      modalidade: d.get('modalidade') === 'online' ? 'online' : 'presencial',
-      resumo: String(d.get('resumo') ?? '').trim(),
-      intervencoes: String(d.get('intervencoes') ?? '').trim() || undefined,
-      plano: String(d.get('plano') ?? '').trim() || undefined,
-      risco: (d.get('risco') as NivelRisco) ?? 'nao-avaliado',
-    }
-    await cofre.salvar(sessao, id)
-    setEditando(null)
-    setNovaAberta(false)
-  }
-
-  const formulario = (s?: Sessao, id?: string) => (
+  return (
     <form
       className="cartao"
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault()
-        void salvar(e.currentTarget, id)
+        const f = new FormData(e.currentTarget)
+        const registro: Sessao = {
+          tipo: 'sessao',
+          pacienteId,
+          data,
+          duracaoMin: duracao ? Number(duracao) : undefined,
+          modalidade,
+          resumo: String(f.get('resumo') ?? '').trim(),
+          intervencoes: String(f.get('intervencoes') ?? '').trim() || undefined,
+          plano: String(f.get('plano') ?? '').trim() || undefined,
+          risco,
+          pagamento: lerPagamento(f, data),
+          importadoDe: sessao?.importadoDe,
+        }
+        await cofre.salvar(registro, id)
+        aoConcluir(registro)
       }}
     >
-      <div className="linha">
-        <Campo rotulo="Data">
-          <input type="date" name="data" defaultValue={s?.data ?? hojeLocal()} required />
-        </Campo>
-        <Campo rotulo="Modalidade">
-          <select name="modalidade" defaultValue={s?.modalidade ?? 'presencial'}>
-            <option value="presencial">Presencial</option>
-            <option value="online">Online</option>
-          </select>
-        </Campo>
-        <Campo rotulo="Duração (min)">
-          <input type="number" name="duracao" min={0} step={5} defaultValue={s?.duracaoMin ?? 50} />
-        </Campo>
-        <Campo rotulo="Risco avaliado">
-          <select name="risco" defaultValue={s?.risco ?? 'nao-avaliado'}>
-            {Object.entries(ROTULO_RISCO).map(([v, r]) => (
-              <option key={v} value={v}>
-                {r}
-              </option>
-            ))}
-          </select>
-        </Campo>
-      </div>
+      {!sessao && ultimoPlano?.plano && (
+        <p className="plano-anterior">
+          <strong>Plano combinado em {formatarDia(ultimoPlano.data)}:</strong> {ultimoPlano.plano}
+        </p>
+      )}
       <Campo rotulo="Evolução">
-        <textarea name="resumo" rows={5} defaultValue={s?.resumo} required />
+        <textarea name="resumo" rows={6} defaultValue={sessao?.resumo} required autoFocus={!sessao} />
       </Campo>
+      <details className="metadados-sessao" open={!!sessao}>
+        <summary>{resumoMetadados}</summary>
+        <div className="linha">
+          <Campo rotulo="Data">
+            <input type="date" value={data} onChange={(e) => e.target.value && setData(e.target.value)} required />
+          </Campo>
+          <Campo rotulo="Modalidade">
+            <select value={modalidade} onChange={(e) => setModalidade(e.target.value === 'online' ? 'online' : 'presencial')}>
+              <option value="presencial">Presencial</option>
+              <option value="online">Online</option>
+            </select>
+          </Campo>
+          <Campo rotulo="Duração (min)">
+            <input type="number" min={0} step={5} value={duracao} onChange={(e) => setDuracao(e.target.value)} />
+          </Campo>
+          <Campo rotulo="Risco avaliado">
+            <select value={risco} onChange={(e) => setRisco(e.target.value as NivelRisco)}>
+              {Object.entries(ROTULO_RISCO).map(([v, r]) => (
+                <option key={v} value={v}>
+                  {r}
+                </option>
+              ))}
+            </select>
+          </Campo>
+        </div>
+      </details>
       <Campo rotulo="Procedimentos e intervenções">
-        <textarea name="intervencoes" rows={2} defaultValue={s?.intervencoes} />
+        <textarea name="intervencoes" rows={2} defaultValue={sessao?.intervencoes} />
       </Campo>
       <Campo rotulo="Plano para a próxima sessão">
-        <textarea name="plano" rows={2} defaultValue={s?.plano} />
+        <textarea name="plano" rows={2} defaultValue={sessao?.plano} />
       </Campo>
+      <CamposPagamento pacienteId={pacienteId} sessaoId={id} cobranca={paciente.cobranca} atual={sessao?.pagamento} dataSessao={data} />
       <div className="acoes">
-        <button type="button" className="botao-secundario" onClick={() => (id ? setEditando(null) : setNovaAberta(false))}>
+        <button type="button" className="botao-secundario" onClick={aoCancelar}>
           Cancelar
         </button>
         <button className="botao">Salvar sessão</button>
       </div>
     </form>
   )
+}
+
+/** Data da sessão anterior à de `dia`, entre as sessões já registradas. */
+function anteriorA(ordenadas: { dados: Sessao }[], dia: string): string | undefined {
+  return ordenadas.map((s) => s.dados.data).find((d) => d < dia)
+}
+
+export function Sessoes({
+  pedido = 'inicial',
+  pacienteId,
+  paciente,
+  abrirNova = false,
+}: {
+  /** Identifica cada pedido "Nova sessão" da barra: a aba reage a ele sem ser montada de novo. */
+  pedido?: string
+  pacienteId: string
+  paciente: Paciente
+  abrirNova?: boolean
+}) {
+  const cofre = useCofre()
+  const sessoes = useRegistros('sessao', pacienteId)
+  const restritos = useRegistros('restrito', pacienteId)
+  const menstruacoes = useRegistros('menstruacao', pacienteId).map((m) => m.dados)
+  const [editando, setEditando] = useState<string | null>(null)
+  const [novaAberta, setNovaAberta] = useState(sessoes.length === 0 || abrirNova)
+  const [salva, setSalva] = useState<Sessao | null>(null)
+  const raiz = useRef<HTMLDivElement>(null)
+  // Um pedido novo abre o formulário sem apagar o que já foi escrito nele.
+  const [pedidoVisto, setPedidoVisto] = useState(pedido)
+  if (pedido !== pedidoVisto) {
+    setPedidoVisto(pedido)
+    if (abrirNova) setNovaAberta(true)
+  }
+
+  // E leva a rolagem e o foco até a evolução.
+  useEffect(() => {
+    if (!abrirNova || !novaAberta) return
+    raiz.current?.scrollIntoView({ block: 'start' })
+    raiz.current?.querySelector<HTMLTextAreaElement>('textarea[name=resumo]')?.focus({ preventScroll: true })
+  }, [pedido, novaAberta, abrirNova])
+  const ordenadas = [...sessoes].sort((a, b) => (a.dados.data < b.dados.data ? 1 : -1))
+  const sessaoEditada = editando ? cofre.obter(editando, 'sessao')?.dados : undefined
+  const ultimoPlano = ordenadas.map((s) => s.dados).find((s) => s.plano)
+  const situacao = useSituacao(pacienteId)
 
   return (
-    <div>
-      <Secao titulo="Evolução das sessões" acao={!novaAberta && <button className="botao" onClick={() => setNovaAberta(true)}>Nova sessão</button>}>
-        {novaAberta && formulario()}
-        {ordenadas.length === 0 && !novaAberta && <Vazio>Nenhuma sessão registrada.</Vazio>}
+    <>
+    <AgendaPaciente pacienteId={pacienteId} paciente={paciente} />
+    <div ref={raiz} className="ancora">
+      <Secao
+        titulo="Evolução das sessões"
+        acao={
+          <div className="acoes-esquerda">
+            <button className="botao-secundario" onClick={() => ir(`/paciente/${pacienteId}/importar?t=${Date.now()}`)}>
+              Importar anotações
+            </button>
+            {!novaAberta && (
+              <button
+                className="botao"
+                onClick={() => {
+                  setNovaAberta(true)
+                  setSalva(null)
+                }}
+              >
+                Nova sessão
+              </button>
+            )}
+          </div>
+        }
+      >
+        {salva && (
+          <div className="aviso-pos-sessao" role="status">
+            <span>Sessão de {formatarDia(salva.data)} salva.</span>
+            {anteriorA(ordenadas, salva.data) ? (
+              <button className="botao-secundario" onClick={() => ir(`/paciente/${pacienteId}/ciclo?registrar=dia&desde=${anteriorA(ordenadas, salva.data)}&t=${Date.now()}`)}>
+                Registrar humor desde {formatarDia(anteriorA(ordenadas, salva.data) as string)}
+              </button>
+            ) : (
+              <button className="botao-secundario" onClick={() => ir(`/paciente/${pacienteId}/ciclo?registrar=dia&t=${Date.now()}`)}>
+                Registrar humor
+              </button>
+            )}
+            {paciente.acompanharCiclo && (
+              <button className="botao-secundario" onClick={() => ir(`/paciente/${pacienteId}/ciclo?foco=menstruacao&t=${Date.now()}`)}>
+                Registrar menstruação
+              </button>
+            )}
+          </div>
+        )}
+        {novaAberta && (
+          <FormularioSessao
+            pacienteId={pacienteId}
+            paciente={paciente}
+            ultimoPlano={ultimoPlano}
+            aoConcluir={(s) => {
+              setNovaAberta(false)
+              setSalva(s)
+            }}
+            aoCancelar={() => setNovaAberta(false)}
+          />
+        )}
+        {ordenadas.length === 0 && !novaAberta && <Vazio>Nenhuma sessão registrada. Toque em Nova sessão para registrar a primeira.</Vazio>}
         <ol className="lista-sessoes">
           {ordenadas.map(({ id, dados: s }) => {
-            if (editando === id && sessaoEditada) return <li key={id}>{formulario(sessaoEditada, id)}</li>
+            if (editando === id && sessaoEditada)
+              return (
+                <li key={id}>
+                  <FormularioSessao
+                    pacienteId={pacienteId}
+                    paciente={paciente}
+                    id={id}
+                    sessao={sessaoEditada}
+                    aoConcluir={() => setEditando(null)}
+                    aoCancelar={() => setEditando(null)}
+                  />
+                </li>
+              )
             const fase = paciente.acompanharCiclo ? faseNaData(menstruacoes, s.data) : null
             return (
               <li key={id} className="sessao">
@@ -111,6 +250,8 @@ export function Sessoes({ pacienteId, paciente }: { pacienteId: string; paciente
                   </span>
                   {fase && fase !== 'indeterminada' && <span className={`selo selo-fase fase-borda-${fase}`}>{ROTULO_FASE[fase]}</span>}
                   {(s.risco === 'moderado' || s.risco === 'alto') && <span className="selo selo-risco">Risco {ROTULO_RISCO[s.risco].toLowerCase()}</span>}
+                  <SeloPagamento estado={situacao.porSessao.get(id)} />
+                  {s.importadoDe && <span className="selo selo-neutro" title={`Importado de ${s.importadoDe}`}>Importada</span>}
                   <span className="espaco" />
                   <button className="botao-link" onClick={() => setEditando(id)}>
                     Editar
@@ -158,5 +299,6 @@ export function Sessoes({ pacienteId, paciente }: { pacienteId: string; paciente
         </ul>
       </Secao>
     </div>
+    </>
   )
 }

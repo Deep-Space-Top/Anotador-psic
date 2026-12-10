@@ -1,0 +1,639 @@
+/* SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+ * SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* Agenda: estilos só deste módulo. Usa os tokens de src/estilos.css e o DESIGN.md. */
+
+:root {
+  --agenda-aviso: #8a5a00;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --agenda-aviso: #e0a440;
+  }
+}
+
+/* A semana em 7 colunas precisa de mais largura que o detalhe da paciente. */
+.conteudo:has(> .agenda) {
+  max-width: 1280px;
+}
+
+.titulo-tela {
+  font-size: 1.35rem;
+  margin: 0;
+}
+
+.agenda .barra-titulo {
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* Alvos de toque de 44 px nas peças da agenda e dos diálogos. */
+.agenda :is(.botao, .botao-secundario),
+.dialogo :is(.botao, .botao-secundario),
+.agenda-paciente-bloco :is(.botao, .botao-secundario),
+.agenda-whatsapp :is(.botao, .botao-secundario) {
+  min-height: 2.75rem;
+}
+
+.agenda .botao-link,
+.dialogo .botao-link,
+.agenda-whatsapp .botao-link,
+.secao .agenda-voltar .botao-link {
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 0.25rem;
+}
+
+.dialogo .opcao {
+  min-height: 2.75rem;
+}
+
+.dialogo summary,
+.agenda-paciente-historico summary {
+  min-height: 2.75rem;
+  display: list-item;
+  padding: 0.6rem 0;
+  cursor: pointer;
+}
+
+a.botao,
+a.botao-secundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  min-height: 2.75rem;
+}
+
+.aviso-texto {
+  color: var(--agenda-aviso);
+}
+
+.perigo-texto {
+  color: var(--perigo);
+}
+
+/* Blocos do topo (pendências e lembretes) */
+.agenda-bloco {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.agenda-bloco h2 {
+  font-size: 1.05rem;
+  margin: 0 0 0.25rem;
+}
+
+.agenda-bloco .nota {
+  margin-top: 0;
+}
+
+.agenda-pendentes {
+  border-left: 4px solid var(--agenda-aviso);
+}
+
+.agenda-lembretes {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.agenda-lembrete {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.25rem 0;
+  border-top: 1px solid var(--grade);
+}
+
+.agenda-lembrete:first-child {
+  border-top: 0;
+}
+
+.agenda-lembrete strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Navegação da semana */
+.agenda-semana-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+.agenda-semana-nav > button {
+  min-width: 2.75rem;
+}
+
+.agenda-semana-rotulo {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  display: grid;
+}
+
+.agenda-semana-rotulo h2 {
+  font-size: 1.05rem;
+  margin: 0;
+}
+
+.agenda-semana-rotulo .txt-fraco {
+  font-size: 0.875rem;
+}
+
+.so-largo {
+  display: none;
+}
+
+@media (min-width: 600px) {
+  .so-largo {
+    display: inline;
+  }
+}
+
+.agenda-voltar {
+  text-align: center;
+  margin: 0 0 0.5rem;
+}
+
+/* Dias */
+.agenda-dias {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.agenda-dia {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  padding: 0.6rem 0.75rem;
+  min-width: 0;
+}
+
+.agenda-dia.hoje {
+  border-color: var(--primaria);
+  box-shadow: inset 0 0 0 1px var(--primaria);
+}
+
+.agenda-dia-titulo {
+  font-size: 0.95rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  align-items: center;
+  margin: 0 0 0.4rem;
+}
+
+/* No celular, dia livre ocupa uma linha só. */
+.agenda-dia.livre {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.35rem;
+}
+
+.agenda-dia.livre .agenda-dia-titulo {
+  margin: 0;
+  font-weight: 500;
+  color: var(--texto-fraco);
+}
+
+.agenda-livre {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.agenda-lista {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.agenda-item {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.75rem;
+  align-items: baseline;
+  text-align: left;
+  padding: 0.55rem 0.75rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--borda);
+  border-left: 4px solid var(--primaria);
+  border-radius: 8px;
+  background: var(--fundo);
+  cursor: pointer;
+}
+
+.agenda-item:hover {
+  border-color: var(--eixo);
+  border-left-color: inherit;
+}
+
+.agenda-hora {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.agenda-item-data {
+  font-weight: 400;
+  color: var(--texto-fraco);
+}
+
+.agenda-item-corpo {
+  display: flex;
+  flex-direction: column;
+  /* Com texto grande, o corpo desce para baixo da hora em vez de espremer o nome letra a letra. */
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+.agenda-nome {
+  overflow-wrap: break-word;
+}
+
+.agenda-detalhe {
+  font-size: 0.8125rem;
+  color: var(--texto-fraco);
+}
+
+/* Situação: a cor da borda reforça, o texto em .agenda-detalhe diz. */
+.agenda-item.situacao-realizada {
+  border-left-color: var(--ok);
+}
+
+.agenda-item.situacao-falta {
+  border-left-color: var(--perigo);
+}
+
+.agenda-item.situacao-pendente {
+  border-left-color: var(--agenda-aviso);
+}
+
+.agenda-item.situacao-cancelada {
+  border-left-style: dashed;
+  border-left-color: var(--texto-fraco);
+}
+
+.agenda-item.situacao-cancelada .agenda-nome,
+.agenda-item.situacao-cancelada .agenda-hora {
+  text-decoration: line-through;
+  color: var(--texto-fraco);
+}
+
+.selo-situacao.situacao-realizada {
+  border-color: var(--ok);
+}
+
+.selo-situacao.situacao-falta {
+  border-color: var(--perigo);
+  background: var(--risco-fundo);
+}
+
+.selo-situacao.situacao-pendente {
+  border-color: var(--agenda-aviso);
+}
+
+.agenda-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+
+/* Semana em colunas a partir de 1100 px */
+@media (min-width: 1100px) {
+  .agenda-dias {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    align-items: stretch;
+  }
+
+  .agenda-dia,
+  .agenda-dia.livre {
+    display: block;
+    padding: 0.6rem;
+    min-height: 10rem;
+  }
+
+  .agenda-dia.livre .agenda-dia-titulo {
+    margin-bottom: 0.4rem;
+  }
+
+  .agenda-item {
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0.45rem 0.55rem;
+  }
+
+  .agenda-item-corpo {
+    flex: none;
+  }
+
+  .agenda-topo-blocos {
+    display: flex;
+    gap: 1rem;
+  }
+
+  .agenda-topo-blocos > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+/* Faixa da paciente (aba Sessões): duas linhas, o resto recolhido. */
+.agenda-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.agenda-faixa p {
+  margin: 0 0 0.25rem;
+}
+
+.agenda-faixa .botao-link {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.25rem;
+}
+
+.agenda-paciente-historico .agenda-paciente-bloco {
+  margin-top: 0.5rem;
+}
+
+.agenda-paciente-bloco {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.agenda-whatsapp .nota {
+  margin: 0.25rem 0;
+}
+
+.agenda-whatsapp .linha-form {
+  margin: 0.5rem 0;
+}
+
+/* Diálogo: caixa centrada; no celular, folha presa ao rodapé. */
+.dialogo {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--texto);
+  width: min(640px, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.dialogo::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+.dialogo-caixa {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  padding: 1rem;
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.25);
+}
+
+.dialogo-topo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+/* O título ocupa o que sobra; com texto grande, o Fechar desce para a linha de baixo. */
+.dialogo-topo > div {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.dialogo-topo h2 {
+  font-size: 1.2rem;
+  margin: 0 0 0.15rem;
+  overflow-wrap: break-word;
+}
+
+.dialogo-fechar {
+  flex: none;
+}
+
+@media (max-width: 599px) {
+  .dialogo {
+    width: 100vw;
+    max-height: 92dvh;
+    margin: auto 0 0;
+  }
+
+  .dialogo-caixa {
+    border-radius: 12px 12px 0 0;
+    border-bottom: 0;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+}
+
+.folha {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.folha .nota,
+.folha .selos {
+  margin: 0;
+}
+
+.folha-bloco {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.75rem;
+  border-radius: 8px;
+  background: var(--fundo);
+}
+
+.folha-previa p {
+  margin: 0.25rem 0;
+}
+
+.folha-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.folha-acoes > * {
+  flex: 1 1 auto;
+}
+
+.folha-serie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  border-top: 1px solid var(--borda);
+  padding-top: 0.5rem;
+}
+
+.grupo-opcoes {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.grupo-opcoes legend {
+  padding: 0;
+  margin-bottom: 0.25rem;
+}
+
+.aviso-conflito {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  border-left: 4px solid var(--agenda-aviso);
+  background: var(--alergia-fundo);
+}
+
+.previa-mensagem {
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  background: var(--fundo);
+  border: 1px dashed var(--eixo);
+}
+
+.previa-mensagem p {
+  margin: 0.25rem 0 0;
+}
+
+.dialogo .botao,
+.dialogo .botao-secundario,
+.agenda-lembrete .botao,
+.agenda-lembrete .botao-secundario {
+  white-space: normal;
+}
+
+.topo-ativo {
+  border-color: var(--primaria);
+  font-weight: 600;
+}
+
+/* Botões de seção no topo (Agenda): só a partir de 600 px. No celular a agenda abre pela faixa
+   "Hoje" da lista de pacientes e pelo bloco da paciente. Provisório até a revisão do topo. */
+@media (max-width: 599px) {
+  .topo-secao {
+    display: none;
+  }
+}
+
+/* Faixa "Hoje" na lista de pacientes */
+.agenda-hoje {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.agenda-hoje-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.agenda-hoje-topo h2 {
+  font-size: 1.05rem;
+  margin: 0;
+}
+
+.agenda-hoje .nota {
+  margin: 0.5rem 0 0;
+}
+
+.agenda-hoje-vazia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0 0 0.75rem;
+}
+
+.agenda-hoje :is(.botao-secundario),
+.agenda-hoje-vazia .botao-secundario {
+  min-height: 2.75rem;
+}
+
+/* Lembretes: o nome quebra linha, o botão fica sempre à direita. */
+.agenda-lembrete {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+/* Campos dos diálogos e do número de WhatsApp com 44 px de altura no toque. */
+.dialogo :is(input:not([type='checkbox']):not([type='radio']), select),
+.agenda-whatsapp input {
+  min-height: 2.75rem;
+}
+
+.agenda-voltar-semana .botao-link {
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+}
+
+.topo-secao,
+.agenda-acao {
+  min-height: 2.75rem;
+}
+
+.botao-link.perigo-texto {
+  color: var(--perigo);
+}
+
+/* Botões do diálogo sempre à vista: no celular pequeno o formulário rola por baixo deles. */
+.dialogo .acoes {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -1rem -1rem;
+  padding: 0.6rem 1rem max(1rem, env(safe-area-inset-bottom));
+  background: var(--superficie);
+  border-top: 1px solid var(--borda);
+  flex-wrap: wrap;
+}
+
+.folha-serie .botao-link.perigo-texto {
+  margin-left: auto;
+}
+
+.passos {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.25rem;
+}

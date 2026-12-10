@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Núcleo do relay de sincronização do Anotador: rotas, validação e autenticação.
 // Não sabe onde os dados ficam: quem guarda é o "armazém" recebido como parâmetro.
 // Usado pelo servidor Node (relay/server.mjs) e pelo Worker da Cloudflare (worker/index.ts).

@@ -1,11 +1,18 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { readFileSync } from 'node:fs'
+
+const versao = (JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }).version
 
 // base relativa: o mesmo build serve em qualquer endereço e dentro do Tauri.
 export default defineConfig({
   base: './',
+  define: { __VERSAO_APP__: JSON.stringify(versao) },
   plugins: [
     react(),
     VitePWA({
@@ -30,6 +37,16 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // OCR (Tesseract, ~4 MB) e leitor de PDF só baixam quando alguém importa um arquivo; depois ficam
+        // guardados para funcionar sem internet.
+        globIgnores: ['ocr/**', '**/pdf.worker*', '**/assets/pdf-*.js'],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.includes('/ocr/') || /\/assets\/pdf[-.]/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'leitores-de-arquivo', expiration: { maxEntries: 12 } },
+          },
+        ],
         navigateFallback: 'index.html',
         // /api é o servidor de sincronização (Worker da Cloudflare): nunca responder do cache.
         // /diario/ é o app da paciente (outra entrada): nunca cair no index.html do prontuário.

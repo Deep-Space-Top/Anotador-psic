@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { diferencaDias, hojeLocal, type DiaISO } from '../domain/datas'
 
 /** Dias para trás que a paciente ainda pode preencher ou corrigir. */

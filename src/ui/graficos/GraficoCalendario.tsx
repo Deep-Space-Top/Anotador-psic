@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { useMemo, useState } from 'react'
 import { ROTULO_FASE, segmentosDeFase, type FaseOuIndeterminada } from '../../domain/ciclo'
 import { formatarDia, type DiaISO } from '../../domain/datas'
@@ -9,8 +12,11 @@ import { EscalaIntensidade, LegendaFases } from './Legendas'
 const NOMES_MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
 const NOMES_DIA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 const NIVEIS = ['Nada', 'Leve', 'Moderado', 'Grave']
-/** Opacidade de cada nível de 0 a 3. Teto em 0,62 para o número dentro da célula continuar legível nos dois temas. */
-const OPACIDADE_NIVEL = [0.06, 0.2, 0.42, 0.62]
+/**
+ * Opacidade de cada nível de 0 a 3. O nível 0 precisa aparecer (0,12, e não algo quase invisível), para não se
+ * confundir com dia sem registro, que fica sem cor e com um travessão. Teto em 0,62 para o número seguir legível.
+ */
+const OPACIDADE_NIVEL = [0.12, 0.2, 0.42, 0.62]
 
 interface Props {
   registros: RegistroDiario[]
@@ -53,7 +59,7 @@ export function GraficoCalendario({ registros, menstruacoes, hoje, mostrarCiclo 
     const fase = faseDe(dia)
     return [
       formatarDia(dia),
-      nivel === undefined ? 'sem registro' : `${ROTULO_CAMPO[campo]} ${nivel} de 3 (${NIVEIS[nivel].toLowerCase()})`,
+      nivel !== undefined ? `${ROTULO_CAMPO[campo]} ${nivel} de 3 (${NIVEIS[nivel].toLowerCase()})` : dia > hoje ? 'dia ainda não chegou' : 'sem registro',
       fase ? `fase ${ROTULO_FASE[fase.fase].toLowerCase()}${fase.previsto ? ' (prevista)' : ''}` : null,
     ]
       .filter(Boolean)
@@ -123,7 +129,16 @@ export function GraficoCalendario({ registros, menstruacoes, hoje, mostrarCiclo 
                 if (!dia) return <td key={j} className="cal-vazio" />
                 const nivel = porDia.get(dia)?.[campo]
                 const fase = faseDe(dia)
-                const classes = ['cal-dia', dia === hoje ? 'cal-hoje' : '', dia === diaAberto ? 'cal-selecionado' : ''].filter(Boolean).join(' ')
+                const futuro = dia > hoje
+                const classes = [
+                  'cal-dia',
+                  dia === hoje ? 'cal-hoje' : '',
+                  dia === diaAberto ? 'cal-selecionado' : '',
+                  futuro ? 'cal-futuro' : '',
+                  !futuro && nivel === undefined ? 'cal-sem-registro' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')
                 return (
                   <td key={j} className={classes} style={nivel === undefined ? undefined : { background: corIntensidade(OPACIDADE_NIVEL[nivel]) }}>
                     <button type="button" className="cal-botao" onClick={() => setDiaAberto(dia)} aria-label={textoDia(dia)} aria-pressed={dia === diaAberto}>
@@ -131,7 +146,7 @@ export function GraficoCalendario({ registros, menstruacoes, hoje, mostrarCiclo 
                         {Number(dia.slice(8))}
                       </span>
                       <span className="cal-valor" aria-hidden="true">
-                        {nivel ?? ''}
+                        {nivel ?? (futuro ? '' : '—')}
                       </span>
                     </button>
                     {fase && <span className="cal-fase" style={{ ...estiloFase(fase.fase), opacity: fase.previsto ? 0.45 : 1 }} aria-hidden="true" />}
@@ -147,10 +162,21 @@ export function GraficoCalendario({ registros, menstruacoes, hoje, mostrarCiclo 
         {diaAberto ? textoDia(diaAberto) : 'Toque num dia para ver o detalhe.'}
       </p>
 
-      <figcaption className="grafico-legenda legenda">
-        <EscalaIntensidade passos={OPACIDADE_NIVEL} rotulos={NIVEIS} />
-        <LegendaFases fases={fasesDoMes} />
-        {fasesDoMes.length > 0 && <span className="legenda-item txt-fraco">faixa mais fraca = prevista</span>}
+      <figcaption className="grafico-legenda">
+        <div className="legenda-grupo">
+          <span className="legenda-titulo">Humor</span>
+          <EscalaIntensidade passos={OPACIDADE_NIVEL} rotulos={NIVEIS} />
+          <span className="legenda-item txt-fraco">
+            <span aria-hidden="true">—</span> sem registro
+          </span>
+        </div>
+        {fasesDoMes.length > 0 && (
+          <div className="legenda-grupo">
+            <span className="legenda-titulo">Fase do ciclo</span>
+            <LegendaFases fases={fasesDoMes} />
+            <span className="legenda-item txt-fraco">faixa mais fraca = prevista</span>
+          </div>
+        )}
       </figcaption>
     </figure>
   )

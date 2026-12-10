@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { SINTOMAS_CICLO, type EntradaDiario, type Sangramento, type SintomaCiclo } from '../convite/tipos'
 import { diferencaDias, type DiaISO } from './datas'
 import { compararSemanas, type AnalisePreMenstrual, type Dimensao } from './premenstrual'

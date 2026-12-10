@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { PARAMETROS_CICLO } from '../../domain/ciclo'
 import { formatarDia } from '../../domain/datas'
 import type { Menstruacao } from '../../domain/tipos'

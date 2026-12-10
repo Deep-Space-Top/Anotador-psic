@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import Dexie, { type Table } from 'dexie'
 import { deBase64Url, paraBase64Url } from '../cofre/base64'
 import { cifrar, decifrar, desembrulharChave, embrulharChave, gerarChaveCofre, importarChaveAes, bytesAleatorios, ITERACOES_PBKDF2, type ChaveEmbrulhada, type Envelope } from '../cofre/cripto'

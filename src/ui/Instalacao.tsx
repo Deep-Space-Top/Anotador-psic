@@ -1,13 +1,8 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { useState } from 'react'
-import { ehDesktop } from './plataforma'
-
-type NavegadorComPwa = Navigator & { standalone?: boolean }
-
-/** O app já está aberto a partir da Tela de Início (ou de uma janela instalada)? */
-function jaInstalado(): boolean {
-  const modoApp = typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches
-  return modoApp || (navigator as NavegadorComPwa).standalone === true
-}
+import { ehDesktop, ehInstalado } from './plataforma'
 
 /** iPhone e iPad; o iPad com iPadOS 13 ou mais novo se identifica como Mac, então testa também o toque. */
 function ehIos(): boolean {
@@ -16,7 +11,7 @@ function ehIos(): boolean {
 
 /** Passo a passo para instalar o app na tela inicial. Não é tela de entrada: só informa. */
 export function Instalacao() {
-  const [instalado] = useState(jaInstalado)
+  const [instalado] = useState(ehInstalado)
 
   if (ehDesktop()) return null
   if (instalado) {

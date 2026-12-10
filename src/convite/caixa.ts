@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { Envelope } from '../cofre/cripto'
 
 /** Cliente HTTP da caixa de entrada do diário no relay (rotas em relay/caixas.mjs). */

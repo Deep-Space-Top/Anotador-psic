@@ -1,12 +1,18 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { useState } from 'react'
 import { estadoAtual, ROTULO_FASE } from '../domain/ciclo'
 import { formatarDia, hojeLocal } from '../domain/datas'
-import type { Paciente } from '../domain/tipos'
+import { interpretarMenstrua } from '../domain/cadastro'
+import type { Menstrua, Paciente } from '../domain/tipos'
+import { CamposCiclo } from './CamposCadastro'
+import { AgendaDeHoje } from './agenda/AgendaDeHoje'
 import { Campo, Secao, Vazio } from './comum'
 import { criarPacienteExemplo } from '../domain/exemplo'
 import { useCofre, useRegistros } from './contexto'
 import { Instalacao } from './Instalacao'
-import { ehDesktop } from './plataforma'
+import { ehDesktop, ehInstalado } from './plataforma'
 import { ir } from './rotas'
 
 export function nomeExibido(p: Paciente): string {
@@ -33,10 +39,15 @@ export function Pacientes() {
   return (
     <div>
       <div className="barra-titulo">
-        <h2>Pacientes</h2>
-        <button type="button" className="botao" onClick={() => setCriando((c) => !c)}>
-          {criando ? 'Cancelar' : 'Nova paciente'}
-        </button>
+        <h1>Pacientes</h1>
+        <div className="acoes-barra-titulo">
+          <button type="button" className="botao-secundario" onClick={() => ir(`/importar?t=${Date.now()}`)}>
+            Importar
+          </button>
+          <button type="button" className="botao" onClick={() => setCriando((c) => !c)}>
+            {criando ? 'Cancelar' : 'Adicionar paciente'}
+          </button>
+        </div>
       </div>
 
       {criando && (
@@ -49,8 +60,7 @@ export function Pacientes() {
               tipo: 'paciente',
               nome: String(d.get('nome')).trim(),
               nomeSocial: String(d.get('nomeSocial') ?? '').trim() || undefined,
-              acompanharCiclo: d.get('ciclo') === 'on',
-              situacaoReprodutiva: 'ciclando',
+              ...interpretarMenstrua((String(d.get('menstrua') ?? '') || undefined) as Menstrua | undefined, String(d.get('escolha') ?? '')),
               status: 'ativa',
             })
             ir(`/paciente/${id}/ficha`)
@@ -62,26 +72,26 @@ export function Pacientes() {
           <Campo rotulo="Nome social (opcional)">
             <input name="nomeSocial" />
           </Campo>
-          <label className="opcao">
-            <input type="checkbox" name="ciclo" defaultChecked /> Acompanhar ciclo menstrual
-          </label>
+          <CamposCiclo />
           <div className="acoes">
             <button className="botao">Criar e abrir ficha</button>
           </div>
         </form>
       )}
 
+      <AgendaDeHoje />
+
       <div className="filtros">
         <input type="search" placeholder="Buscar por nome" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar paciente" />
         <label className="opcao">
-          <input type="checkbox" checked={verEncerradas} onChange={(e) => setVerEncerradas(e.target.checked)} /> Mostrar encerradas
+          <input type="checkbox" checked={verEncerradas} onChange={(e) => setVerEncerradas(e.target.checked)} /> Mostrar acompanhamentos encerrados
         </label>
       </div>
 
       {lista.length === 0 ? (
         pacientes.length === 0 ? (
           <div className="cartao">
-            <Vazio>Nenhuma paciente ainda. Comece por "Nova paciente".</Vazio>
+            <Vazio>Nenhum cadastro ainda. Comece por "Adicionar paciente".</Vazio>
             <p className="txt-fraco nota">Quer ver como os gráficos ficam antes de digitar dados reais? Crie uma paciente fictícia com 4 meses de registros. Depois é só excluir.</p>
             <div>
               <button type="button" className="botao-secundario" onClick={async () => ir(`/paciente/${await criarPacienteExemplo(cofre, hoje)}/ciclo`)}>
@@ -123,7 +133,7 @@ export function Pacientes() {
         </ul>
       )}
 
-      {!ehDesktop() && (
+      {!ehDesktop() && !ehInstalado() && (
         <Secao titulo="Usar como app no celular">
           <Instalacao />
         </Secao>

@@ -1,0 +1,301 @@
+/* SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+ * SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* Área de impressão: escondida na tela, a única coisa visível ao imprimir um documento. */
+.area-impressao {
+  display: none;
+}
+
+@media print {
+  html.imprimindo body > *:not(.area-impressao) {
+    display: none !important;
+  }
+
+  html.imprimindo .area-impressao {
+    display: block;
+    color: #111;
+    background: #fff;
+  }
+
+  html.imprimindo .area-impressao .documento {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    max-width: none;
+    color: #111;
+    background: #fff;
+  }
+
+  @page {
+    margin: 2cm;
+  }
+}
+
+/* Documento (prévia e impressão) */
+.documento {
+  font-family: Georgia, 'Times New Roman', serif;
+  background: #fff;
+  color: #111;
+  border: 1px solid var(--borda);
+  border-radius: 4px;
+  padding: clamp(1rem, 4vw, 2.5rem);
+  max-width: 46rem;
+  margin: 0 auto;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.documento[contenteditable='true']:focus {
+  outline: 2px solid var(--primaria);
+  outline-offset: 4px;
+}
+
+.doc-titulo {
+  font-size: 1.3rem;
+  text-align: center;
+  margin: 0 0 1.5rem;
+}
+
+.doc-secao-titulo {
+  font-size: 1.02rem;
+  margin: 1.3rem 0 0.4rem;
+  padding-bottom: 0.15rem;
+  border-bottom: 1px solid #999;
+}
+
+.doc-paragrafo {
+  margin: 0.3rem 0;
+  white-space: pre-wrap;
+}
+
+.doc-lista {
+  margin: 0.2rem 0 0.4rem;
+  padding-left: 1.3rem;
+}
+
+.doc-campos {
+  margin: 0.3rem 0;
+}
+
+.doc-campos > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.4rem;
+}
+
+.doc-campos dt {
+  font-weight: 700;
+}
+
+.doc-campos dt::after {
+  content: ':';
+}
+
+.doc-campos dd {
+  margin: 0;
+}
+
+.doc-campos .doc-campo-titulo {
+  margin-top: 0.6rem;
+}
+
+.doc-sessao-titulo {
+  margin: 0.8rem 0 0.15rem;
+  font-size: 0.95rem;
+}
+
+.doc-local {
+  margin-top: 2rem;
+}
+
+.doc-assinatura {
+  margin-top: 3rem;
+  text-align: center;
+  break-inside: avoid;
+}
+
+.doc-linha-assinatura {
+  border-top: 1px solid #111;
+  width: min(16rem, 80%);
+  margin: 0 auto 0.3rem;
+}
+
+.doc-rodape {
+  margin-top: 2rem;
+  font-size: 0.8rem;
+  color: #444;
+  border-top: 1px solid #ccc;
+  padding-top: 0.5rem;
+}
+
+.doc-tabela {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.5rem 0;
+  font-size: 0.95rem;
+}
+
+.doc-tabela th,
+.doc-tabela td {
+  border: 1px solid #999;
+  padding: 0.3rem 0.5rem;
+  text-align: left;
+}
+
+.doc-tabela td.num,
+.doc-tabela th.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Tela "Encaminhar ou exportar" */
+.encaminhar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.encaminhar-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+/* Destinatário e motivo lado a lado; a análise ocupa a linha inteira. */
+.form-documento {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (min-width: 700px) {
+  .form-documento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .form-documento > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+}
+
+.encaminhar-topo h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.encaminhar .acoes {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.encaminhar-acoes .botao,
+.encaminhar-acoes .botao-secundario {
+  max-width: 100%;
+}
+
+.opcoes-finalidade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+
+.opcao-finalidade {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: var(--superficie);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.opcao-finalidade input {
+  align-self: flex-start;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin: 0 0 0.25rem;
+}
+
+.opcao-finalidade:has(input:checked) {
+  border: 2px solid var(--primaria);
+  padding: calc(0.75rem - 1px);
+}
+
+.opcao-finalidade:focus-within {
+  outline: 2px solid var(--primaria);
+  outline-offset: 2px;
+}
+
+.opcao-finalidade-titulo {
+  font-weight: 700;
+}
+
+.encaminhar-aviso {
+  margin: 0.5rem 0;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--aviso, #8a5a00);
+  overflow-wrap: anywhere;
+}
+
+.encaminhar .opcao {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.encaminhar .opcao input {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin-top: 0.1rem;
+  flex-shrink: 0;
+}
+
+@media (pointer: coarse) {
+  .opcao-finalidade {
+    min-block-size: 44px;
+  }
+
+  .encaminhar .opcao {
+    min-block-size: 44px;
+    align-items: center;
+  }
+
+  .encaminhar .botao,
+  .encaminhar .botao-secundario,
+  .encaminhar .botao-link,
+  .encaminhar summary {
+    min-block-size: 44px;
+  }
+}
+
+/* Opções do documento: o fieldset só serve para travar tudo de uma vez depois de corrigir a prévia. */
+.campos-encaminhar {
+  display: grid;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.encaminhar-travado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.encaminhar-travado p {
+  margin: 0;
+  flex: 1 1 16rem;
+}

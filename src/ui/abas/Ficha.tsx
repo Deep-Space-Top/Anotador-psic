@@ -1,9 +1,17 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { useState } from 'react'
+import { interpretarMenstrua, respostasDe } from '../../domain/cadastro'
 import { hojeLocal } from '../../domain/datas'
-import { ROTULO_SITUACAO, type Alerta, type Alergia, type Paciente, type SituacaoReprodutiva } from '../../domain/tipos'
+import { formatarWhatsApp, numeroWhatsApp } from '../../domain/lembrete'
+import { TIPOS_DA_PACIENTE, type Alerta, type Alergia, type Menstrua, type Paciente } from '../../domain/tipos'
+import { CamposCiclo, CampoGenero, CampoPronomes } from '../CamposCadastro'
+import { lerPronomes } from '../pronomes'
 import { Campo, Dia, lerFormulario, Secao, Vazio } from '../comum'
 import { useCofre, useRegistros } from '../contexto'
 import { ir } from '../rotas'
+import { Documentos } from '../documentos/Documentos'
 
 export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: Paciente }) {
   const cofre = useCofre()
@@ -11,6 +19,7 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
   const alergias = useRegistros('alergia', pacienteId)
   const alertas = useRegistros('alerta', pacienteId)
   const [salvo, setSalvo] = useState(false)
+  const [erroWhatsApp, setErroWhatsApp] = useState<string | null>(null)
   const hoje = hojeLocal()
   const ordenadas = [...medicacoes].sort((a, b) => Number(!!a.dados.fim) - Number(!!b.dados.fim) || a.dados.nome.localeCompare(b.dados.nome, 'pt-BR'))
 
@@ -23,19 +32,27 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
           onSubmit={async (e) => {
             e.preventDefault()
             const f = lerFormulario(e.currentTarget)
+            const ciclo = interpretarMenstrua(f.menstrua as Menstrua | undefined, f.escolha)
+            const whatsapp = f.whatsapp ? numeroWhatsApp(f.whatsapp) : undefined
+            if (whatsapp === null) {
+              setErroWhatsApp('Não reconheci o número de WhatsApp. Inclua o DDD, por exemplo (11) 98765-4321.')
+              return
+            }
+            setErroWhatsApp(null)
             await cofre.salvar(
               {
                 ...paciente,
                 nome: f.nome ?? paciente.nome,
                 nomeSocial: f.nomeSocial,
-                pronomes: f.pronomes,
+                genero: f.genero,
+                pronomes: lerPronomes(new FormData(e.currentTarget)),
                 nascimento: f.nascimento,
                 contato: f.contato,
+                whatsapp,
                 contatoEmergencia: f.contatoEmergencia,
                 demanda: f.demanda,
                 objetivos: f.objetivos,
-                acompanharCiclo: f.acompanharCiclo === 'on',
-                situacaoReprodutiva: (f.situacaoReprodutiva as SituacaoReprodutiva) ?? 'ciclando',
+                ...ciclo,
                 situacaoDesde: f.situacaoDesde,
               },
               pacienteId,
@@ -50,9 +67,8 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
             <Campo rotulo="Nome social">
               <input name="nomeSocial" defaultValue={paciente.nomeSocial} />
             </Campo>
-            <Campo rotulo="Pronomes">
-              <input name="pronomes" defaultValue={paciente.pronomes} placeholder="ela/dela" />
-            </Campo>
+            <CampoGenero valor={paciente.genero} />
+            <CampoPronomes valor={paciente.pronomes} />
           </div>
           <div className="linha">
             <Campo rotulo="Nascimento">
@@ -60,6 +76,9 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
             </Campo>
             <Campo rotulo="Contato">
               <input name="contato" defaultValue={paciente.contato} />
+            </Campo>
+            <Campo rotulo="WhatsApp para lembretes" dica={!paciente.whatsapp && numeroWhatsApp(paciente.contato) ? `Em branco, usa o do contato: ${formatarWhatsApp(numeroWhatsApp(paciente.contato)!)}` : 'Com DDD'}>
+              <input name="whatsapp" type="tel" inputMode="tel" autoComplete="off" defaultValue={paciente.whatsapp ? formatarWhatsApp(paciente.whatsapp) : ''} aria-invalid={erroWhatsApp ? true : undefined} />
             </Campo>
             <Campo rotulo="Contato de emergência">
               <input name="contatoEmergencia" defaultValue={paciente.contatoEmergencia} />
@@ -72,30 +91,23 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
             <textarea name="objetivos" rows={2} defaultValue={paciente.objetivos} />
           </Campo>
           <div className="linha">
-            <label className="opcao">
-              <input type="checkbox" name="acompanharCiclo" defaultChecked={paciente.acompanharCiclo} /> Acompanhar ciclo menstrual
-            </label>
-            <Campo rotulo="Situação reprodutiva">
-              <select name="situacaoReprodutiva" defaultValue={paciente.situacaoReprodutiva}>
-                {Object.entries(ROTULO_SITUACAO).map(([v, r]) => (
-                  <option key={v} value={v}>
-                    {r}
-                  </option>
-                ))}
-              </select>
-            </Campo>
-            <Campo rotulo="Desde">
-              <input type="date" name="situacaoDesde" defaultValue={paciente.situacaoDesde} />
-            </Campo>
+            <CamposCiclo inicial={respostasDe(paciente)} desdeInicial={paciente.situacaoDesde} />
           </div>
           <div className="acoes">
             {salvo && <span className="ok-texto">Salvo</span>}
             <button className="botao">Salvar ficha</button>
           </div>
+          {erroWhatsApp && (
+            <p className="erro" role="alert">
+              {erroWhatsApp}
+            </p>
+          )}
         </form>
       </Secao>
 
       <Secao titulo="Medicações">
+        <details className="adicionar" open={medicacoes.length === 0}>
+          <summary className="botao-secundario">+ Adicionar medicação</summary>
         <form
           className="linha-form"
           onSubmit={async (e) => {
@@ -124,6 +136,8 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
           </Campo>
           <button className="botao-secundario">Adicionar</button>
         </form>
+        <p className="txt-fraco nota">O app reconhece algumas interações com a fase reprodutiva pelo nome digitado; não ver alerta não garante que não haja interação.</p>
+        </details>
         <p className="txt-fraco nota">Mudou a dose? Encerre a linha atual e adicione outra: o histórico fica preservado e a mudança aparece no gráfico de humor.</p>
         {ordenadas.length === 0 ? (
           <Vazio>Nenhuma medicação registrada.</Vazio>
@@ -155,6 +169,8 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
       </Secao>
 
       <Secao titulo="Alergias">
+        <details className="adicionar" open={alergias.length === 0}>
+          <summary className="botao-secundario">+ Adicionar alergia</summary>
         <form
           className="linha-form"
           onSubmit={async (e) => {
@@ -182,6 +198,7 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
           </Campo>
           <button className="botao-secundario">Adicionar</button>
         </form>
+        </details>
         {alergias.length === 0 ? (
           <Vazio>Nenhuma alergia registrada.</Vazio>
         ) : (
@@ -189,8 +206,8 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
             {alergias.map(({ id, dados: a }) => (
               <li key={id}>
                 <strong>{a.substancia}</strong> {a.reacao && `· ${a.reacao}`} {a.gravidade && <span className="txt-fraco">· {a.gravidade}</span>}{' '}
-                <button className="botao-link" onClick={() => cofre.excluir(id)}>
-                  Remover
+                <button className="botao-link" onClick={() => confirm(`Excluir a alergia a ${a.substancia}?`) && cofre.excluir(id)}>
+                  Excluir
                 </button>
               </li>
             ))}
@@ -199,6 +216,8 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
       </Secao>
 
       <Secao titulo="Observações e alertas">
+        <details className="adicionar" open={alertas.length === 0}>
+          <summary className="botao-secundario">+ Adicionar observação</summary>
         <form
           className="linha-form"
           onSubmit={async (e) => {
@@ -225,6 +244,7 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
           </label>
           <button className="botao-secundario">Adicionar</button>
         </form>
+        </details>
         {alertas.length === 0 ? (
           <Vazio>Nenhuma observação.</Vazio>
         ) : (
@@ -235,14 +255,16 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
                 <button className="botao-link" onClick={() => cofre.salvar({ ...a, fixado: !a.fixado }, id)}>
                   {a.fixado ? 'Desafixar' : 'Fixar'}
                 </button>{' '}
-                <button className="botao-link" onClick={() => cofre.excluir(id)}>
-                  Remover
+                <button className="botao-link" onClick={() => confirm('Excluir esta observação?') && cofre.excluir(id)}>
+                  Excluir
                 </button>
               </li>
             ))}
           </ul>
         )}
       </Secao>
+
+      <Documentos pacienteId={pacienteId} paciente={paciente} />
 
       <Secao titulo="Encerramento">
         {paciente.status === 'encerrada' && paciente.encerramento ? (
@@ -252,6 +274,13 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
               {paciente.encerramento.encaminhamento && ` · Encaminhamento: ${paciente.encerramento.encaminhamento}`}
             </p>
             <p className="txt-fraco nota">O prontuário fica guardado por pelo menos 5 anos a partir do encerramento.</p>
+            <p className="nota">
+              Para mandar um relatório ao novo profissional ou o arquivo de transferência ao novo psicólogo, use{' '}
+              <button type="button" className="botao-link" onClick={() => ir(`/paciente/${pacienteId}/encaminhar`)}>
+                Encaminhar ou exportar
+              </button>
+              .
+            </p>
             <button className="botao-secundario" onClick={() => cofre.salvar({ ...paciente, status: 'ativa', encerramento: undefined }, pacienteId)}>
               Reabrir acompanhamento
             </button>
@@ -273,10 +302,12 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
             <Campo rotulo="Motivo">
               <input name="motivo" required />
             </Campo>
-            <Campo rotulo="Encaminhamento">
+            <Campo rotulo="Encaminhamento" dica="O relatório para o profissional sai em Encaminhar ou exportar">
               <input name="encaminhamento" />
             </Campo>
-            <button className="botao-secundario">Encerrar</button>
+            <div className="acoes">
+              <button className="botao-secundario">Encerrar acompanhamento</button>
+            </div>
           </form>
         )}
       </Secao>
@@ -290,7 +321,7 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
           className="botao-perigo"
           onClick={async () => {
             if (prompt(`Para excluir ${paciente.nome} e todos os registros dela, digite EXCLUIR`) !== 'EXCLUIR') return
-            const tipos = ['medicacao', 'alergia', 'alerta', 'sessao', 'restrito', 'menstruacao', 'diario'] as const
+            const tipos = TIPOS_DA_PACIENTE
             for (const t of tipos) for (const item of cofre.listar(t)) if (item.dados.pacienteId === pacienteId) await cofre.excluir(item.id)
             await cofre.excluir(pacienteId)
             ir('/')

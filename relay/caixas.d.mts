@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { EnvelopeRelay, PaginaRelay } from './nucleo.mjs'
 
 /** Onde o relay guarda as caixas de entrada do diário. Cada operação precisa ser atômica por caixa. */

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Relay de sincronização do Anotador para hospedar por conta própria (Node, sem dependências).
 // O jeito mais simples continua sendo o Worker da Cloudflare (worker/index.ts), que já vem com o site.
 // Uso: PORT=8787 DADOS=./dados-relay node relay/server.mjs

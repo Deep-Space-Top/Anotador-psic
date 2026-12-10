@@ -1,8 +1,11 @@
-import { useState } from 'react'
-import { estadoAtual, ROTULO_FASE, segmentosDeFase } from '../../domain/ciclo'
-import { diferencaDias, hojeLocal, somarDias } from '../../domain/datas'
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { useEffect, useRef, useState } from 'react'
+import { estadoAtual } from '../../domain/ciclo'
+import { diferencaDias, formatarDia, hojeLocal, somarDias } from '../../domain/datas'
+import { diasSemRegistro } from '../../domain/humor'
 import { unificarDiario } from '../../domain/diarioPaciente'
-import { mediasPorFase } from '../../domain/humor'
 import { analisarPreMenstrual, DIMENSOES, ROTULO_DIMENSAO } from '../../domain/premenstrual'
 import type { Nivel, Paciente, RegistroDiario } from '../../domain/tipos'
 import { Campo, Dia, Secao, Vazio } from '../comum'
@@ -61,7 +64,28 @@ function SeletorNivel({ nome, rotulo, valor }: { nome: string; rotulo: string; v
 
 const fmt = (v: number | null, casas = 1) => (v === null ? '—' : v.toFixed(casas).replace('.', ','))
 
-export function CicloHumor({ pacienteId, paciente }: { pacienteId: string; paciente: Paciente }) {
+const DATA_ISO = /^\d{4}-\d{2}-\d{2}$/
+
+export function CicloHumor({
+  pedido = 'inicial',
+  pacienteId,
+  paciente,
+  abrirRegistro = false,
+  diaInicial = null,
+  foco = null,
+  desde = null,
+}: {
+  /** Identifica cada pedido da barra de ações; muda a cada toque e dispara a rolagem para o formulário. */
+  pedido?: string
+  pacienteId: string
+  paciente: Paciente
+  abrirRegistro?: boolean
+  diaInicial?: string | null
+  /** `menstruacao`: a barra de ações pediu o formulário de menstruação. */
+  foco?: string | null
+  /** Data da última sessão: com ela, o registro abre em hoje e mostra quantos dias faltam desde então. */
+  desde?: string | null
+}) {
   const cofre = useCofre()
   const menstruacoes = useRegistros('menstruacao', pacienteId)
   const diario = useRegistros('diario', pacienteId)
@@ -69,7 +93,31 @@ export function CicloHumor({ pacienteId, paciente }: { pacienteId: string; pacie
   const hoje = hojeLocal()
   const [dias, setDias] = useState(60)
   const [visao, setVisao] = useState<Visao>('linha')
-  const [dataRegistro, setDataRegistro] = useState(hoje)
+  const desdeValido = desde && DATA_ISO.test(desde) && desde < hoje ? desde : null
+  const diaValido = diaInicial && DATA_ISO.test(diaInicial) && diaInicial <= hoje ? diaInicial : hoje
+  const [dataRegistro, setDataRegistro] = useState(desdeValido ? hoje : diaValido)
+  const [registroAberto, setRegistroAberto] = useState(abrirRegistro)
+  // Um pedido novo da barra abre o registro, sem trocar a data nem apagar o que já está escrito.
+  const [pedidoVisto, setPedidoVisto] = useState(pedido)
+  if (pedido !== pedidoVisto) {
+    setPedidoVisto(pedido)
+    if (abrirRegistro) setRegistroAberto(true)
+  }
+  const registroRef = useRef<HTMLDivElement>(null)
+  const menstruacaoRef = useRef<HTMLDivElement>(null)
+  const inicioRef = useRef<HTMLInputElement>(null)
+
+  // Cada pedido da barra desce até o formulário pedido e põe o foco no primeiro campo. Não remonta a aba:
+  // a data e o texto que já estão na tela ficam como estão.
+  useEffect(() => {
+    if (foco === 'menstruacao' && menstruacaoRef.current) {
+      menstruacaoRef.current.scrollIntoView({ block: 'start' })
+      inicioRef.current?.focus({ preventScroll: true })
+    } else if (abrirRegistro) {
+      // Depois de desenhar o formulário, para a rolagem pousar nele e não no botão que o abre.
+      requestAnimationFrame(() => registroRef.current?.scrollIntoView({ block: 'start' }))
+    }
+  }, [pedido, foco, abrirRegistro])
 
   const ms = menstruacoes.map((m) => m.dados)
   // Com contracepção hormonal, as fases naturais não se aplicam: ficam de fora as visões e marcações de fase.
@@ -84,7 +132,7 @@ export function CicloHumor({ pacienteId, paciente }: { pacienteId: string; pacie
   const daPaciente = diario.find((d) => d.dados.data === dataRegistro && d.dados.origem)
   const inicios = [...menstruacoes].sort((a, b) => (a.dados.inicio < b.dados.inicio ? 1 : -1))
   const pm = paciente.acompanharCiclo ? analisarPreMenstrual(ms, regs) : null
-  const medias = paciente.acompanharCiclo ? mediasPorFase(regs, segmentosDeFase(ms, somarDias(hoje, -365), hoje)) : []
+  const faltam = desdeValido ? diasSemRegistro(desdeValido, hoje, regs.map((r) => r.data)) : null
 
   return (
     <div>
@@ -96,6 +144,140 @@ export function CicloHumor({ pacienteId, paciente }: { pacienteId: string; pacie
           {estado?.tipo === 'sem-dados' && <Vazio>Registre o início da última menstruação para ver a fase atual.</Vazio>}
           {estado?.tipo === 'nao-se-aplica' && <Vazio>{estado.motivo}</Vazio>}
 
+        </Secao>
+      )}
+
+      <div ref={registroRef} className="ancora">
+      <Secao titulo="Registro do dia">
+        {!registroAberto ? (
+          <div>
+            <button type="button" className="botao" onClick={() => setRegistroAberto(true)}>
+              Registrar dia
+            </button>
+          </div>
+        ) : (
+        <form
+          key={dataRegistro + (existente?.hlc ?? '')}
+          className="cartao"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            const d = new FormData(e.currentTarget)
+            const nivel = (k: string) => (d.get(k) === null ? undefined : (Number(d.get(k)) as Nivel))
+            const registro: RegistroDiario = {
+              tipo: 'diario',
+              pacienteId,
+              data: dataRegistro,
+              elevado: nivel('elevado'),
+              deprimido: nivel('deprimido'),
+              irritavel: nivel('irritavel'),
+              ansioso: nivel('ansioso'),
+              energia: nivel('energia'),
+              horasSono: d.get('horasSono') ? Number(d.get('horasSono')) : undefined,
+              deitar: String(d.get('deitar') ?? '') || undefined,
+              levantar: String(d.get('levantar') ?? '') || undefined,
+              adesao: (String(d.get('adesao') ?? '') || undefined) as RegistroDiario['adesao'],
+              alcool: d.get('alcool') === 'on' || undefined,
+              drogas: d.get('drogas') === 'on' || undefined,
+              nota: String(d.get('nota') ?? '').trim() || undefined,
+              fonte: d.get('fonte') === 'paciente' ? 'paciente' : 'retrospectivo',
+            }
+            await cofre.salvar(registro, existente?.id)
+            if ((e.nativeEvent as SubmitEvent).submitter?.getAttribute('data-ir') === 'anterior') setDataRegistro(somarDias(dataRegistro, -1))
+          }}
+        >
+          <div className="linha linha-dia-fonte">
+            <div className="dia-registro">
+              <button type="button" className="botao-secundario" aria-label="Dia anterior" onClick={() => setDataRegistro(somarDias(dataRegistro, -1))}>
+                ‹
+              </button>
+              <Campo rotulo="Dia">
+                <input type="date" value={dataRegistro} max={hoje} onChange={(e) => e.target.value && setDataRegistro(e.target.value)} />
+              </Campo>
+              <button
+                type="button"
+                className="botao-secundario"
+                aria-label="Dia seguinte"
+                disabled={dataRegistro >= hoje}
+                onClick={() => setDataRegistro(somarDias(dataRegistro, 1))}
+              >
+                ›
+              </button>
+            </div>
+            <Campo rotulo="Fonte">
+              <select name="fonte" defaultValue={existente?.dados.fonte ?? 'retrospectivo'}>
+                <option value="retrospectivo">Relato na sessão</option>
+                <option value="paciente">Registro da própria paciente</option>
+              </select>
+            </Campo>
+          </div>
+          {desdeValido && faltam !== null && (
+            <p className="nota aviso-lacuna">
+              {faltam > 0
+                ? `Desde ${formatarDia(desdeValido)} faltam ${faltam} ${faltam === 1 ? 'dia' : 'dias'} sem registro.`
+                : `Desde ${formatarDia(desdeValido)} já há registro em todos os dias.`}
+            </p>
+          )}
+          {daPaciente && <RelatoDaPaciente registro={daPaciente.dados} />}
+          {daPaciente && <p className="nota">Relato da sessão, à parte: não muda o relato da paciente. Nos gráficos vale o dela, e o da sessão completa o que faltar.</p>}
+          {existente && (
+            <p className="txt-fraco nota">
+              {daPaciente ? `Editando o relato da sessão de ${formatarDia(dataRegistro)}: salvar substitui esse relato, não o da paciente.` : `Editando o registro de ${formatarDia(dataRegistro)}. Salvar substitui o anterior.`}
+            </p>
+          )}
+          <div className="grade-niveis">
+            <SeletorNivel nome="elevado" rotulo="Humor elevado (mais alto do dia)" valor={existente?.dados.elevado} />
+            <SeletorNivel nome="deprimido" rotulo="Humor deprimido (mais baixo do dia)" valor={existente?.dados.deprimido} />
+            <SeletorNivel nome="irritavel" rotulo="Irritabilidade" valor={existente?.dados.irritavel} />
+            <SeletorNivel nome="ansioso" rotulo="Ansiedade" valor={existente?.dados.ansioso} />
+            <SeletorNivel nome="energia" rotulo="Energia" valor={existente?.dados.energia} />
+          </div>
+          <div className="linha">
+            <Campo rotulo="Horas de sono">
+              <input type="number" name="horasSono" min={0} max={24} step={0.5} defaultValue={existente?.dados.horasSono} />
+            </Campo>
+            <Campo rotulo="Deitou">
+              <input type="time" name="deitar" defaultValue={existente?.dados.deitar} />
+            </Campo>
+            <Campo rotulo="Levantou">
+              <input type="time" name="levantar" defaultValue={existente?.dados.levantar} />
+            </Campo>
+            <Campo rotulo="Medicação">
+              <select name="adesao" defaultValue={existente?.dados.adesao ?? ''}>
+                <option value="">Não informado</option>
+                <option value="total">Tomou tudo</option>
+                <option value="parcial">Tomou parte</option>
+                <option value="nenhuma">Não tomou</option>
+              </select>
+            </Campo>
+          </div>
+          <div className="linha">
+            <label className="opcao">
+              <input type="checkbox" name="alcool" defaultChecked={existente?.dados.alcool} /> Álcool
+            </label>
+            <label className="opcao">
+              <input type="checkbox" name="drogas" defaultChecked={existente?.dados.drogas} /> Outras drogas
+            </label>
+          </div>
+          <Campo rotulo="Nota">
+            <input name="nota" defaultValue={existente?.dados.nota} />
+          </Campo>
+          <div className="acoes">
+            <button type="button" className="botao-secundario" onClick={() => setRegistroAberto(false)}>
+              Fechar
+            </button>
+            <button type="submit" className="botao-secundario" data-ir="anterior">
+              Salvar e ir para o dia anterior
+            </button>
+            <button className="botao">Salvar registro</button>
+          </div>
+        </form>
+        )}
+      </Secao>
+      </div>
+
+      {paciente.acompanharCiclo && (
+        <div ref={menstruacaoRef} className="ancora">
+        <Secao titulo="Menstruação">
           <form
             className="linha-form"
             onSubmit={async (e) => {
@@ -110,7 +292,7 @@ export function CicloHumor({ pacienteId, paciente }: { pacienteId: string; pacie
             }}
           >
             <Campo rotulo="Início da menstruação">
-              <input type="date" name="inicio" max={hoje} defaultValue={hoje} required />
+              <input ref={inicioRef} type="date" name="inicio" max={hoje} defaultValue={hoje} required />
             </Campo>
             <Campo rotulo="Fim (opcional)">
               <input type="date" name="fim" max={hoje} />
@@ -150,6 +332,7 @@ export function CicloHumor({ pacienteId, paciente }: { pacienteId: string; pacie
             </details>
           )}
         </Secao>
+        </div>
       )}
 
 
@@ -176,126 +359,6 @@ export function CicloHumor({ pacienteId, paciente }: { pacienteId: string; pacie
         {visao === 'ciclos' && <GraficoCiclos menstruacoes={ms} />}
       </Secao>
 
-      <Secao titulo="Registro do dia">
-        <form
-          key={dataRegistro + (existente?.hlc ?? '')}
-          className="cartao"
-          onSubmit={async (e) => {
-            e.preventDefault()
-            const d = new FormData(e.currentTarget)
-            const nivel = (k: string) => (d.get(k) === null ? undefined : (Number(d.get(k)) as Nivel))
-            const registro: RegistroDiario = {
-              tipo: 'diario',
-              pacienteId,
-              data: dataRegistro,
-              elevado: nivel('elevado'),
-              deprimido: nivel('deprimido'),
-              irritavel: nivel('irritavel'),
-              ansioso: nivel('ansioso'),
-              energia: nivel('energia'),
-              horasSono: d.get('horasSono') ? Number(d.get('horasSono')) : undefined,
-              deitar: String(d.get('deitar') ?? '') || undefined,
-              levantar: String(d.get('levantar') ?? '') || undefined,
-              adesao: (String(d.get('adesao') ?? '') || undefined) as RegistroDiario['adesao'],
-              alcool: d.get('alcool') === 'on' || undefined,
-              drogas: d.get('drogas') === 'on' || undefined,
-              nota: String(d.get('nota') ?? '').trim() || undefined,
-              fonte: d.get('fonte') === 'paciente' ? 'paciente' : 'retrospectivo',
-            }
-            await cofre.salvar(registro, existente?.id)
-          }}
-        >
-          <div className="linha">
-            <Campo rotulo="Dia">
-              <input type="date" value={dataRegistro} max={hoje} onChange={(e) => e.target.value && setDataRegistro(e.target.value)} />
-            </Campo>
-            <Campo rotulo="Fonte">
-              <select name="fonte" defaultValue={existente?.dados.fonte ?? 'retrospectivo'}>
-                <option value="retrospectivo">Relato na sessão</option>
-                <option value="paciente">Registro da própria paciente</option>
-              </select>
-            </Campo>
-          </div>
-          {daPaciente && <RelatoDaPaciente registro={daPaciente.dados} />}
-          {daPaciente && <p className="nota">Relato da sessão, à parte: não muda o relato da paciente. Nos gráficos vale o dela, e o da sessão completa o que faltar.</p>}
-          {existente && <p className="txt-fraco nota">{daPaciente ? 'Já existe um relato da sessão neste dia: salvar substitui esse relato, não o da paciente.' : 'Já existe registro neste dia: salvar substitui.'}</p>}
-          <div className="grade-niveis">
-            <SeletorNivel nome="elevado" rotulo="Humor elevado (mais alto do dia)" valor={existente?.dados.elevado} />
-            <SeletorNivel nome="deprimido" rotulo="Humor deprimido (mais baixo do dia)" valor={existente?.dados.deprimido} />
-            <SeletorNivel nome="irritavel" rotulo="Irritabilidade" valor={existente?.dados.irritavel} />
-            <SeletorNivel nome="ansioso" rotulo="Ansiedade" valor={existente?.dados.ansioso} />
-            <SeletorNivel nome="energia" rotulo="Energia" valor={existente?.dados.energia} />
-          </div>
-          <div className="linha">
-            <Campo rotulo="Horas de sono">
-              <input type="number" name="horasSono" min={0} max={24} step={0.5} defaultValue={existente?.dados.horasSono} />
-            </Campo>
-            <Campo rotulo="Deitou">
-              <input type="time" name="deitar" defaultValue={existente?.dados.deitar} />
-            </Campo>
-            <Campo rotulo="Levantou">
-              <input type="time" name="levantar" defaultValue={existente?.dados.levantar} />
-            </Campo>
-            <Campo rotulo="Medicação">
-              <select name="adesao" defaultValue={existente?.dados.adesao ?? ''}>
-                <option value="">Não informado</option>
-                <option value="total">Tomou tudo</option>
-                <option value="parcial">Tomou parte</option>
-                <option value="nenhuma">Não tomou</option>
-              </select>
-            </Campo>
-          </div>
-          <div className="linha">
-            <label className="opcao">
-              <input type="checkbox" name="alcool" defaultChecked={existente?.dados.alcool} /> Álcool
-            </label>
-            <label className="opcao">
-              <input type="checkbox" name="drogas" defaultChecked={existente?.dados.drogas} /> Outras drogas
-            </label>
-          </div>
-          <Campo rotulo="Nota">
-            <input name="nota" defaultValue={existente?.dados.nota} />
-          </Campo>
-          <div className="acoes">
-            <button className="botao">Salvar registro</button>
-          </div>
-        </form>
-      </Secao>
-
-      {mostrarFases && medias.length > 0 && (
-        <Secao titulo="Médias por fase (últimos 12 meses)">
-          <div className="tabela-rolagem">
-            <table className="tabela">
-              <thead>
-                <tr>
-                  <th>Fase</th>
-                  <th>Dias</th>
-                  <th>Deprimido</th>
-                  <th>Elevado</th>
-                  <th>Irritab.</th>
-                  <th>Ansied.</th>
-                  <th>Sono (h)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {medias.map((m) => (
-                  <tr key={m.fase}>
-                    <td>
-                      <span className={`amostra fase-${m.fase}`} /> {ROTULO_FASE[m.fase]}
-                    </td>
-                    <td>{m.dias}</td>
-                    <td>{fmt(m.deprimido)}</td>
-                    <td>{fmt(m.elevado)}</td>
-                    <td>{fmt(m.irritavel)}</td>
-                    <td>{fmt(m.ansioso)}</td>
-                    <td>{fmt(m.horasSono)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Secao>
-      )}
 
       {pm && pm.ciclos.length > 0 && (
         <Secao titulo="Semana pré-menstrual × pós-menstrual (adaptado do C-PASS)">
@@ -303,7 +366,8 @@ export function CicloHumor({ pacienteId, paciente }: { pacienteId: string; pacie
             Compara os dias −7 a −1 antes de cada menstruação com os dias 4 a 10 do ciclo seguinte. Um ciclo conta como alterado quando alguma dimensão sobe 30% da
             escala, chega a moderado antes e fica em leve ou menos depois. {pm.ciclosAvaliaveis} de {pm.ciclos.length} ciclos têm registros suficientes.
           </p>
-          <div className="tabela-rolagem">
+          <p className="txt-fraco nota">Escala: 0 nada · 1 leve · 2 moderado · 3 grave. Cada número é a média dos dias do período.</p>
+          <div className="tabela-rolagem" tabIndex={0} role="region" aria-label="Semana pré e pós-menstrual, tabela com rolagem">
             <table className="tabela">
               <thead>
                 <tr>

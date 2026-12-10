@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import QRCode from 'qrcode'
 import { useEffect, useState } from 'react'
 import type { Item } from '../cofre/cofre'

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { SINTOMAS_CICLO, type SintomaCiclo } from '../convite/tipos'
 import { analisarSintomasCiclo, resumoTdpm } from '../domain/diarioPaciente'
 import { ROTULO_DIMENSAO, type AnalisePreMenstrual, type Dimensao } from '../domain/premenstrual'

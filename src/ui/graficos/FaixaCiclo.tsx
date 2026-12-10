@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { faseNoDia, PARAMETROS_CICLO, ROTULO_FASE, type EstadoCiclo, type FaseOuIndeterminada } from '../../domain/ciclo'
 import { formatarDia } from '../../domain/datas'
 import { useLargura } from './useLargura'
@@ -70,11 +73,11 @@ export function FaixaCiclo({ estado }: { estado: EstadoAtivo }) {
       <figcaption className="grafico-legenda">
         <strong>{estado.hormonal ? 'Contracepção hormonal: fases naturais não se aplicam' : `Fase ${ROTULO_FASE[estado.fase].toLowerCase()}`}</strong>
         {' · '}próxima menstruação prevista em {formatarDia(estado.proximaPrevista)}
-        {estado.atraso > 0 && <> · <span className="alerta-texto">{estado.atraso} dia(s) de atraso</span></>}
+        {estado.atraso > 0 && <> · <span className="alerta-texto">{estado.atraso} {estado.atraso === 1 ? 'dia' : 'dias'} de atraso</span></>}
         <br />
         Confiança {ROTULO_CONFIANCA[estado.confianca]}: ciclo típico de {L} dias
         {estado.estatistica.ciclosValidos > 0
-          ? ` (mediana de ${estado.estatistica.ciclosValidos} ciclo${estado.estatistica.ciclosValidos > 1 ? 's' : ''}${estado.estatistica.desvio !== null ? `, desvio de ${estado.estatistica.desvio.toFixed(1).replace('.', ',')} dia(s)` : ''})`
+          ? ` (mediana de ${estado.estatistica.ciclosValidos} ciclo${estado.estatistica.ciclosValidos > 1 ? 's' : ''}${estado.estatistica.desvio !== null ? `, desvio de ${estado.estatistica.desvio.toFixed(1).replace('.', ',')} ${estado.estatistica.desvio === 1 ? 'dia' : 'dias'}` : ''})`
           : ' (padrão, sem histórico)'}
         . Ovulação estimada em {formatarDia(estado.ovulacaoEstimada)}.
       </figcaption>

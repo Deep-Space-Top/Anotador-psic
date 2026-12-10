@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * Barra com as duas pontas arredondadas (raio até 3 px) e a base reta, ancorada na linha de base `y0`.
  * `altura` é a distância da base até a ponta; `paraCima` diz para que lado a barra cresce.

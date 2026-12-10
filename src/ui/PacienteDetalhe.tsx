@@ -1,24 +1,37 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { useRef } from 'react'
 import { estadoAtual, ROTULO_FASE } from '../domain/ciclo'
 import { hojeLocal } from '../domain/datas'
 import { ROTULO_SITUACAO } from '../domain/tipos'
 import { useCofre, useRegistros, useVersaoCofre } from './contexto'
 import { nomeExibido } from './Pacientes'
-import { ir } from './rotas'
+import { ir, useRota } from './rotas'
 import { Resumo } from './abas/Resumo'
 import { Sessoes } from './abas/Sessoes'
 import { CicloHumor } from './abas/CicloHumor'
 import { Ficha } from './abas/Ficha'
+import { AbaPagamentos } from './financeiro/AbaPagamentos'
+import { Importar } from './importar/Importar'
+import { Encaminhar } from './exportar/Encaminhar'
+import { Escalas } from './escalas/Escalas'
 
 const ABAS = [
   { id: 'resumo', rotulo: 'Resumo' },
   { id: 'sessoes', rotulo: 'Sessões' },
-  { id: 'ciclo', rotulo: 'Ciclo e humor' },
+  { id: 'ciclo', rotulo: 'Ciclo e humor', curto: 'Ciclo' },
   { id: 'ficha', rotulo: 'Ficha' },
+  { id: 'pagamentos', rotulo: 'Pagamentos', curto: 'R$' },
 ] as const
 
 export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: string }) {
   const cofre = useCofre()
   useVersaoCofre()
+  const { params } = useRota()
+  // Escalas é uma visão dentro de Ciclo e humor (chip), não uma aba própria.
+  const abaDoTopo = aba === 'escalas' ? 'ciclo' : aba
+  const raiz = useRef<HTMLDivElement>(null)
   const item = cofre.obter(id, 'paciente')
   const alergias = useRegistros('alergia', id)
   const alertas = useRegistros('alerta', id)
@@ -27,22 +40,40 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
   if (!item) {
     return (
       <p className="aviso">
-        Paciente não encontrada. <button className="botao-link" onClick={() => ir('/')}>Voltar à lista</button>
+        Cadastro não encontrado. <button className="botao-link" onClick={() => ir('/')}>Voltar à lista</button>
       </p>
     )
   }
   const p = item.dados
   const estado = p.acompanharCiclo ? estadoAtual(menstruacoes.map((m) => m.dados), hojeLocal(), p.situacaoReprodutiva) : null
+  // `t` muda a cada pedido da barra de ações. A aba que já está aberta reage ao pedido sem ser montada de novo,
+  // para não apagar um texto que a profissional esteja escrevendo.
+  const pedido = params.get('t') ?? 'inicial'
+
+  // Texto digitado e ainda não salvo nesta tela: some se a aba mudar, então pergunta antes.
+  const temTextoNaoSalvo = () =>
+    [...(raiz.current?.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>('textarea, input[type=text], input:not([type])') ?? [])].some(
+      (el) => el.value.trim() !== '' && el.value !== el.defaultValue,
+    )
+  const irSeguro = (caminho: string, abaAlvo: string) => {
+    if (abaAlvo !== aba && temTextoNaoSalvo() && !confirm('Há texto não salvo nesta aba. Sair mesmo assim?')) return
+    ir(caminho)
+  }
 
   return (
-    <div>
-      <button type="button" className="botao-link" onClick={() => ir('/')}>
-        ← Pacientes
-      </button>
+    <div ref={raiz}>
+      <div className="linha-voltar">
+        <button type="button" className="botao-link" onClick={() => irSeguro('/', '')}>
+          ← Pacientes
+        </button>
+        <button type="button" className="botao-link" onClick={() => irSeguro(`/paciente/${id}/encaminhar`, 'encaminhar')}>
+          Encaminhar ou exportar
+        </button>
+      </div>
       <header className="cabecalho-paciente">
-        <h2>
+        <h1>
           {nomeExibido(p)} {p.pronomes && <span className="txt-fraco">({p.pronomes})</span>}
-        </h2>
+        </h1>
         {p.nomeSocial && <div className="txt-fraco">Nome civil: {p.nome}</div>}
         <div className="selos">
           {p.status === 'encerrada' && <span className="selo">Encerrada</span>}
@@ -54,7 +85,8 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
           {p.acompanharCiclo && p.situacaoReprodutiva !== 'ciclando' && <span className="selo">{ROTULO_SITUACAO[p.situacaoReprodutiva]}</span>}
           {alergias.map((a) => (
             <span key={a.id} className="selo selo-alergia">
-              Alergia: {a.dados.substancia}
+              {a.dados.gravidade ? `Alergia ${a.dados.gravidade}: ` : 'Alergia: '}
+              {a.dados.substancia}
             </span>
           ))}
         </div>
@@ -62,23 +94,73 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
           .filter((a) => a.dados.fixado)
           .map((a) => (
             <div key={a.id} className={`alerta-fixado alerta-${a.dados.categoria}`}>
+              {a.dados.categoria === 'risco' && <strong className="alerta-rotulo">Risco: </strong>}
               {a.dados.texto}
             </div>
           ))}
       </header>
 
-      <nav className="abas" role="tablist">
+      <nav className="acoes-paciente" aria-label="Registrar">
+        <button type="button" className="botao" onClick={() => irSeguro(`/paciente/${id}/sessoes?nova=1&t=${Date.now()}`, 'sessoes')}>
+          Nova sessão
+        </button>
+        <button type="button" className="botao-secundario" onClick={() => irSeguro(`/paciente/${id}/ciclo?registrar=dia&t=${Date.now()}`, 'ciclo')}>
+          Registrar dia
+        </button>
+        {p.acompanharCiclo && (
+          <button type="button" className="botao-secundario" onClick={() => irSeguro(`/paciente/${id}/ciclo?foco=menstruacao&t=${Date.now()}`, 'ciclo')}>
+            Menstruação
+          </button>
+        )}
+      </nav>
+
+      <nav className="abas" aria-label="Seções do prontuário">
         {ABAS.map((a) => (
-          <button key={a.id} type="button" role="tab" aria-selected={aba === a.id} className={aba === a.id ? 'aba ativa' : 'aba'} onClick={() => ir(`/paciente/${id}/${a.id}`)}>
-            {a.rotulo}
+          <button
+            key={a.id}
+            type="button"
+            aria-current={abaDoTopo === a.id ? 'page' : undefined}
+            className={abaDoTopo === a.id ? 'aba ativa' : 'aba'}
+            onClick={() => irSeguro(`/paciente/${id}/${a.id}`, a.id)}
+          >
+            <span className="rotulo-longo">{a.rotulo}</span>
+            <span className="rotulo-curto">
+              {'curto' in a ? a.curto : a.rotulo}
+              {/* "R$" sozinho não diz a seção: o leitor de tela ouve "R$ Pagamentos" (o nome contém o texto visível). */}
+              {'curto' in a && a.curto.length < 3 && <span className="so-leitor"> {a.rotulo}</span>}
+            </span>
           </button>
         ))}
       </nav>
 
+      {abaDoTopo === 'ciclo' && (
+        <div className="seletor-visoes subabas" role="group" aria-label="Ciclo e humor">
+          <button type="button" className="visao-botao" aria-pressed={aba === 'ciclo'} onClick={() => irSeguro(`/paciente/${id}/ciclo`, 'ciclo')}>
+            Diário e gráficos
+          </button>
+          <button type="button" className="visao-botao" aria-pressed={aba === 'escalas'} onClick={() => irSeguro(`/paciente/${id}/escalas`, 'escalas')}>
+            Escalas (PHQ-9, GAD-7)
+          </button>
+        </div>
+      )}
+
       {aba === 'resumo' && <Resumo pacienteId={id} paciente={p} />}
-      {aba === 'sessoes' && <Sessoes pacienteId={id} paciente={p} />}
-      {aba === 'ciclo' && <CicloHumor pacienteId={id} paciente={p} />}
+      {aba === 'sessoes' && <Sessoes pedido={pedido} pacienteId={id} paciente={p} abrirNova={params.get('nova') === '1'} />}
+      {aba === 'ciclo' && (
+        <CicloHumor
+          pedido={pedido}
+          pacienteId={id}
+          paciente={p}
+          abrirRegistro={params.get('registrar') === 'dia'}
+          foco={params.get('foco')}
+          desde={params.get('desde')}
+        />
+      )}
+      {aba === 'escalas' && <Escalas pacienteId={id} paciente={p} />}
       {aba === 'ficha' && <Ficha pacienteId={id} paciente={p} />}
+      {aba === 'pagamentos' && <AbaPagamentos pacienteId={id} paciente={p} />}
+      {aba === 'importar' && <Importar key={pedido} pacienteId={id} />}
+      {aba === 'encaminhar' && <Encaminhar pacienteId={id} paciente={p} />}
     </div>
   )
 }

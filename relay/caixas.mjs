@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Caixa de entrada do diário da paciente (ver docs/DIARIO.md).
 // A paciente deposita envelopes cifrados para a chave pública da psicóloga; a psicóloga lê e apaga.
 // Dois tokens por caixa: escrita (vai no link do convite, fica com a paciente) e leitura (só a psicóloga).

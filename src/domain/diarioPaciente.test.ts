@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { describe, expect, it } from 'vitest'
 import type { Sangramento } from '../convite/tipos'
 import { analisarSintomasCiclo, episodiosDoDiario, planejarMenstruacoes, preenchidoDepois, resumoTdpm, unificarDiario } from './diarioPaciente'
