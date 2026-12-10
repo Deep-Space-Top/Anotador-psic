@@ -19,6 +19,7 @@ export async function criarPacienteExemplo(cofre: Cofre, hoje: DiaISO): Promise<
     pronomes: 'ela/dela',
     demanda: 'Oscilações de humor e piora importante na semana antes da menstruação. Dados fictícios para demonstração.',
     objetivos: 'Mapear a relação entre ciclo, sono e humor; estabilizar a rotina.',
+    menstrua: 'sim',
     acompanharCiclo: true,
     situacaoReprodutiva: 'ciclando',
     status: 'ativa',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { detectarSinais, mediasPorFase } from './humor'
+import { detectarSinais, diasSemRegistro, mediasPorFase, proporcaoPorFase } from './humor'
 import { somarDias } from './datas'
 import { segmentosDeFase } from './ciclo'
 import type { Nivel, RegistroDiario } from './tipos'
@@ -82,5 +82,39 @@ describe('mediasPorFase', () => {
     expect(pre.deprimido).toBe(3)
     expect(fol.deprimido).toBe(0)
     expect(pre.dias).toBe(7)
+  })
+})
+
+describe('proporcaoPorFase', () => {
+  it('conta dias com humor moderado ou grave por fase', () => {
+    const segs = [{ inicio: '2026-01-01', fim: '2026-01-06', fase: 'menstrual' as const, previsto: false }]
+    const regs = serie('2026-01-01', 6, (i) => ({ deprimido: (i < 3 ? 2 : 0) as Nivel }))
+    const p = proporcaoPorFase(regs, segs, 'deprimido', 2)
+    const menstrual = p.find((x) => x.fase === 'menstrual')!
+    expect(menstrual.dias).toBe(6)
+    expect(menstrual.comSintoma).toBe(3)
+    expect(menstrual.proporcao).toBeCloseTo(0.5)
+  })
+
+  it('com menos de 5 dias numa fase, a proporção é null', () => {
+    const segs = [{ inicio: '2026-01-01', fim: '2026-01-10', fase: 'folicular' as const, previsto: false }]
+    const p = proporcaoPorFase(serie('2026-01-01', 3, () => ({ deprimido: 3 as Nivel })), segs, 'deprimido')
+    expect(p[0].proporcao).toBeNull()
+    expect(p[0].comSintoma).toBe(3)
+  })
+
+  it('no sono, conta noites abaixo do limiar em horas', () => {
+    const segs = [{ inicio: '2026-01-01', fim: '2026-01-10', fase: 'folicular' as const, previsto: false }]
+    const regs = serie('2026-01-01', 10, (i) => ({ horasSono: i < 4 ? 5 : 8 }))
+    const p = proporcaoPorFase(regs, segs, 'horasSono', 6)
+    expect(p[0].comSintoma).toBe(4)
+    expect(p[0].proporcao).toBeCloseTo(0.4)
+  })
+})
+
+describe('diasSemRegistro', () => {
+  it('conta os dias sem registro depois de `desde`, até `ate` inclusive', () => {
+    expect(diasSemRegistro('2026-12-03', '2026-12-06', ['2026-12-04'])).toBe(2)
+    expect(diasSemRegistro('2026-12-03', '2026-12-03', [])).toBe(0)
   })
 })

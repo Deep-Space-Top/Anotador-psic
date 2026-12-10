@@ -67,6 +67,17 @@ export default function App() {
 
 function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void }) {
   const rota = useRota()
+  const topoRef = useRef<HTMLElement>(null)
+  // As abas fixas ficam logo abaixo do topo, qualquer que seja a altura dele (texto ampliado, quebra de linha).
+  useEffect(() => {
+    const el = topoRef.current
+    if (!el) return
+    const ajustar = () => document.documentElement.style.setProperty('--altura-topo', `${el.offsetHeight}px`)
+    ajustar()
+    const observador = new ResizeObserver(ajustar)
+    observador.observe(el)
+    return () => observador.disconnect()
+  }, [])
   const sync = useSincronizacaoAuto(cofre)
   // Com o cofre aberto, um link de pareamento não serve aqui, mas a chave dele sai da barra de endereço.
   useLinkDePareamento()
@@ -78,18 +89,34 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
   else if (secao === 'parear') conteudo = <p className="aviso">Este aparelho já tem um cofre. Para parear, abra o link num aparelho sem cofre.</p>
   else conteudo = <Pacientes />
 
+  const rotuloSync = !sync.relay ? 'Sem sincronização' : sync.rodando ? 'Sincronizando…' : sync.erro ? 'Erro ao sincronizar' : 'Sincronizado'
+  const rotuloSyncCurto = !sync.relay ? 'Local' : sync.rodando ? 'Sincronizando…' : sync.erro ? 'Erro' : 'Sincronizado'
+
   return (
     <SyncContexto.Provider value={sync}>
-      <header className="topo">
+      <header className="topo" ref={topoRef}>
         <button type="button" className="marca" onClick={() => ir('/')}>
           Anotador
         </button>
         <nav className="topo-nav">
-          <button type="button" className={`indicador-sync ${sync.erro ? 'com-erro' : ''}`} onClick={() => ir('/sincronizacao')} title={sync.erro ?? undefined}>
-            {!sync.relay ? 'Sem sincronização' : sync.rodando ? 'Sincronizando…' : sync.erro ? 'Erro ao sincronizar' : 'Sincronizado'}
+          <button
+            type="button"
+            className={`indicador-sync ${sync.erro ? 'com-erro' : sync.relay && !sync.rodando ? 'sincronizado' : ''}`}
+            onClick={() => ir('/sincronizacao')}
+            title={sync.erro ?? undefined}
+            aria-label={rotuloSync}
+          >
+            <span className="ponto-sync" aria-hidden="true" />
+            <span className="texto-sync">
+              <span className="rotulo-sync-longo">{rotuloSync}</span>
+              <span className="rotulo-sync-curto">{rotuloSyncCurto}</span>
+            </span>
           </button>
-          <button type="button" className="botao-secundario" onClick={aoBloquear}>
-            Bloquear
+          <button type="button" className="botao-secundario" onClick={aoBloquear} aria-label="Bloquear">
+            <svg className="icone-cadeado" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M7 10V7a5 5 0 0 1 10 0v3h1.5v11h-13V10H7Zm2 0h6V7a3 3 0 0 0-6 0v3Z" />
+            </svg>
+            <span className="texto-bloquear">Bloquear</span>
           </button>
         </nav>
       </header>

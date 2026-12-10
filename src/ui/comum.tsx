@@ -23,7 +23,7 @@ export function Secao({ titulo, acao, children }: { titulo: string; acao?: React
   return (
     <section className="secao">
       <header className="secao-topo">
-        <h3>{titulo}</h3>
+        <h2>{titulo}</h2>
         {acao}
       </header>
       {children}

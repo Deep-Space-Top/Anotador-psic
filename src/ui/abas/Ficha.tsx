@@ -1,6 +1,9 @@
 import { useState } from 'react'
+import { interpretarMenstrua, respostasDe } from '../../domain/cadastro'
 import { hojeLocal } from '../../domain/datas'
-import { ROTULO_SITUACAO, type Alerta, type Alergia, type Paciente, type SituacaoReprodutiva } from '../../domain/tipos'
+import type { Alerta, Alergia, Menstrua, Paciente } from '../../domain/tipos'
+import { CamposCiclo, CampoGenero, CampoPronomes } from '../CamposCadastro'
+import { lerPronomes } from '../pronomes'
 import { Campo, Dia, lerFormulario, Secao, Vazio } from '../comum'
 import { useCofre, useRegistros } from '../contexto'
 import { ir } from '../rotas'
@@ -23,19 +26,20 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
           onSubmit={async (e) => {
             e.preventDefault()
             const f = lerFormulario(e.currentTarget)
+            const ciclo = interpretarMenstrua(f.menstrua as Menstrua | undefined, f.escolha)
             await cofre.salvar(
               {
                 ...paciente,
                 nome: f.nome ?? paciente.nome,
                 nomeSocial: f.nomeSocial,
-                pronomes: f.pronomes,
+                genero: f.genero,
+                pronomes: lerPronomes(new FormData(e.currentTarget)),
                 nascimento: f.nascimento,
                 contato: f.contato,
                 contatoEmergencia: f.contatoEmergencia,
                 demanda: f.demanda,
                 objetivos: f.objetivos,
-                acompanharCiclo: f.acompanharCiclo === 'on',
-                situacaoReprodutiva: (f.situacaoReprodutiva as SituacaoReprodutiva) ?? 'ciclando',
+                ...ciclo,
                 situacaoDesde: f.situacaoDesde,
               },
               pacienteId,
@@ -50,9 +54,8 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
             <Campo rotulo="Nome social">
               <input name="nomeSocial" defaultValue={paciente.nomeSocial} />
             </Campo>
-            <Campo rotulo="Pronomes">
-              <input name="pronomes" defaultValue={paciente.pronomes} placeholder="ela/dela" />
-            </Campo>
+            <CampoGenero valor={paciente.genero} />
+            <CampoPronomes valor={paciente.pronomes} />
           </div>
           <div className="linha">
             <Campo rotulo="Nascimento">
@@ -72,21 +75,7 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
             <textarea name="objetivos" rows={2} defaultValue={paciente.objetivos} />
           </Campo>
           <div className="linha">
-            <label className="opcao">
-              <input type="checkbox" name="acompanharCiclo" defaultChecked={paciente.acompanharCiclo} /> Acompanhar ciclo menstrual
-            </label>
-            <Campo rotulo="Situação reprodutiva">
-              <select name="situacaoReprodutiva" defaultValue={paciente.situacaoReprodutiva}>
-                {Object.entries(ROTULO_SITUACAO).map(([v, r]) => (
-                  <option key={v} value={v}>
-                    {r}
-                  </option>
-                ))}
-              </select>
-            </Campo>
-            <Campo rotulo="Desde">
-              <input type="date" name="situacaoDesde" defaultValue={paciente.situacaoDesde} />
-            </Campo>
+            <CamposCiclo inicial={respostasDe(paciente)} desdeInicial={paciente.situacaoDesde} />
           </div>
           <div className="acoes">
             {salvo && <span className="ok-texto">Salvo</span>}
@@ -96,6 +85,8 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
       </Secao>
 
       <Secao titulo="Medicações">
+        <details className="adicionar" open={medicacoes.length === 0}>
+          <summary className="botao-secundario">+ Adicionar medicação</summary>
         <form
           className="linha-form"
           onSubmit={async (e) => {
@@ -124,6 +115,7 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
           </Campo>
           <button className="botao-secundario">Adicionar</button>
         </form>
+        </details>
         <p className="txt-fraco nota">Mudou a dose? Encerre a linha atual e adicione outra: o histórico fica preservado e a mudança aparece no gráfico de humor.</p>
         {ordenadas.length === 0 ? (
           <Vazio>Nenhuma medicação registrada.</Vazio>
@@ -155,6 +147,8 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
       </Secao>
 
       <Secao titulo="Alergias">
+        <details className="adicionar" open={alergias.length === 0}>
+          <summary className="botao-secundario">+ Adicionar alergia</summary>
         <form
           className="linha-form"
           onSubmit={async (e) => {
@@ -182,6 +176,7 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
           </Campo>
           <button className="botao-secundario">Adicionar</button>
         </form>
+        </details>
         {alergias.length === 0 ? (
           <Vazio>Nenhuma alergia registrada.</Vazio>
         ) : (
@@ -189,8 +184,8 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
             {alergias.map(({ id, dados: a }) => (
               <li key={id}>
                 <strong>{a.substancia}</strong> {a.reacao && `· ${a.reacao}`} {a.gravidade && <span className="txt-fraco">· {a.gravidade}</span>}{' '}
-                <button className="botao-link" onClick={() => cofre.excluir(id)}>
-                  Remover
+                <button className="botao-link" onClick={() => confirm(`Excluir a alergia a ${a.substancia}?`) && cofre.excluir(id)}>
+                  Excluir
                 </button>
               </li>
             ))}
@@ -199,6 +194,8 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
       </Secao>
 
       <Secao titulo="Observações e alertas">
+        <details className="adicionar" open={alertas.length === 0}>
+          <summary className="botao-secundario">+ Adicionar observação</summary>
         <form
           className="linha-form"
           onSubmit={async (e) => {
@@ -225,6 +222,7 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
           </label>
           <button className="botao-secundario">Adicionar</button>
         </form>
+        </details>
         {alertas.length === 0 ? (
           <Vazio>Nenhuma observação.</Vazio>
         ) : (
@@ -235,8 +233,8 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
                 <button className="botao-link" onClick={() => cofre.salvar({ ...a, fixado: !a.fixado }, id)}>
                   {a.fixado ? 'Desafixar' : 'Fixar'}
                 </button>{' '}
-                <button className="botao-link" onClick={() => cofre.excluir(id)}>
-                  Remover
+                <button className="botao-link" onClick={() => confirm('Excluir esta observação?') && cofre.excluir(id)}>
+                  Excluir
                 </button>
               </li>
             ))}
@@ -276,7 +274,9 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
             <Campo rotulo="Encaminhamento">
               <input name="encaminhamento" />
             </Campo>
-            <button className="botao-secundario">Encerrar</button>
+            <div className="acoes">
+              <button className="botao-secundario">Encerrar acompanhamento</button>
+            </div>
           </form>
         )}
       </Secao>

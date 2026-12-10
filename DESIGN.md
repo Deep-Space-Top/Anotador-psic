@@ -1,0 +1,134 @@
+# DESIGN.md — Anotador
+
+Regras de interface do Anotador. Vale para qualquer mudança de tela. Quando o código e este arquivo divergirem, siga este arquivo e atualize o código, ou proponha a mudança aqui no mesmo PR.
+
+## 1. Para quem e para quê
+
+- **Quem usa:** psicólogas e psicólogos em consultório, no celular durante ou logo depois da sessão, e no computador para rever o caso.
+- **O que precisa ser rápido:** registrar a sessão, a menstruação ou o humor do dia em menos de 1 minuto, e ver de relance a fase de hoje, o risco e o plano da última sessão.
+- **Tom visual:** sóbrio, de papel clínico. Fundo quente, uma cor de destaque, e cor forte só onde tem significado (fase, risco, alergia). Nada de gradiente, sombra decorativa, emoji como ícone ou ilustração.
+
+## 2. Regras clínicas de interface
+
+1. **Sinalizar, não diagnosticar.** Todo sinal aparece como "para avaliar", sem termo diagnóstico afirmativo. Escreva "Para avaliar: TDPM ou piora pré-menstrual de outro quadro", e não "Paciente tem TDPM".
+2. **Estimada × prevista.** A fase de um dia que já passou, quando não há confirmação, é **estimada**. A fase de um dia futuro é **prevista**. A confirmada (registrada) não leva qualificador. Visual: confirmada em cor cheia, estimada em tom claro, prevista com contorno tracejado ou hachura.
+3. **Nunca inventar número.** Sem dado suficiente, mostrar "—" ou "poucos dados", e nunca um padrão (por exemplo, a mediana de 28 dias sem ciclo válido).
+4. **Fases só quando se aplicam.** Só com ciclo ativo e sem contracepção hormonal, gestação, menopausa ou "não se aplica". Fora disso, nada de fases, média por fase ou duração de ciclos.
+5. **Risco sempre visível.** Um alerta de risco fixado aparece no topo da paciente, em todas as abas, com o texto "Risco:" (não só a cor), fundo `--risco-fundo` e borda esquerda em `--perigo`. Os alertas de risco vêm antes dos outros.
+6. **Alergia com gravidade.** O selo do cabeçalho mostra a gravidade quando houver ("Alergia grave: Dipirona").
+7. **Registro restrito separado.** O que é restrito (CFP) leva a marca "Só para você, não entra no prontuário da paciente" e fica visualmente separado da evolução.
+8. **Nome social primeiro.** Exibir o nome social, com o nome civil em texto secundário. Pronomes ao lado do nome.
+9. **Ações destrutivas** (excluir, encerrar acompanhamento, apagar cofre) sempre pedem confirmação, usam o verbo exato ("Excluir medicação") e ficam a pelo menos 8 px de qualquer outra ação.
+10. **Gráfico nunca é a única forma.** Todo gráfico tem "Ver tabela" ou um texto equivalente, e cor nunca é o único meio de distinguir algo: use também texto, inicial, padrão ou posição.
+
+## 3. Tokens
+
+### Cores (modo claro / escuro)
+
+| Token | Claro | Escuro | Uso |
+|---|---|---|---|
+| `--fundo` | `#f6f5f2` | `#121212` | fundo da página |
+| `--superficie` | `#ffffff` | `#1c1c1c` | cartões, campos |
+| `--texto` | `#191919` | `#efefef` | texto principal |
+| `--texto-fraco` | `#666666` (5,7:1) | `#9c9c9c` | texto secundário. Nunca mais claro que isso |
+| `--borda` | `#dedbd4` | `#343434` | borda de cartão (decorativa) |
+| `--borda-campo` | `#8a857c` (3,7:1) | `#757575` (3,7:1) | **novo**: contorno de input, select, textarea, checkbox |
+| `--primaria` | `#2c5f8a` | `#6aa5d8` | ação principal, foco, aba ativa |
+| `--perigo` | `#b42318` | `#f07167` | risco, erro, excluir |
+| `--aviso` | `#8a5a00` | `#e0a440` | **novo**: avisos que não são erro (armazenamento, sync desligada) |
+| `--ok` | `#006c10` | `#5bd16d` | sucesso |
+| `--risco-fundo` | `#fdecea` | `#3a1d1b` | fundo de alerta e selo de risco |
+| `--alergia-fundo` | `#fff3e0` | `#3a2c14` | fundo do selo de alergia |
+| `--alergia-borda` | `#b86e00` | `#e0a440` | **novo**: borda do selo de alergia |
+
+### Cores de fase
+
+Cada fase tem um **preenchimento** (área grande, como a barra ou a faixa do ciclo) e um **traço** (borda, faixa fina, contorno, marca de 1 a 8 px). O traço tem pelo menos 3:1 sobre o branco e sobre o fundo (WCAG 1.4.11).
+
+| Fase | Preenchimento claro | Traço claro | Escuro (os dois) |
+|---|---|---|---|
+| Menstrual | `#257de0` | `#257de0` | `#338ced` |
+| Folicular | `#f47230` | `#f25e13` | `#e76624` |
+| Ovulatória | `#00b894` | `#00a182` | `#00a888` |
+| Lútea inicial | `#f2a600` | `#bc8100` | `#d28e05` |
+| Pré-menstrual | `#ee7fac` | `#e95b95` | `#e24d8b` |
+| Indeterminada | `#b8b8b8` | `#8e8e8e` | `#7a7a7a` |
+
+A ordem das cores segue a ordem do ciclo e foi validada para daltonismo. Não troque uma cor isolada: mude o conjunto e valide de novo. A intensidade (0 a 3) usa `--intensidade` (`#6a4ce2` / `#9887ef`) em 4 passos de luminância bem separados, conferidos nos dois modos. Não reaproveite o roxo da intensidade com outro sentido.
+
+### Tipografia
+
+- Família: `system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`. Números em tabelas e gráficos com `font-variant-numeric: tabular-nums`.
+- **Base:** `:root { font-size: 100% }`, que respeita o tamanho escolhido no navegador. Nunca use px fixo na raiz.
+- Campos: `font-size: max(16px, 1rem)` (o mínimo de 16 px evita o zoom do Safari no iPhone).
+- Escala (rem): 0,8125 (legenda, mínimo absoluto) · 0,875 (secundário) · 1 (corpo) · 1,125 (h3) · 1,35 (h2) · 1,6 (h1, nome da paciente).
+- Texto de SVG: entre 11 e 14 px na tela. Se o SVG escala com a largura, limite a largura ou compense a fonte.
+- Altura de linha: 1,45 no corpo e 1,2 nos títulos.
+
+### Espaço, raio e elevação
+
+- Base de 4 px: 4 · 8 · 12 · 16 · 24 · 32 · 48.
+- Raios: 8 px (controles) · 12 px (cartões) · 999 px (selos e chips).
+- Sem sombras, exceto no balão do gráfico e em diálogos.
+- Evite cartão dentro de cartão. Abaixo de 600 px, nunca use moldura dupla.
+
+## 4. Pontos de quebra
+
+| Faixa | Largura | Layout |
+|---|---|---|
+| Compacto | 320–399 | uma coluna, abas em uma linha com rolagem horizontal e rótulos curtos, topo com ícones |
+| Celular | 400–599 | uma coluna, abas fixas abaixo do topo, barra de ações no rodapé |
+| Tablet | 600–1199 | uma coluna larga e grades de 2 colunas nos formulários e no Resumo |
+| Desktop | 1200–1799 | lista de pacientes lateral (280–320 px) e detalhe até 960 px |
+| Largo | ≥ 1800 | lista lateral, detalhe e coluna de resumo clínico fixo (fase, alertas, alergias, medicações) |
+| Baixo | altura < 500 | celular deitado: hoje o topo continua fixo, o que come a primeira tela; a rodada 3 decide se deixa de ser fixo |
+
+Use `min-width` (mobile first). O topo alinha com o mesmo contêiner do conteúdo. Nenhum elemento pode passar da largura da tela: tabela e gráfico rolam dentro do próprio contêiner, com foco pelo teclado e rótulos fixos fora da área que rola.
+
+## 5. Toque, teclado e leitores de tela
+
+- **Alvo mínimo de 44×44 px** em `@media (pointer: coarse)`: botões, links de ação, summary, rótulos de checkbox e rádio, chips e células de calendário. Checkbox com `inline-size: 1.25rem` e a linha inteira do rótulo clicável.
+- **Foco visível:** `outline: 2px solid var(--primaria); outline-offset: 2px`. Nunca use `outline: none` sem substituto.
+- **Um `h1` por tela:** "Pacientes" na lista e o nome da paciente no detalhe. A marca do topo não é `h1`.
+- Regiões que rolam: `tabindex="0"`, `role="region"` e `aria-label`.
+- Abas que trocam a rota: `aria-current="page"`, ou o padrão completo tablist/tab/tabpanel com as setas do teclado.
+- Estado da sincronização com texto ou `aria-label`, nunca só com a cor do ponto.
+
+## 6. Componentes
+
+- **Botões:** primário (um por tela ou seção), secundário, link de ação e perigo. Rótulo com verbo e objeto ("Salvar sessão", "Excluir medicação"). Sem `white-space: nowrap` no celular.
+- **Selos:** fase (borda com o traço da fase e o texto "Lútea inicial · dia 22"), risco, alergia e encerrada.
+- **Alerta fixado:** risco, clínico ou administrativo, cada um com o seu estilo. O de risco segue a regra clínica 5.
+- **Barra de ações da paciente:** Nova sessão (primária), Registrar humor e Menstruação. No celular, fica fixa no rodapé com a área segura.
+- **Formulário de adicionar** (medicação, alergia, observação): recolhido atrás de "+ Adicionar …" quando a lista já tem itens.
+- **Seletor de nível 0 a 3:** 4 botões de largura igual e no mínimo 44 px, com rótulos Nada, Leve, Moderado e Grave.
+- **Chips de visão de gráfico:** rótulos curtos, no máximo 2 linhas em 320 px.
+- **Datas:** dd/mm dentro do ano corrente e dd/mm/aaaa fora dele. Intervalos como "10/10 a 13/10". Números com vírgula decimal.
+
+## 7. Texto
+
+- Português do Brasil, direto, sem jargão técnico de software. Termos clínicos são bem-vindos.
+- Plural de verdade, nunca "dia(s)" ou "alteração(ões)".
+- Verbos padronizados: Salvar, Cancelar, Excluir (nunca "Remover" para a mesma ação), Encerrar, Registrar.
+- Estado vazio: diga o que falta e qual é o próximo passo ("Nenhuma sessão ainda. Toque em Nova sessão para registrar a primeira.").
+- Erro: diga o que aconteceu e o que fazer, perto do campo.
+- Avisos que não são erro usam `--aviso`, nunca `--perigo`.
+
+## 8. Gráficos
+
+- A legenda explica toda marca usada, incluindo o ◆ de mudança de medicação e o tom estimado ou previsto.
+- Os nomes das faixas e as escalas ficam sempre visíveis, mesmo quando a área das barras rola.
+- No celular, a linha do tempo abre no fim (hoje).
+- Escala explícita ("de 0 a 3", "horas por noite").
+- Associação não é causa: o texto do gráfico sono × humor diz isso.
+
+## 9. Matriz de telas obrigatória
+
+Toda mudança de interface é conferida, com captura, nestes tamanhos: 320x568, 375x667, 390x844, 430x932, 360x800, 412x915, 344x882 (dobrável fechado), 690x829 (dobrável aberto), 768x1024, 820x1180, as mesmas em paisagem, 1366x768, 1440x900, 1920x1080, 2560x1080 e 3440x1440. Mais o modo escuro em 390 e 1440, e o texto a 200% em 390.
+
+Critérios de aceite:
+- `document.documentElement.scrollWidth <= clientWidth` em todos os tamanhos.
+- Nenhum alvo de toque abaixo de 44 px nos tamanhos de toque.
+- axe-core sem violação séria ou crítica.
+- Texto a 200% em 390 sem estouro.
+- Olhar as capturas, e não só os números.

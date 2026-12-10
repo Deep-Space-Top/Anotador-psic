@@ -11,11 +11,17 @@ export type SituacaoReprodutiva =
   | 'menopausa'
   | 'nao-se-aplica'
 
+/** Resposta à pergunta "Menstrua atualmente?". Nunca se deduz do gênero. Ausente em cadastros antigos. */
+export type Menstrua = 'sim' | 'nao' | 'nao-informado'
+
 export interface Paciente {
   tipo: 'paciente'
   nome: string
   nomeSocial?: string
+  /** Texto livre com sugestões na interface; opcional. */
+  genero?: string
   pronomes?: string
+  menstrua?: Menstrua
   nascimento?: DiaISO
   contato?: string
   contatoEmergencia?: string
