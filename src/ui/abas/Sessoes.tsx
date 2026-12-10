@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { faseNaData, ROTULO_FASE } from '../../domain/ciclo'
 import { formatarDia, hojeLocal } from '../../domain/datas'
+import { lerReais } from '../../domain/financeiro'
 import type { NivelRisco, Paciente, Sessao } from '../../domain/tipos'
 import { AgendaPaciente } from '../agenda/AgendaPaciente'
 import { Campo, Dia, Secao, Vazio } from '../comum'
@@ -44,6 +45,7 @@ function FormularioSessao({
   const [modalidade, setModalidade] = useState<'presencial' | 'online'>(sessao?.modalidade ?? 'presencial')
   const [duracao, setDuracao] = useState(String(sessao?.duracaoMin ?? 50))
   const [risco, setRisco] = useState<NivelRisco>(sessao?.risco ?? 'nao-avaliado')
+  const [erroValor, setErroValor] = useState<string | null>(null)
   const resumoMetadados = `${data === hojeLocal() ? 'Hoje' : formatarDia(data)} · ${modalidade === 'online' ? 'Online' : 'Presencial'} · ${
     duracao ? `${duracao} min` : 'sem duração'
   } · Risco ${ROTULO_RISCO[risco].toLowerCase()}`
@@ -54,6 +56,9 @@ function FormularioSessao({
       onSubmit={async (e) => {
         e.preventDefault()
         const f = new FormData(e.currentTarget)
+        const valorTexto = String(f.get('pg_valor') ?? '').trim()
+        if (valorTexto && lerReais(valorTexto) === undefined) return setErroValor('Valor inválido: use números, como 150 ou 150,00.')
+        setErroValor(null)
         const registro: Sessao = {
           tipo: 'sessao',
           pacienteId,
@@ -112,7 +117,25 @@ function FormularioSessao({
         <textarea name="plano" rows={2} defaultValue={sessao?.plano} />
       </Campo>
       <CamposPagamento pacienteId={pacienteId} sessaoId={id} cobranca={paciente.cobranca} atual={sessao?.pagamento} dataSessao={data} />
+      {erroValor && (
+        <p className="erro" role="alert">
+          {erroValor}
+        </p>
+      )}
       <div className="acoes">
+        {id && (
+          <button
+            type="button"
+            className="botao-perigo"
+            onClick={async () => {
+              if (!confirm('Excluir esta sessão? Use só para registro feito por engano: o CFP exige guardar o prontuário.')) return
+              await cofre.excluir(id)
+              aoCancelar()
+            }}
+          >
+            Excluir sessão
+          </button>
+        )}
         <button type="button" className="botao-secundario" onClick={aoCancelar}>
           Cancelar
         </button>
@@ -267,7 +290,7 @@ export function Sessoes({
       </Secao>
 
       <Secao titulo="Registro restrito">
-        <p className="txt-fraco nota">Anotações de uso exclusivo do profissional. Ficam fora do prontuário entregue à paciente quando ela pedir acesso.</p>
+        <p className="txt-fraco nota">Só para você, não entra no prontuário da paciente.</p>
         <form
           className="linha-form"
           onSubmit={async (e) => {

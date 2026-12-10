@@ -111,7 +111,7 @@ export function GraficoHumor({ registros, menstruacoes, medicacoes, hoje, dias =
       <div className="grafico-topo">
         <div className="legenda">
           <LegendaFases fases={fasesPresentes} />
-          {fasesPresentes.length > 0 && <span className="legenda-item txt-fraco">faixa mais fraca = prevista</span>}
+          {fasesPresentes.length > 0 && <span className="legenda-item txt-fraco">faixa clara = estimada; tracejada = prevista</span>}
           <span className="legenda-item">
             <EscalaIntensidade passos={OPACIDADE_NIVEL.slice(1)} rotulos={['leve', 'moderado', 'grave']} />
           </span>
@@ -153,7 +153,7 @@ export function GraficoHumor({ registros, menstruacoes, medicacoes, hoje, dias =
                   <td>{r.deprimido ?? '—'}</td>
                   <td>{r.irritavel ?? '—'}</td>
                   <td>{r.ansioso ?? '—'}</td>
-                  <td>{r.horasSono ?? '—'}</td>
+                  <td>{r.horasSono == null ? '—' : String(r.horasSono).replace('.', ',')}</td>
                   <td>{r.adesao ? ROTULO_ADESAO[r.adesao] : '—'}</td>
                 </tr>
               ))}
@@ -239,8 +239,8 @@ export function GraficoHumor({ registros, menstruacoes, medicacoes, hoje, dias =
                       width={Math.max(1, X(idx(seg.fim) + 1) - X(idx(seg.inicio)) - 2)}
                       height={12}
                       rx={3}
-                      className={`fase-${seg.fase}`}
-                      fillOpacity={seg.previsto ? 0.4 : 0.9}
+                      className={`fase-${seg.fase}${seg.previsto ? ' fase-prevista' : ''}`}
+                      fillOpacity={seg.previsto || seg.estimado ? 0.4 : 0.9}
                       strokeWidth={0}
                     />
                   ))}
@@ -277,12 +277,12 @@ export function GraficoHumor({ registros, menstruacoes, medicacoes, hoje, dias =
                   style={{ left: `${((X(foco) + dw / 2 - ESQ) / (W - ESQ)) * 100}%`, transform: ancoraDica((X(foco) + dw / 2 - ESQ) / (W - ESQ)) }}
                 >
                   <strong>{formatarDia(diaFoco)}</strong>
-                  {faseFoco && <div>Fase: {ROTULO_FASE[faseFoco.fase]}{faseFoco.previsto ? ' (prevista)' : ''}</div>}
+                  {faseFoco && <div>Fase: {ROTULO_FASE[faseFoco.fase]}{faseFoco.previsto ? ' (prevista)' : faseFoco.estimado ? ' (estimada)' : ''}</div>}
                   {regFoco ? (
                     <>
                       <div>Elevado {regFoco.elevado ?? '—'} · Deprimido {regFoco.deprimido ?? '—'}</div>
                       <div>Irritab. {regFoco.irritavel ?? '—'} · Ansied. {regFoco.ansioso ?? '—'}</div>
-                      <div>Sono {regFoco.horasSono ?? '—'} h{regFoco.adesao ? ` · ${ROTULO_ADESAO[regFoco.adesao]}` : ''}</div>
+                      <div>Sono {regFoco.horasSono == null ? '—' : String(regFoco.horasSono).replace('.', ',')} h{regFoco.adesao ? ` · ${ROTULO_ADESAO[regFoco.adesao]}` : ''}</div>
                       {regFoco.nota && <div className="txt-fraco">{regFoco.nota}</div>}
                     </>
                   ) : (

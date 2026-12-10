@@ -26,6 +26,8 @@ export function criarArmazemArquivos(dir) {
     if (cofres.has(id)) return cofres.get(id)
     try {
       const salvo = JSON.parse(await readFile(arquivo(id), 'utf8'))
+      // Outra requisição pode ter carregado (e já alterado) este cofre enquanto o arquivo era lido.
+      if (cofres.has(id)) return cofres.get(id)
       const cofre = { tokenHash: salvo.tokenHash, seq: salvo.seq, itens: new Map(salvo.itens.map((i) => [i.env.id, i])) }
       cofres.set(id, cofre)
       return cofre
@@ -201,7 +203,10 @@ async function paraRequest(req) {
 }
 
 async function enviar(res, resposta) {
-  res.writeHead(resposta.status, Object.fromEntries(resposta.headers))
+  const headers = Object.fromEntries(resposta.headers)
+  // O corpo grande demais não foi lido até o fim: fecha a conexão para o cliente não reaproveitá-la.
+  if (resposta.status === 413) headers.connection = 'close'
+  res.writeHead(resposta.status, headers)
   res.end(Buffer.from(await resposta.arrayBuffer()))
 }
 

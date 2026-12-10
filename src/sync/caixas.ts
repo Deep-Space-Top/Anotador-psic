@@ -7,7 +7,7 @@ import { caixaEncerrada, ClienteCaixa } from '../convite/caixa'
 import { decifrarDoConvite, gerarParConvite, gerarSegredoConvite, gerarTokenLeitura, hashDoToken, identidadeCaixa, importarPrivada } from '../convite/cripto'
 import { criarLinkConvite } from '../convite/link'
 import type { ConteudoCaixa, Modulo } from '../convite/tipos'
-import { chaveIdDaMenstruacao, chaveIdDoDia, episodiosDoDiario, planejarMenstruacoes, registroDaEntrada } from '../domain/diarioPaciente'
+import { chaveIdDaMenstruacao, chaveIdDoDia, episodiosDoDiario, planejarMenstruacoes, registroDaEntrada, sanearEntrada } from '../domain/diarioPaciente'
 import type { Convite } from '../domain/tipos'
 
 /**
@@ -108,10 +108,11 @@ export async function importarDaCaixa(cofre: Cofre, conviteId: string, itens: { 
       mudouConvite = true
     }
     if (conteudo.tipo === 'dia') {
-      const id = await cofre.idDeterministico(chaveIdDoDia(pacienteId, conteudo.data))
+      const entrada = sanearEntrada(conteudo)
+      if (!entrada) continue
+      const id = await cofre.idDeterministico(chaveIdDoDia(pacienteId, entrada.data))
       const atual = cofre.obter(id, 'diario')
       if (atual?.dados.origem && atual.dados.origem.hlc >= env.hlc) continue
-      const { aparelho: _a, ...entrada } = conteudo
       await cofre.salvar(registroDaEntrada(pacienteId, conviteId, entrada, env.hlc), id)
       dias++
     } else if (conteudo.tipo === 'consentimento') {
@@ -191,8 +192,12 @@ async function receberAgora(cofre: Cofre, buscar?: typeof fetch): Promise<Result
       await cofre.arm.gravarMeta(metaCursor(caixaId), cursor)
       if (cursor > 0) await cofre.arm.gravarMeta(metaImportado(caixaId), cursor)
     } catch (e) {
-      if (caixaEncerrada(e)) resultado.semCaixa.push(item.id)
-      else throw e
+      if (!caixaEncerrada(e)) throw e
+      resultado.semCaixa.push(item.id)
+      // A caixa sumiu (encerrada em outro aparelho, mesmo que uma gravação concorrente tenha trazido o
+      // convite de volta como "ativo"): marca como encerrado, como o app da paciente já faz ao receber 410.
+      const atual = cofre.obter(item.id, 'convite')
+      if (atual?.dados.status === 'ativo') await cofre.salvar({ ...atual.dados, status: 'encerrado', encerradoEm: new Date().toISOString() }, item.id)
     }
   }
   return resultado

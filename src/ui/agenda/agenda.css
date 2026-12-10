@@ -537,19 +537,6 @@ a.botao-secundario {
   white-space: normal;
 }
 
-.topo-ativo {
-  border-color: var(--primaria);
-  font-weight: 600;
-}
-
-/* Botões de seção no topo (Agenda): só a partir de 600 px. No celular a agenda abre pela faixa
-   "Hoje" da lista de pacientes e pelo bloco da paciente. Provisório até a revisão do topo. */
-@media (max-width: 599px) {
-  .topo-secao {
-    display: none;
-  }
-}
-
 /* Faixa "Hoje" na lista de pacientes */
 .agenda-hoje {
   background: var(--superficie);
@@ -607,7 +594,6 @@ a.botao-secundario {
   align-items: center;
 }
 
-.topo-secao,
 .agenda-acao {
   min-height: 2.75rem;
 }

@@ -130,11 +130,20 @@ describe('segmentosDeFase', () => {
     expect(faseNaData(ms, '2026-02-02')).toBe('menstrual')
   })
 
-  it('marca o ciclo aberto como previsto', () => {
+  it('no ciclo aberto, dia até hoje é estimado e dia depois de hoje é previsto', () => {
     const ms = ciclos('2026-01-01', [28, 28])
-    const seg = segmentosDeFase(ms, '2026-02-20', '2026-03-10')
-    expect(seg.find((s) => s.inicio >= '2026-02-26')?.previsto).toBe(true)
-    expect(seg[0].previsto).toBe(false)
+    const seg = segmentosDeFase(ms, '2026-02-20', '2026-03-10', '2026-03-01')
+    const emDia = (d: string) => seg.find((s) => s.inicio <= d && d <= s.fim)!
+    expect(emDia('2026-02-20')).toMatchObject({ previsto: false, estimado: false })
+    expect(emDia('2026-02-27')).toMatchObject({ previsto: false, estimado: true })
+    expect(emDia('2026-03-01')).toMatchObject({ previsto: false, estimado: true })
+    expect(emDia('2026-03-02')).toMatchObject({ previsto: true, estimado: false })
+  })
+
+  it('sem hoje, o fim do intervalo vale como hoje: nada é previsto', () => {
+    const seg = segmentosDeFase(ciclos('2026-01-01', [28, 28]), '2026-02-20', '2026-03-10')
+    expect(seg.some((s) => s.previsto)).toBe(false)
+    expect(seg.some((s) => s.estimado)).toBe(true)
   })
 
   it('ciclo implausível (registro faltando) vira indeterminado depois da menstruação', () => {

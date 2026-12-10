@@ -6,6 +6,10 @@ import { ArmazenamentoIndexedDB } from './cofre/armazenamento'
 import { Cofre } from './cofre/cofre'
 import { CofreContexto } from './ui/contexto'
 import { Agenda } from './ui/agenda/Agenda'
+import { NavegacaoPrincipal } from './ui/NavegacaoPrincipal'
+import { secaoAtual, useSemRegistro } from './ui/navegacao'
+import { ListaLateral } from './ui/ListaLateral'
+import { irComAviso, temTextoNaoSalvo } from './ui/textoNaoSalvo'
 import { Entrada } from './ui/Entrada'
 import { Pacientes } from './ui/Pacientes'
 import { PacienteDetalhe } from './ui/PacienteDetalhe'
@@ -15,7 +19,7 @@ import { Sobre, URL_CODIGO } from './ui/Sobre'
 import { PaginaFinanceiro } from './ui/financeiro/PaginaFinanceiro'
 import { Importar } from './ui/importar/Importar'
 import { useLinkDePareamento } from './ui/linkPareamento'
-import { ir, useRota } from './ui/rotas'
+import { useRota } from './ui/rotas'
 import { SyncContexto, useSincronizacaoAuto } from './ui/sincronizacaoAuto'
 import './ui/modulos.css'
 
@@ -81,20 +85,27 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
   useEffect(() => {
     const el = topoRef.current
     if (!el) return
-    const ajustar = () => document.documentElement.style.setProperty('--altura-topo', `${el.offsetHeight}px`)
+    // Topo solto (celular deitado, DESIGN.md 4): nada fica fixo embaixo dele, então a altura que conta é 0.
+    const ajustar = () =>
+      document.documentElement.style.setProperty('--altura-topo', getComputedStyle(el).position === 'static' ? '0px' : `${el.offsetHeight}px`)
     ajustar()
     const observador = new ResizeObserver(ajustar)
     observador.observe(el)
-    return () => observador.disconnect()
+    window.addEventListener('resize', ajustar)
+    return () => {
+      observador.disconnect()
+      window.removeEventListener('resize', ajustar)
+    }
   }, [])
   const sync = useSincronizacaoAuto(cofre)
   useDiariosAuto(cofre)
   // Com o cofre aberto, um link de pareamento não serve aqui, mas a chave dele sai da barra de endereço.
   useLinkDePareamento()
   const [secao, id, aba] = rota.partes
+  const semRegistro = useSemRegistro()
 
   let conteudo
-  if (secao === 'paciente' && id) conteudo = <PacienteDetalhe id={id} aba={aba} />
+  if (secao === 'paciente' && id) conteudo = <PacienteDetalhe key={id} id={id} aba={aba} />
   else if (secao === 'agenda') conteudo = <Agenda />
   else if (secao === 'sincronizacao') conteudo = <Sincronizacao />
   else if (secao === 'financeiro') conteudo = <PaginaFinanceiro />
@@ -109,22 +120,15 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
   return (
     <SyncContexto.Provider value={sync}>
       <header className="topo" ref={topoRef}>
-        <button type="button" className="marca" onClick={() => ir('/')}>
+        <button type="button" className="marca" onClick={() => irComAviso('/')}>
           Anotador
         </button>
-        <nav className="topo-nav">
-          <button type="button" className={secao === 'agenda' ? 'botao-secundario topo-secao topo-ativo' : 'botao-secundario topo-secao'} aria-current={secao === 'agenda' ? 'page' : undefined} onClick={() => ir('/agenda')}>
-            Agenda
-          </button>
-          <button type="button" className={`botao-secundario botao-financeiro${secao === 'financeiro' ? ' ativo' : ''}`} onClick={() => ir('/financeiro')} aria-current={secao === 'financeiro' ? 'page' : undefined}>
-            {/* Sem aria-label: o nome lido ("R$ Financeiro") contém o texto visível (WCAG 2.5.3). */}
-            <span className="icone-financeiro">R$</span>
-            <span className="texto-financeiro">Financeiro</span>
-          </button>
+        <div className="topo-nav">
+          <NavegacaoPrincipal local="topo" secao={secaoAtual(secao)} semRegistro={semRegistro} />
           <button
             type="button"
             className={`indicador-sync ${sync.erro ? 'com-erro' : sync.relay && !sync.rodando ? 'sincronizado' : ''}`}
-            onClick={() => ir('/sincronizacao')}
+            onClick={() => irComAviso('/sincronizacao')}
             title={sync.erro ?? undefined}
             aria-label={rotuloSync}
           >
@@ -134,17 +138,29 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
               <span className="rotulo-sync-curto">{rotuloSyncCurto}</span>
             </span>
           </button>
-          <button type="button" className="botao-secundario" onClick={aoBloquear} aria-label="Bloquear">
+          <button
+            type="button"
+            className="botao-secundario"
+            onClick={() => (!temTextoNaoSalvo() || confirm('Há texto não salvo nesta tela. Bloquear mesmo assim?')) && aoBloquear()}
+            aria-label="Bloquear"
+          >
             <svg className="icone-cadeado" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M7 10V7a5 5 0 0 1 10 0v3h1.5v11h-13V10H7Zm2 0h6V7a3 3 0 0 0-6 0v3Z" />
             </svg>
             <span className="texto-bloquear">Bloquear</span>
           </button>
-        </nav>
+        </div>
       </header>
-      <main className="conteudo">{conteudo}</main>
+      {secao === 'paciente' && id ? (
+        <div className="com-lateral">
+          <ListaLateral atual={id} />
+          <main className="conteudo">{conteudo}</main>
+        </div>
+      ) : (
+        <main className="conteudo">{conteudo}</main>
+      )}
       <footer className="rodape-app">
-        <button type="button" className="botao-link" onClick={() => ir('/sobre')}>
+        <button type="button" className="botao-link" onClick={() => irComAviso('/sobre')}>
           Sobre o Anotador
         </button>
         <span aria-hidden="true"> · </span>
@@ -154,6 +170,7 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
           Código-fonte
         </a>
       </footer>
+      <NavegacaoPrincipal local="inferior" secao={secaoAtual(secao)} semRegistro={semRegistro} />
     </SyncContexto.Provider>
   )
 }

@@ -33,7 +33,7 @@ const ap = (escala: IdEscala, data: DiaISO, respostas: Nivel[]): AplicacaoEscala
 const phq = (data: DiaISO, total: number) => ap('phq9', data, respostasComSoma(total, 9))
 const gad = (data: DiaISO, total: number) => ap('gad7', data, respostasComSoma(total, 7))
 
-const seg = (inicio: DiaISO, fim: DiaISO, fase: SegmentoFase['fase']): SegmentoFase => ({ inicio, fim, fase, previsto: false })
+const seg = (inicio: DiaISO, fim: DiaISO, fase: SegmentoFase['fase']): SegmentoFase => ({ inicio, fim, fase, previsto: false, estimado: false })
 const menst = (inicio: DiaISO): Menstruacao => ({ tipo: 'menstruacao', pacienteId: 'p', inicio, fonte: 'sessao' })
 
 const soma = (c: Record<string, number>) => Object.values(c).reduce((s, v) => s + v, 0)

@@ -160,4 +160,4 @@ Copyright © 2026 Deep-Space-Top e colaboradores.
 
 O Anotador é software livre, distribuído nos termos da [GNU Affero General Public License, versão 3](https://www.gnu.org/licenses/agpl-3.0.html) ou, a seu critério, qualquer versão posterior (`SPDX-License-Identifier: AGPL-3.0-or-later`). Você pode usar, estudar, modificar e redistribuir. Quem oferecer uma versão modificada pela internet precisa disponibilizar o código dessa versão a quem a usa (seção 13): o app mostra o link do código no rodapé e na tela Sobre.
 
-O programa vem **sem nenhuma garantia**, nem mesmo a de comercialização ou de adequação a uma finalidade específica.
+O programa vem **sem nenhuma garantia**, nem mesmo a de comercialização ou de adequação a uma finalidade específica. O texto completo da licença está no arquivo [`LICENSE`](LICENSE).

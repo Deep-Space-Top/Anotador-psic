@@ -47,7 +47,8 @@ export function GraficoCiclos({ menstruacoes }: { menstruacoes: Menstruacao[] })
   const largBarra = Math.min(36, slot * 0.6)
   const grades: number[] = []
   for (let v = 0; v <= yMax; v += PASSO_GRADE) grades.push(v)
-  const resumo = mediana === null ? `Duração de ${ciclos.length} ciclos, sem ciclo válido para a mediana` : `Duração de ${ciclos.length} ciclos, mediana de ${mediana} dias`
+  const qtd = ciclos.length === 1 ? '1 ciclo' : `${ciclos.length} ciclos`
+  const resumo = mediana === null ? `Duração de ${qtd}, sem ciclo válido para a mediana` : `Duração de ${qtd}, mediana de ${mediana} dias`
 
   return (
     <figure className="grafico" ref={ref}>

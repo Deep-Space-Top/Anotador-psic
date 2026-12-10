@@ -16,13 +16,18 @@ import { AbaPagamentos } from './financeiro/AbaPagamentos'
 import { Importar } from './importar/Importar'
 import { Encaminhar } from './exportar/Encaminhar'
 import { Escalas } from './escalas/Escalas'
+import { useChipAtivoVisivel } from './chipAtivo'
+import { irComAviso, irSemAviso } from './textoNaoSalvo'
+import { useMidia } from './midia'
+import { ParaEstaSessao } from './abas/ParaEstaSessao'
+import { MedicacoesEmUso } from './abas/Resumo'
 
 const ABAS = [
   { id: 'resumo', rotulo: 'Resumo' },
   { id: 'sessoes', rotulo: 'Sessões' },
   { id: 'ciclo', rotulo: 'Ciclo e humor', curto: 'Ciclo' },
-  { id: 'ficha', rotulo: 'Ficha' },
   { id: 'pagamentos', rotulo: 'Pagamentos', curto: 'R$' },
+  { id: 'ficha', rotulo: 'Ficha' },
 ] as const
 
 export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: string }) {
@@ -32,6 +37,8 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
   // Escalas é uma visão dentro de Ciclo e humor (chip), não uma aba própria.
   const abaDoTopo = aba === 'escalas' ? 'ciclo' : aba
   const raiz = useRef<HTMLDivElement>(null)
+  const refSubabas = useChipAtivoVisivel<HTMLDivElement>(aba)
+  const largo = useMidia('(min-width: 1800px)')
   const item = cofre.obter(id, 'paciente')
   const alergias = useRegistros('alergia', id)
   const alertas = useRegistros('alerta', id)
@@ -51,13 +58,9 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
   const pedido = params.get('t') ?? 'inicial'
 
   // Texto digitado e ainda não salvo nesta tela: some se a aba mudar, então pergunta antes.
-  const temTextoNaoSalvo = () =>
-    [...(raiz.current?.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>('textarea, input[type=text], input:not([type])') ?? [])].some(
-      (el) => el.value.trim() !== '' && el.value !== el.defaultValue,
-    )
   const irSeguro = (caminho: string, abaAlvo: string) => {
-    if (abaAlvo !== aba && temTextoNaoSalvo() && !confirm('Há texto não salvo nesta aba. Sair mesmo assim?')) return
-    ir(caminho)
+    if (abaAlvo !== aba) irComAviso(caminho, raiz.current)
+    else irSemAviso(caminho)
   }
 
   return (
@@ -79,7 +82,7 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
           {p.status === 'encerrada' && <span className="selo">Encerrada</span>}
           {estado?.tipo === 'ativo' && (
             <span className={`selo selo-fase fase-borda-${estado.fase}`}>
-              {ROTULO_FASE[estado.fase]} · dia {estado.dia}
+              {estado.hormonal && estado.fase === 'indeterminada' ? `Dia ${estado.dia} do ciclo` : `${ROTULO_FASE[estado.fase]} · dia ${estado.dia}`}
             </span>
           )}
           {p.acompanharCiclo && p.situacaoReprodutiva !== 'ciclando' && <span className="selo">{ROTULO_SITUACAO[p.situacaoReprodutiva]}</span>}
@@ -134,7 +137,7 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
       </nav>
 
       {abaDoTopo === 'ciclo' && (
-        <div className="seletor-visoes subabas" role="group" aria-label="Ciclo e humor">
+        <div ref={refSubabas} className="seletor-visoes subabas" role="group" aria-label="Ciclo e humor">
           <button type="button" className="visao-botao" aria-pressed={aba === 'ciclo'} onClick={() => irSeguro(`/paciente/${id}/ciclo`, 'ciclo')}>
             Diário e gráficos
           </button>
@@ -144,23 +147,34 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
         </div>
       )}
 
-      {aba === 'resumo' && <Resumo pacienteId={id} paciente={p} />}
-      {aba === 'sessoes' && <Sessoes pedido={pedido} pacienteId={id} paciente={p} abrirNova={params.get('nova') === '1'} />}
-      {aba === 'ciclo' && (
-        <CicloHumor
-          pedido={pedido}
-          pacienteId={id}
-          paciente={p}
-          abrirRegistro={params.get('registrar') === 'dia'}
-          foco={params.get('foco')}
-          desde={params.get('desde')}
-        />
-      )}
-      {aba === 'escalas' && <Escalas pacienteId={id} paciente={p} />}
-      {aba === 'ficha' && <Ficha pacienteId={id} paciente={p} />}
-      {aba === 'pagamentos' && <AbaPagamentos pacienteId={id} paciente={p} />}
-      {aba === 'importar' && <Importar key={pedido} pacienteId={id} />}
-      {aba === 'encaminhar' && <Encaminhar pacienteId={id} paciente={p} />}
+      <div className="paciente-corpo">
+        <div className="paciente-principal">
+          {aba === 'resumo' && <Resumo pacienteId={id} paciente={p} />}
+          {aba === 'sessoes' && <Sessoes pedido={pedido} pacienteId={id} paciente={p} abrirNova={params.get('nova') === '1'} />}
+          {aba === 'ciclo' && (
+            <CicloHumor
+              pedido={pedido}
+              pacienteId={id}
+              paciente={p}
+              abrirRegistro={params.get('registrar') === 'dia'}
+              foco={params.get('foco')}
+              desde={params.get('desde')}
+            />
+          )}
+          {aba === 'escalas' && <Escalas pacienteId={id} paciente={p} />}
+          {aba === 'ficha' && <Ficha pacienteId={id} paciente={p} />}
+          {aba === 'pagamentos' && <AbaPagamentos pacienteId={id} paciente={p} />}
+          {aba === 'importar' && <Importar key={pedido} pacienteId={id} />}
+          {aba === 'encaminhar' && <Encaminhar pacienteId={id} paciente={p} />}
+        </div>
+        {/* A partir de 1800 px: resumo clínico fixo ao lado das outras abas (o CSS esconde abaixo disso). */}
+        {aba !== 'resumo' && largo && (
+          <aside className="coluna-resumo" aria-label="Resumo clínico">
+            <ParaEstaSessao pacienteId={id} />
+            <MedicacoesEmUso pacienteId={id} />
+          </aside>
+        )}
+      </div>
     </div>
   )
 }

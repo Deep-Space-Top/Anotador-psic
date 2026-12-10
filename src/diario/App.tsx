@@ -41,8 +41,14 @@ type Situacao = 'carregando' | 'sem-convite' | 'pede-pin' | 'aberto'
 export default function App() {
   const [situacao, setSituacao] = useState<Situacao>('carregando')
   const [diario, setDiario] = useState<Diario | null>(null)
-  const [convite, setConvite] = useState<DadosConvite | null>(() => conviteDoEndereco())
-  const [linkInvalido] = useState(() => window.location.hash.startsWith('#/convite') && !convite)
+  // Lê o endereço uma vez só: conviteDoEndereco limpa o hash, então a checagem de link inválido vem junto.
+  const [inicial] = useState(() => {
+    const veioConvite = window.location.hash.startsWith('#/convite')
+    const dados = conviteDoEndereco()
+    return { dados, invalido: veioConvite && !dados }
+  })
+  const [convite, setConvite] = useState<DadosConvite | null>(inicial.dados)
+  const linkInvalido = inicial.invalido
 
   const recarregar = useCallback(async () => {
     const s = await aparelho.situacao()

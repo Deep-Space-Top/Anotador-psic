@@ -135,16 +135,19 @@ export interface SegmentoFase {
   inicio: DiaISO
   fim: DiaISO
   fase: FaseOuIndeterminada
-  /** true quando vem de previsão (ciclo ainda aberto), false quando a menstruação seguinte já é conhecida. */
+  /** Ciclo ainda aberto e dia depois de `hoje`: fase prevista. */
   previsto: boolean
+  /** Ciclo ainda aberto e dia até `hoje`, sem a menstruação seguinte para confirmar: fase estimada. */
+  estimado: boolean
 }
 
 /**
  * Fases dia a dia entre `de` e `ate`, agrupadas em segmentos.
  * Ciclos já fechados usam a data real da menstruação seguinte (mais preciso);
- * o ciclo aberto usa a duração típica.
+ * o ciclo aberto usa a duração típica. No ciclo aberto, dia até `hoje` é estimado e dia depois é previsto
+ * (DESIGN.md, regra clínica 2). Sem `hoje`, vale `ate`.
  */
-export function segmentosDeFase(menstruacoes: Menstruacao[], de: DiaISO, ate: DiaISO): SegmentoFase[] {
+export function segmentosDeFase(menstruacoes: Menstruacao[], de: DiaISO, ate: DiaISO, hoje: DiaISO = ate): SegmentoFase[] {
   const ordenadas = [...menstruacoes].sort((a, b) => (a.inicio < b.inicio ? -1 : 1))
   const inicios = iniciosOrdenados(ordenadas)
   if (inicios.length === 0) return []
@@ -169,7 +172,9 @@ export function segmentosDeFase(menstruacoes: Menstruacao[], de: DiaISO, ate: Di
     const diasMenstruacao = registro?.fim ? diferencaDias(registro.fim, inicio) + 1 : p.menstruacaoPadrao
     const proxima = inicios[idx + 1]
     const duracaoReal = proxima ? diferencaDias(proxima, inicio) : null
-    const previsto = duracaoReal === null
+    const aberto = duracaoReal === null
+    const previsto = aberto && dia > hoje
+    const estimado = aberto && dia <= hoje
     const diaDoCiclo = diferencaDias(dia, inicio) + 1
     let fase: FaseOuIndeterminada
     if (duracaoReal !== null && (duracaoReal < p.duracaoMinima || duracaoReal > p.duracaoMaxima)) {
@@ -178,10 +183,10 @@ export function segmentosDeFase(menstruacoes: Menstruacao[], de: DiaISO, ate: Di
       fase = faseNoDia(diaDoCiclo, duracaoReal ?? duracaoTipica, diasMenstruacao)
     }
     const ultimo = segmentos.at(-1)
-    if (ultimo && ultimo.fase === fase && ultimo.previsto === previsto && paraNumero(ultimo.fim) === n - 1) {
+    if (ultimo && ultimo.fase === fase && ultimo.previsto === previsto && ultimo.estimado === estimado && paraNumero(ultimo.fim) === n - 1) {
       ultimo.fim = dia
     } else {
-      segmentos.push({ inicio: dia, fim: dia, fase, previsto })
+      segmentos.push({ inicio: dia, fim: dia, fase, previsto, estimado })
     }
   }
   return segmentos

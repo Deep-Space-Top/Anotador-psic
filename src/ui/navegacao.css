@@ -1,0 +1,129 @@
+/* SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+ * SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* Navegação principal (DESIGN.md, Navegação): links no topo a partir de 600 px, barra inferior abaixo disso. */
+
+.nav-topo {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.nav-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0.25rem 0.6rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  cursor: pointer;
+}
+
+.nav-topo .nav-item.ativo {
+  color: var(--primaria);
+  font-weight: 600;
+  box-shadow: inset 0 -3px 0 var(--primaria);
+  border-radius: 0;
+}
+
+.nav-contador {
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--primaria);
+  color: var(--primaria-texto);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+.nav-inferior {
+  display: none;
+}
+
+@media (max-width: 599px) {
+  .nav-topo {
+    display: none;
+  }
+
+  .nav-inferior {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    min-height: 3.5rem;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: var(--superficie);
+    border-top: 1px solid var(--borda);
+  }
+
+  .nav-inferior .nav-item {
+    flex-direction: column;
+    gap: 0.1rem;
+    min-height: 3.5rem;
+    padding: 0.25rem 0.1rem;
+    border-radius: 0;
+    font-size: 0.8125rem;
+    color: var(--texto-fraco);
+  }
+
+  .nav-inferior .nav-item.ativo {
+    color: var(--primaria);
+    font-weight: 600;
+  }
+
+  .nav-icone {
+    display: inline-flex;
+    width: 1.5rem;
+    height: 1.5rem;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .nav-icone svg {
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: currentColor;
+  }
+
+  .nav-icone-texto {
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  /* Com texto ampliado o rótulo quebra em duas linhas em vez de ser cortado. */
+  .nav-rotulo {
+    max-width: 100%;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+
+  .nav-inferior .nav-contador {
+    position: absolute;
+    top: 0.25rem;
+    left: calc(50% + 0.5rem);
+  }
+
+  /* A barra cobre o fim da página: o espaço fica depois do rodapé. */
+  body:has(.nav-inferior) .rodape-app {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+
+  /* Uma barra fixa por vez: com teclado aberto (campo com foco), em diálogos e folhas, nenhuma aparece. */
+  body:has(:is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='button']), select, textarea):focus) .nav-inferior,
+  body:has(dialog[open], .dialogo, .folha) .nav-inferior {
+    display: none;
+  }
+}

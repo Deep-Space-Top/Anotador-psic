@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { nomeComparavel } from './medicacao'
 import { diferencaDias, type DiaISO } from './datas'
 import type { Medicacao, Paciente } from './tipos'
 
@@ -397,5 +398,7 @@ export function emUso(medicacoes: Medicacao[], hoje: DiaISO): Medicacao[] {
 
 /** Medicações suspensas nos últimos `dias` dias (fim entre hoje − dias e ontem). */
 export function suspensasRecentes(medicacoes: Medicacao[], hoje: DiaISO, dias = 28): Medicacao[] {
-  return medicacoes.filter((m) => m.fim && m.fim < hoje && diferencaDias(hoje, m.fim) <= dias)
+  // Uma linha encerrada por ajuste de dose não é suspensão: o mesmo remédio continua em outra linha.
+  const continuam = new Set(medicacoes.filter((m) => !m.fim || m.fim >= hoje).map((m) => nomeComparavel(m.nome)))
+  return medicacoes.filter((m) => m.fim && m.fim < hoje && diferencaDias(hoje, m.fim) <= dias && !continuam.has(nomeComparavel(m.nome)))
 }

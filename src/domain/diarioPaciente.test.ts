@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { Sangramento } from '../convite/tipos'
-import { analisarSintomasCiclo, episodiosDoDiario, planejarMenstruacoes, preenchidoDepois, resumoTdpm, unificarDiario } from './diarioPaciente'
+import { analisarSintomasCiclo, episodiosDoDiario, sanearEntrada, planejarMenstruacoes, preenchidoDepois, resumoTdpm, unificarDiario } from './diarioPaciente'
 import { somarDias } from './datas'
 import { analisarPreMenstrual } from './premenstrual'
 import type { Menstruacao, RegistroDiario } from './tipos'
@@ -108,5 +108,13 @@ describe('sintomas do ciclo: semana pré × pós-menstrual', () => {
     const s = analisarSintomasCiclo(ms, soAntes)!
     expect(s.ciclosAvaliaveis).toBe(0)
     expect(s.dimensoesAlteradas).toEqual([])
+  })
+})
+
+describe('entrada vinda do diário da paciente', () => {
+  it('descarta campos fora do formato e recusa dia sem data válida', () => {
+    const e = sanearEntrada({ tipo: 'dia', data: '2026-03-01', preenchidoEm: '2026-03-01T22:00:00Z', deprimido: 99, ansioso: 2, horasSono: -5, sangramento: 'muito', nota: { x: 1 } })
+    expect(e).toEqual({ tipo: 'dia', data: '2026-03-01', preenchidoEm: '2026-03-01T22:00:00Z', ansioso: 2 })
+    expect(sanearEntrada({ tipo: 'dia', data: 'não-é-data', preenchidoEm: '2026-03-01T22:00:00Z' })).toBeNull()
   })
 })

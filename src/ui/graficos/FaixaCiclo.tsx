@@ -79,7 +79,7 @@ export function FaixaCiclo({ estado }: { estado: EstadoAtivo }) {
         {estado.estatistica.ciclosValidos > 0
           ? ` (mediana de ${estado.estatistica.ciclosValidos} ciclo${estado.estatistica.ciclosValidos > 1 ? 's' : ''}${estado.estatistica.desvio !== null ? `, desvio de ${estado.estatistica.desvio.toFixed(1).replace('.', ',')} ${estado.estatistica.desvio === 1 ? 'dia' : 'dias'}` : ''})`
           : ' (padrão, sem histórico)'}
-        . Ovulação estimada em {formatarDia(estado.ovulacaoEstimada)}.
+        .{!estado.hormonal && ` Ovulação estimada em ${formatarDia(estado.ovulacaoEstimada)}.`}
       </figcaption>
     </figure>
   )
