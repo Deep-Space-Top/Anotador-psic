@@ -13,6 +13,15 @@
   --ok: #006c10;
   --risco-fundo: #fdecea;
   --alergia-fundo: #fff3e0;
+  --alergia-borda: #b86e00;
+  --borda-campo: #8a857c;
+  --aviso: #8a5a00;
+  --traco-menstrual: #257de0;
+  --traco-folicular: #f25e13;
+  --traco-ovulatoria: #00a182;
+  --traco-lutea: #bc8100;
+  --traco-premenstrual: #e95b95;
+  --traco-indeterminada: #8e8e8e;
 
   /* Fases: cinco primeiras cores categóricas, validadas para daltonismo na ordem do ciclo */
   --fase-menstrual: #257de0;
@@ -26,7 +35,7 @@
   --marca-sono: #8c8c8c;
 
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  font-size: 16px;
+  font-size: 100%;
   line-height: 1.45;
   color: var(--texto);
   background: var(--fundo);
@@ -48,12 +57,21 @@
     --ok: #5bd16d;
     --risco-fundo: #3a1d1b;
     --alergia-fundo: #3a2c14;
+    --alergia-borda: #e0a440;
+    --borda-campo: #757575;
+    --aviso: #e0a440;
+    --traco-menstrual: #338ced;
+    --traco-folicular: #e76624;
+    --traco-ovulatoria: #00a888;
+    --traco-lutea: #d28e05;
+    --traco-premenstrual: #e24d8b;
+    --traco-indeterminada: #7a7a7a;
     --fase-menstrual: #338ced;
     --fase-folicular: #e76624;
     --fase-ovulatoria: #00a888;
     --fase-lutea: #d28e05;
     --fase-premenstrual: #e24d8b;
-    --fase-indeterminada: #5a5a5a;
+    --fase-indeterminada: #7a7a7a;
     --intensidade: #9887ef;
     --marca-humor: #d6d6d6;
     --marca-sono: #8a8a8a;
@@ -99,7 +117,7 @@ select,
 textarea {
   width: 100%;
   padding: 0.5rem 0.6rem;
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-campo);
   border-radius: 8px;
   background: var(--superficie);
 }
@@ -144,12 +162,6 @@ textarea {
   padding: 0;
 }
 
-/* O título da página é o nome do app: o h1 fica no lugar da marca, sem mudar a aparência. */
-.topo h1 {
-  margin: 0;
-  font: inherit;
-}
-
 .topo-nav {
   display: flex;
   gap: 0.5rem;
@@ -184,7 +196,7 @@ textarea {
   padding: 0.5rem 0.9rem;
   cursor: pointer;
   border: 1px solid transparent;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .botao {
@@ -446,7 +458,7 @@ textarea {
 
 .selo-alergia {
   background: var(--alergia-fundo);
-  border-color: #e08a00;
+  border-color: var(--alergia-borda);
 }
 
 .alerta-fixado {
@@ -457,12 +469,29 @@ textarea {
   background: var(--superficie);
 }
 
-.fase-borda-menstrual { border-color: var(--fase-menstrual); }
-.fase-borda-folicular { border-color: var(--fase-folicular); }
-.fase-borda-ovulatoria { border-color: var(--fase-ovulatoria); }
-.fase-borda-lutea { border-color: var(--fase-lutea); }
-.fase-borda-premenstrual { border-color: var(--fase-premenstrual); }
-.fase-borda-indeterminada { border-color: var(--fase-indeterminada); }
+/* Alerta fixado: o de risco mantém fundo e borda de risco, mesmo fixado (regra clínica 5). */
+.alerta-fixado.alerta-risco {
+  background: var(--risco-fundo);
+  border-color: var(--perigo);
+  border-left: 4px solid var(--perigo);
+}
+.alerta-fixado.alerta-clinico {
+  border-left: 3px solid var(--primaria);
+}
+.alerta-fixado.alerta-administrativo {
+  background: transparent;
+  color: var(--texto-fraco);
+}
+.alerta-rotulo {
+  font-weight: 700;
+}
+
+.fase-borda-menstrual { border-color: var(--traco-menstrual); }
+.fase-borda-folicular { border-color: var(--traco-folicular); }
+.fase-borda-ovulatoria { border-color: var(--traco-ovulatoria); }
+.fase-borda-lutea { border-color: var(--traco-lutea); }
+.fase-borda-premenstrual { border-color: var(--traco-premenstrual); }
+.fase-borda-indeterminada { border-color: var(--traco-indeterminada); }
 
 /* Paciente */
 .cabecalho-paciente {
@@ -474,7 +503,8 @@ textarea {
   gap: 0.25rem;
   border-bottom: 1px solid var(--borda);
   margin-bottom: 1rem;
-  overflow-x: auto;
+  overflow-x: visible;
+  flex-wrap: wrap;
 }
 
 .aba {
@@ -717,12 +747,12 @@ span.amostra.fase-indeterminada { background: var(--fase-indeterminada); }
   background: var(--intensidade);
 }
 
-rect.fase-menstrual { fill: var(--fase-menstrual); stroke: var(--fase-menstrual); }
-rect.fase-folicular { fill: var(--fase-folicular); stroke: var(--fase-folicular); }
-rect.fase-ovulatoria { fill: var(--fase-ovulatoria); stroke: var(--fase-ovulatoria); }
-rect.fase-lutea { fill: var(--fase-lutea); stroke: var(--fase-lutea); }
-rect.fase-premenstrual { fill: var(--fase-premenstrual); stroke: var(--fase-premenstrual); }
-rect.fase-indeterminada { fill: var(--fase-indeterminada); stroke: var(--fase-indeterminada); }
+rect.fase-menstrual { fill: var(--fase-menstrual); stroke: var(--traco-menstrual); }
+rect.fase-folicular { fill: var(--fase-folicular); stroke: var(--traco-folicular); }
+rect.fase-ovulatoria { fill: var(--fase-ovulatoria); stroke: var(--traco-ovulatoria); }
+rect.fase-lutea { fill: var(--fase-lutea); stroke: var(--traco-lutea); }
+rect.fase-premenstrual { fill: var(--fase-premenstrual); stroke: var(--traco-premenstrual); }
+rect.fase-indeterminada { fill: var(--fase-indeterminada); stroke: var(--traco-indeterminada); }
 
 .grafico-svg .grade {
   stroke: var(--grade);
@@ -1076,11 +1106,11 @@ rect.fase-indeterminada { fill: var(--fase-indeterminada); stroke: var(--fase-in
   margin: 0.2rem 0 0;
 }
 
-/* iPhone: campos com 16 px evitam o zoom automático do Safari ao tocar */
+/* iPhone: campos com 16 px evitam o zoom automático do Safari; acima disso, acompanham o texto ampliado. */
 input,
 select,
 textarea {
-  font-size: 16px;
+  font-size: max(16px, 1rem);
 }
 
 /* QR code */
@@ -1105,6 +1135,23 @@ textarea {
 }
 
 @media (max-width: 600px) {
+  .abas {
+    position: sticky;
+    top: var(--altura-topo, 4rem);
+    z-index: 4;
+    background: var(--fundo);
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+  .aba {
+    flex: 0 0 auto;
+    text-align: center;
+  }
+  .secao > .cartao {
+    border: 0;
+    padding: 0;
+    background: none;
+  }
   .conteudo {
     padding: 0.75rem;
     padding-left: max(0.75rem, env(safe-area-inset-left));
@@ -1115,5 +1162,238 @@ textarea {
   }
   .secao {
     padding: 0.75rem;
+  }
+}
+
+/* ---- Rodada 1 do design (DESIGN.md) ---- */
+
+/* Títulos: h1 é o nome da tela (paciente ou Pacientes); seções são h2 com o tamanho de antes. */
+.secao-topo h2 {
+  font-size: 1.05rem;
+  margin: 0;
+}
+.cabecalho-paciente h1 {
+  font-size: 1.6rem;
+  margin: 0 0 0.25rem;
+}
+.barra-titulo h1 {
+  font-size: 1.35rem;
+  margin: 0;
+}
+.barra-titulo {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Abas: rótulo curto abaixo de 600 px. Quando não cabem numa linha (texto ampliado, mais abas), quebram em linhas. */
+.rotulo-curto {
+  display: none;
+}
+@media (max-width: 599px) {
+  .abas {
+    gap: 0;
+  }
+  .aba {
+    padding: 0.6rem 0.3rem;
+  }
+  .rotulo-longo {
+    display: none;
+  }
+  .rotulo-curto {
+    display: inline;
+  }
+}
+
+/* Ações da paciente: barra no fim do cabeçalho; no celular, fixa no rodapé com a área segura. */
+.acoes-paciente {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+}
+@media (max-width: 599px) {
+  .acoes-paciente {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    margin: 0;
+    flex-wrap: wrap;
+    padding: 0.5rem max(0.75rem, env(safe-area-inset-left)) calc(0.5rem + env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-right));
+    background: var(--superficie);
+    border-top: 1px solid var(--borda);
+  }
+  .acoes-paciente > * {
+    flex: 1 1 5.5rem;
+    min-width: 0;
+    padding-left: 0.4rem;
+    padding-right: 0.4rem;
+  }
+  .conteudo:has(.acoes-paciente) {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Formulários recolhidos atrás de "+ Adicionar …" */
+details.adicionar > summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  min-height: 2.75rem;
+}
+details.adicionar > summary::-webkit-details-marker {
+  display: none;
+}
+details.adicionar[open] > summary {
+  margin-bottom: 0.5rem;
+}
+
+/* Sessão: metadados numa linha que abre os campos; plano anterior só para leitura. */
+details.metadados-sessao > summary {
+  cursor: pointer;
+  color: var(--texto-fraco);
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+}
+.plano-anterior {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-left: 3px solid var(--primaria);
+  background: var(--fundo);
+  border-radius: 8px;
+}
+.aviso-pos-sessao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: var(--superficie);
+}
+
+/* Topo: estado da sincronização com ponto e texto; "Bloquear" vira ícone abaixo de 600 px. */
+.ponto-sync {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.35rem;
+  border-radius: 999px;
+  background: var(--texto-fraco);
+  vertical-align: middle;
+}
+.indicador-sync.com-erro .ponto-sync {
+  background: var(--perigo);
+}
+.indicador-sync.sincronizado .ponto-sync {
+  background: var(--ok);
+}
+.icone-cadeado {
+  width: 1rem;
+  height: 1rem;
+  vertical-align: -0.15em;
+  fill: currentColor;
+}
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+@media (max-width: 599px) {
+  .texto-sync {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+}
+@media (max-width: 599px) {
+  .texto-bloquear {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+}
+
+/* Alvos de toque de 44 px em telas de toque (DESIGN.md, seção 5). */
+@media (pointer: coarse) {
+  .botao,
+  .botao-secundario,
+  .botao-perigo,
+  .marca,
+  .indicador-sync,
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  .botao-link,
+  .aba,
+  .visao-botao,
+  .cal-botao,
+  summary,
+  .opcao,
+  .seletor-nivel span {
+    min-height: 2.75rem;
+  }
+  .botao-link {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+/* Registro do dia: setas de dia ao lado da data. Ações destrutivas e de navegação não ficam coladas. */
+.dia-registro {
+  display: flex;
+  gap: 0.4rem;
+  align-items: end;
+}
+.dia-registro > .campo {
+  flex: 1 1 auto;
+}
+.dia-registro > button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+.botao-link + .botao-link {
+  margin-left: 0.75rem;
+}
+.linha-form > .acoes {
+  flex: 1 0 100%;
+}
+
+/* Telas estreitas: topo e barra da paciente com margens menores, para caber também com texto ampliado. */
+@media (max-width: 599px) {
+  .topo {
+    gap: 0.25rem;
+  }
+  .topo-nav {
+    gap: 0.25rem;
+    min-width: 0;
+  }
+  .topo-nav .botao-secundario,
+  .indicador-sync {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+  .acoes-paciente > * {
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+  }
+  .acoes-paciente .botao,
+  .acoes-paciente .botao-secundario {
+    padding-left: 0.4rem;
+    padding-right: 0.4rem;
   }
 }

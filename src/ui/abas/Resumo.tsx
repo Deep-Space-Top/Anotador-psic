@@ -12,6 +12,20 @@ function dataCurta(dia: string, hoje: string): string {
   return a === hoje.slice(0, 4) ? `${d}/${m}` : `${d}/${m}/${a}`
 }
 
+type SinalDetectado = ReturnType<typeof detectarSinais>[number]
+
+/** Dias mistos repetidos viram um item só, com os períodos; os outros tipos seguem um a um. */
+function agruparSinais(sinais: SinalDetectado[]) {
+  const grupos = new Map<string, { chave: string; tipo: SinalDetectado['tipo']; descricao: string; periodos: { inicio: string; fim: string }[] }>()
+  sinais.forEach((s, k) => {
+    const chave = s.tipo === 'misto' ? 'misto' : `k${k}`
+    const g = grupos.get(chave) ?? { chave, tipo: s.tipo, descricao: s.descricao, periodos: [] }
+    g.periodos.push({ inicio: s.inicio, fim: s.fim })
+    grupos.set(chave, g)
+  })
+  return [...grupos.values()]
+}
+
 export function Resumo({ pacienteId, paciente }: { pacienteId: string; paciente: Paciente }) {
   const medicacoes = useRegistros('medicacao', pacienteId)
   const sessoes = useRegistros('sessao', pacienteId)
@@ -49,13 +63,13 @@ export function Resumo({ pacienteId, paciente }: { pacienteId: string; paciente:
             {pm?.padraoConsistente && (
               <li>
                 <strong>Padrão pré-menstrual consistente</strong> em {pm.ciclosAlterados} ciclos ({pm.dimensoesAlteradas.map((d) => ROTULO_DIMENSAO[d].toLowerCase()).join(', ')}).
-                Vale investigar TDPM ou piora pré-menstrual de outro quadro.
+                Para avaliar: TDPM ou piora pré-menstrual de outro quadro.
               </li>
             )}
-            {sinais.map((s, k) => (
-              <li key={k}>
-                <strong>{ROTULO_SINAL[s.tipo]}</strong>: {s.descricao} ({dataCurta(s.inicio, hoje)}
-                {s.fim !== s.inicio && ` a ${dataCurta(s.fim, hoje)}`})
+            {agruparSinais(sinais).map((g) => (
+              <li key={g.chave}>
+                <strong>{ROTULO_SINAL[g.tipo]}</strong>: {g.descricao} (
+                {g.periodos.map((p) => (p.fim !== p.inicio ? `${dataCurta(p.inicio, hoje)} a ${dataCurta(p.fim, hoje)}` : dataCurta(p.inicio, hoje))).join('; ')})
               </li>
             ))}
           </ul>

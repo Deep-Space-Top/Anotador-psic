@@ -33,7 +33,7 @@ export function Pacientes() {
   return (
     <div>
       <div className="barra-titulo">
-        <h2>Pacientes</h2>
+        <h1>Pacientes</h1>
         <button type="button" className="botao" onClick={() => setCriando((c) => !c)}>
           {criando ? 'Cancelar' : 'Nova paciente'}
         </button>

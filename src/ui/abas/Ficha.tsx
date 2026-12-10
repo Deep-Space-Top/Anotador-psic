@@ -96,6 +96,8 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
       </Secao>
 
       <Secao titulo="Medicações">
+        <details className="adicionar" open={medicacoes.length === 0}>
+          <summary className="botao-secundario">+ Adicionar medicação</summary>
         <form
           className="linha-form"
           onSubmit={async (e) => {
@@ -124,6 +126,7 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
           </Campo>
           <button className="botao-secundario">Adicionar</button>
         </form>
+        </details>
         <p className="txt-fraco nota">Mudou a dose? Encerre a linha atual e adicione outra: o histórico fica preservado e a mudança aparece no gráfico de humor.</p>
         {ordenadas.length === 0 ? (
           <Vazio>Nenhuma medicação registrada.</Vazio>
@@ -155,6 +158,8 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
       </Secao>
 
       <Secao titulo="Alergias">
+        <details className="adicionar" open={alergias.length === 0}>
+          <summary className="botao-secundario">+ Adicionar alergia</summary>
         <form
           className="linha-form"
           onSubmit={async (e) => {
@@ -182,6 +187,7 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
           </Campo>
           <button className="botao-secundario">Adicionar</button>
         </form>
+        </details>
         {alergias.length === 0 ? (
           <Vazio>Nenhuma alergia registrada.</Vazio>
         ) : (
@@ -189,8 +195,8 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
             {alergias.map(({ id, dados: a }) => (
               <li key={id}>
                 <strong>{a.substancia}</strong> {a.reacao && `· ${a.reacao}`} {a.gravidade && <span className="txt-fraco">· {a.gravidade}</span>}{' '}
-                <button className="botao-link" onClick={() => confirm(`Remover a alergia a ${a.substancia}?`) && cofre.excluir(id)}>
-                  Remover
+                <button className="botao-link" onClick={() => confirm(`Excluir a alergia a ${a.substancia}?`) && cofre.excluir(id)}>
+                  Excluir
                 </button>
               </li>
             ))}
@@ -199,6 +205,8 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
       </Secao>
 
       <Secao titulo="Observações e alertas">
+        <details className="adicionar" open={alertas.length === 0}>
+          <summary className="botao-secundario">+ Adicionar observação</summary>
         <form
           className="linha-form"
           onSubmit={async (e) => {
@@ -225,6 +233,7 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
           </label>
           <button className="botao-secundario">Adicionar</button>
         </form>
+        </details>
         {alertas.length === 0 ? (
           <Vazio>Nenhuma observação.</Vazio>
         ) : (
@@ -235,8 +244,8 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
                 <button className="botao-link" onClick={() => cofre.salvar({ ...a, fixado: !a.fixado }, id)}>
                   {a.fixado ? 'Desafixar' : 'Fixar'}
                 </button>{' '}
-                <button className="botao-link" onClick={() => confirm('Remover esta observação?') && cofre.excluir(id)}>
-                  Remover
+                <button className="botao-link" onClick={() => confirm('Excluir esta observação?') && cofre.excluir(id)}>
+                  Excluir
                 </button>
               </li>
             ))}
@@ -276,7 +285,9 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
             <Campo rotulo="Encaminhamento">
               <input name="encaminhamento" />
             </Campo>
-            <button className="botao-secundario">Encerrar</button>
+            <div className="acoes">
+              <button className="botao-secundario">Encerrar acompanhamento</button>
+            </div>
           </form>
         )}
       </Secao>
