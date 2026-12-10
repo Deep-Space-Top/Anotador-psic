@@ -81,9 +81,11 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
   return (
     <SyncContexto.Provider value={sync}>
       <header className="topo">
-        <button type="button" className="marca" onClick={() => ir('/')}>
-          Anotador
-        </button>
+        <h1>
+          <button type="button" className="marca" onClick={() => ir('/')}>
+            Anotador
+          </button>
+        </h1>
         <nav className="topo-nav">
           <button type="button" className={`indicador-sync ${sync.erro ? 'com-erro' : ''}`} onClick={() => ir('/sincronizacao')} title={sync.erro ?? undefined}>
             {!sync.relay ? 'Sem sincronização' : sync.rodando ? 'Sincronizando…' : sync.erro ? 'Erro ao sincronizar' : 'Sincronizado'}

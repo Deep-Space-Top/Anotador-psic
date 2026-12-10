@@ -189,7 +189,7 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
             {alergias.map(({ id, dados: a }) => (
               <li key={id}>
                 <strong>{a.substancia}</strong> {a.reacao && `· ${a.reacao}`} {a.gravidade && <span className="txt-fraco">· {a.gravidade}</span>}{' '}
-                <button className="botao-link" onClick={() => cofre.excluir(id)}>
+                <button className="botao-link" onClick={() => confirm(`Remover a alergia a ${a.substancia}?`) && cofre.excluir(id)}>
                   Remover
                 </button>
               </li>
@@ -235,7 +235,7 @@ export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: 
                 <button className="botao-link" onClick={() => cofre.salvar({ ...a, fixado: !a.fixado }, id)}>
                   {a.fixado ? 'Desafixar' : 'Fixar'}
                 </button>{' '}
-                <button className="botao-link" onClick={() => cofre.excluir(id)}>
+                <button className="botao-link" onClick={() => confirm('Remover esta observação?') && cofre.excluir(id)}>
                   Remover
                 </button>
               </li>

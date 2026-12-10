@@ -42,7 +42,7 @@ export function GraficoSonoHumor({ registros, hoje, dias }: Props) {
       {matriz.total === 0 ? (
         <Vazio>Nenhum dia com sono e humor informados neste período.</Vazio>
       ) : (
-        <div className="tabela-rolagem">
+        <div className="tabela-rolagem" tabIndex={0} role="region" aria-label="Sono e humor, matriz com rolagem">
           <table className="matriz">
             <caption className="sr-only">
               Dias por nível de {ROTULO_CAMPO[campo].toLowerCase()} e horas de sono, últimos {dias} dias

@@ -102,7 +102,7 @@ export function GraficoHumor({ registros, menstruacoes, medicacoes, hoje, dias =
       </div>
 
       {tabela ? (
-        <div className="tabela-rolagem">
+        <div className="tabela-rolagem" tabIndex={0} role="region" aria-label="Humor, fase e sono por dia, tabela com rolagem">
           <table className="tabela">
             <thead>
               <tr>
@@ -133,7 +133,7 @@ export function GraficoHumor({ registros, menstruacoes, medicacoes, hoje, dias =
           </table>
         </div>
       ) : (
-        <div className="grafico-rolagem" ref={rolagem}>
+        <div className="grafico-rolagem" ref={rolagem} tabIndex={0} role="region" aria-label="Gráfico de humor, fase e sono, com rolagem">
         <div className="grafico-area" onPointerLeave={() => setFoco(null)}>
           <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Humor, fase do ciclo e sono nos últimos ${dias} dias`} className="grafico-svg">
             {foco !== null && <rect x={X(foco)} y={0} width={dw} height={Y_SONO_BASE} className="coluna-foco" />}

@@ -144,6 +144,12 @@ textarea {
   padding: 0;
 }
 
+/* O título da página é o nome do app: o h1 fica no lugar da marca, sem mudar a aparência. */
+.topo h1 {
+  margin: 0;
+  font: inherit;
+}
+
 .topo-nav {
   display: flex;
   gap: 0.5rem;
@@ -199,6 +205,9 @@ textarea {
 .botao-perigo {
   background: var(--perigo);
   color: #fff;
+  /* Em tela estreita o texto quebra em linhas, em vez de estourar a página. */
+  white-space: normal;
+  max-width: 100%;
 }
 
 .botao-link {
@@ -206,7 +215,10 @@ textarea {
   background: none;
   color: var(--primaria);
   cursor: pointer;
-  padding: 0.25rem 0;
+  padding: 0.5rem 0.25rem;
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -281,6 +293,7 @@ textarea {
   display: inline-flex;
   gap: 0.4rem;
   align-items: center;
+  min-height: 2.75rem;
 }
 
 .erro {
@@ -539,6 +552,9 @@ textarea {
 }
 
 .historico summary {
+  display: list-item;
+  min-height: 2.75rem;
+  padding: 0.6rem 0;
   cursor: pointer;
   color: var(--texto-fraco);
 }
@@ -576,7 +592,10 @@ textarea {
 }
 
 .seletor-nivel span {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
   text-align: center;
   padding: 0.45rem 0.2rem;
   border: 1px solid var(--borda);

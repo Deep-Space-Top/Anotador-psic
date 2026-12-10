@@ -6,7 +6,7 @@ import { Campo, Secao, Vazio } from './comum'
 import { criarPacienteExemplo } from '../domain/exemplo'
 import { useCofre, useRegistros } from './contexto'
 import { Instalacao } from './Instalacao'
-import { ehDesktop } from './plataforma'
+import { ehDesktop, ehInstalado } from './plataforma'
 import { ir } from './rotas'
 
 export function nomeExibido(p: Paciente): string {
@@ -123,7 +123,7 @@ export function Pacientes() {
         </ul>
       )}
 
-      {!ehDesktop() && (
+      {!ehDesktop() && !ehInstalado() && (
         <Secao titulo="Usar como app no celular">
           <Instalacao />
         </Secao>

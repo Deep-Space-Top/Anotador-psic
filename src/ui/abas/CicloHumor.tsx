@@ -253,7 +253,7 @@ export function CicloHumor({ pacienteId, paciente }: { pacienteId: string; pacie
 
       {mostrarFases && medias.length > 0 && (
         <Secao titulo="Médias por fase (últimos 12 meses)">
-          <div className="tabela-rolagem">
+          <div className="tabela-rolagem" tabIndex={0} role="region" aria-label="Médias por fase, tabela com rolagem">
             <table className="tabela">
               <thead>
                 <tr>
@@ -292,7 +292,7 @@ export function CicloHumor({ pacienteId, paciente }: { pacienteId: string; pacie
             Compara os dias −7 a −1 antes de cada menstruação com os dias 4 a 10 do ciclo seguinte. Um ciclo conta como alterado quando alguma dimensão sobe 30% da
             escala, chega a moderado antes e fica em leve ou menos depois. {pm.ciclosAvaliaveis} de {pm.ciclos.length} ciclos têm registros suficientes.
           </p>
-          <div className="tabela-rolagem">
+          <div className="tabela-rolagem" tabIndex={0} role="region" aria-label="Semana pré e pós-menstrual, tabela com rolagem">
             <table className="tabela">
               <thead>
                 <tr>
