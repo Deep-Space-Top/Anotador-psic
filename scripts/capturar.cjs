@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Revisão de usabilidade: captura todas as telas em vários tamanhos e mede problemas.
 const { chromium } = require('playwright')
 const fs = require('fs')

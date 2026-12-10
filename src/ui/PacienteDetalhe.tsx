@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { useRef } from 'react'
 import { estadoAtual, ROTULO_FASE } from '../domain/ciclo'
 import { hojeLocal } from '../domain/datas'
@@ -18,7 +21,6 @@ const ABAS = [
   { id: 'resumo', rotulo: 'Resumo' },
   { id: 'sessoes', rotulo: 'Sessões' },
   { id: 'ciclo', rotulo: 'Ciclo e humor', curto: 'Ciclo' },
-  { id: 'escalas', rotulo: 'Escalas' },
   { id: 'ficha', rotulo: 'Ficha' },
   { id: 'pagamentos', rotulo: 'Pagamentos', curto: 'R$' },
 ] as const
@@ -27,6 +29,8 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
   const cofre = useCofre()
   useVersaoCofre()
   const { params } = useRota()
+  // Escalas é uma visão dentro de Ciclo e humor (chip), não uma aba própria.
+  const abaDoTopo = aba === 'escalas' ? 'ciclo' : aba
   const raiz = useRef<HTMLDivElement>(null)
   const item = cofre.obter(id, 'paciente')
   const alergias = useRegistros('alergia', id)
@@ -115,8 +119,8 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
           <button
             key={a.id}
             type="button"
-            aria-current={aba === a.id ? 'page' : undefined}
-            className={aba === a.id ? 'aba ativa' : 'aba'}
+            aria-current={abaDoTopo === a.id ? 'page' : undefined}
+            className={abaDoTopo === a.id ? 'aba ativa' : 'aba'}
             onClick={() => irSeguro(`/paciente/${id}/${a.id}`, a.id)}
           >
             <span className="rotulo-longo">{a.rotulo}</span>
@@ -128,6 +132,17 @@ export function PacienteDetalhe({ id, aba = 'resumo' }: { id: string; aba?: stri
           </button>
         ))}
       </nav>
+
+      {abaDoTopo === 'ciclo' && (
+        <div className="seletor-visoes subabas" role="group" aria-label="Ciclo e humor">
+          <button type="button" className="visao-botao" aria-pressed={aba === 'ciclo'} onClick={() => irSeguro(`/paciente/${id}/ciclo`, 'ciclo')}>
+            Diário e gráficos
+          </button>
+          <button type="button" className="visao-botao" aria-pressed={aba === 'escalas'} onClick={() => irSeguro(`/paciente/${id}/escalas`, 'escalas')}>
+            Escalas (PHQ-9, GAD-7)
+          </button>
+        </div>
+      )}
 
       {aba === 'resumo' && <Resumo pacienteId={id} paciente={p} />}
       {aba === 'sessoes' && <Sessoes pedido={pedido} pacienteId={id} paciente={p} abrirNova={params.get('nova') === '1'} />}

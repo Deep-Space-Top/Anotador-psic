@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+ * SPDX-License-Identifier: AGPL-3.0-or-later */
+
 /* Escalas de rastreio (PHQ-9, GAD-7). Usa só os tokens de estilos.css; --aviso e --borda-campo têm reserva até o PR de design. */
 
 .acoes-escala {

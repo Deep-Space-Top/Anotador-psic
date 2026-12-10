@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { carimbo, faltasNoPerfil } from '../../domain/documentos'
 import type { Profissional } from '../../domain/tipos'
 import { SeusDados } from '../financeiro/SeusDados'

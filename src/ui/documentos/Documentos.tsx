@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { useContext, useEffect, useRef, useState } from 'react'
 import { formatarDia, hojeLocal } from '../../domain/datas'
 import { documentoEmTextoSimples, faltasNoPerfil, MODELOS, nomeArquivoDocumento, type DadosProfissional, type ModeloCFP } from '../../domain/documentos'

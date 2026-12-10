@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { somarDias, type DiaISO } from './datas'
 import { iniciosOrdenados } from './ciclo'
 import type { Menstruacao, Nivel, RegistroDiario } from './tipos'

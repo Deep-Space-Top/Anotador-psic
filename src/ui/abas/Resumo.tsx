@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { analisarPreMenstrual, ROTULO_DIMENSAO } from '../../domain/premenstrual'
 import { detectarSinais, ROTULO_SINAL } from '../../domain/humor'
 import { diferencaDias, hojeLocal } from '../../domain/datas'

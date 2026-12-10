@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { estadoAtual, ROTULO_FASE } from './ciclo'
 import { diferencaDias, formatarDia, type DiaISO } from './datas'
 import { detectarSinais, ROTULO_SINAL } from './humor'

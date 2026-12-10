@@ -1,10 +1,13 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { diferencaDias, type DiaISO } from './datas'
 import type { Medicacao, Paciente } from './tipos'
 
 /**
  * Alertas que ligam a medicação em uso à fase reprodutiva da paciente.
- * Regra do app: sinalizar, não diagnosticar nem prescrever. Todo alerta termina em "levar ao psiquiatra"
- * (ou ao médico que prescreve) e cita a fonte. A tabela é pequena e curada de propósito:
+ * Regra do app: sinalizar, não diagnosticar nem prescrever. É um guia de apoio: não indica dose nem conduta.
+ * Todo alerta termina em "levar a quem prescreve" e cita a fonte. A tabela é pequena e curada de propósito:
  * cada regra nova precisa de revisão clínica antes de entrar.
  *
  * A medicação é reconhecida pelo nome digitado (genérico ou marca comum), sem acento e sem caixa.
@@ -43,6 +46,8 @@ export interface ContextoAlertas {
   paciente: Paciente
   /** Medicações em uso hoje (sem fim ou com fim no futuro). */
   medicacoes: Medicacao[]
+  /** Medicações suspensas há pouco (ver `suspensasRecentes`): o efeito dos indutores dura até 28 dias. */
+  suspensas?: Medicacao[]
   hoje: DiaISO
   /** Padrão hipomaníaco, maníaco ou misto nos registros diários. */
   humorElevadoNosRegistros: boolean
@@ -73,14 +78,19 @@ export function citaAlgum(nome: string, termos: string[]): boolean {
 }
 
 export const TERMOS = {
-  lamotrigina: ['lamotrigin', 'lamictal'],
-  valproato: ['valpro', 'divalpro', 'depakote', 'depakene', 'valpakine', 'torval'],
-  litio: ['litio', 'carbolitium'],
+  lamotrigina: ['lamotrigin', 'lamictal', 'lamitor', 'neural$'],
+  valproato: ['valpro', 'divalpro', 'depakote', 'depakene', 'valpakine', 'torval', 'zyvalprex'],
+  litio: ['litio', 'carbolitium', 'carbolim'],
+  topiramato: ['topiramat', 'topamax', 'amato$', 'arasid', 'sigmax', 'temax$', 'egide', 'topit$', 'toptil'],
   indutores: [
     'carbamazepin',
     'tegretol',
     'oxcarbazepin',
     'trileptal',
+    'oxcarb',
+    'alzepinol',
+    'oleptal',
+    'zyoxipina',
     'eslicarbazepin',
     'fenitoin',
     'hidantal',
@@ -89,8 +99,9 @@ export const TERMOS = {
     'primidon',
     'rufinamid',
     'perampanel',
-    'topiramat',
-    'topamax',
+    'modafinil',
+    'armodafinil',
+    'stavigile',
     'hiperic',
     'hypericum',
     'erva de sao joao',
@@ -105,6 +116,7 @@ export const TERMOS = {
     'ritonavir',
     'norvir',
     'kaletra',
+    'paxlovid',
   ],
   /** Métodos com estrogênio (os que mexem na lamotrigina). */
   estrogenio: [
@@ -143,6 +155,9 @@ export const TERMOS = {
   generico: ['anticoncepcional', 'contraceptivo', 'pilula'],
 }
 
+/** Indutores para a regra 4: a lista acima mais o topiramato (que tem marcas próprias e limiar de dose). */
+const INDUTORES = [...TERMOS.indutores, ...TERMOS.topiramato]
+
 export type Metodo = 'estrogenio' | 'progestagenio' | 'diu-hormonal' | 'injetavel-trimestral' | 'nao-especificado'
 
 /** Métodos hormonais reconhecidos na lista de medicações, mais a situação reprodutiva da ficha. */
@@ -163,7 +178,13 @@ export function metodosContraceptivos(medicacoes: Medicacao[], paciente: Pacient
 }
 
 const fonte = {
-  lamotrigina: { rotulo: 'MGH Center for Women’s Mental Health: lamotrigina e anticoncepcionais', url: 'https://womensmentalhealth.org/?p=399' },
+  lamotrigina: { rotulo: 'MGH Center for Women’s Mental Health: lamotrigina e anticoncepcionais (2008)', url: 'https://womensmentalhealth.org/?p=399' },
+  lamictalBula: {
+    rotulo: 'Bula do Lamictal (FDA, 2025): interação com contraceptivos',
+    url: 'https://www.accessdata.fda.gov/drugsatfda_docs/label/2025/020241s068s069%2C020764s061s062%2C022251s032s033lbl.pdf',
+  },
+  fsrh: { rotulo: 'FSRH CEU (2022): interações com a contracepção hormonal', url: 'https://apps.nhslothian.scot/files/sites/2/drug-interactions-with-hormonal-contraception-5may2022.pdf' },
+  modafinila: { rotulo: 'Bula do Stavigile (modafinila)', url: 'https://www.saudedireta.com.br/catinc/drugs/bulas/stavigile.pdf' },
   valproatoMhra: { rotulo: 'MHRA: valproato e riscos reprodutivos (2025)', url: 'https://www.gov.uk/guidance/valproate-reproductive-risks' },
   valproato2018: {
     rotulo: 'MHRA (2018): valproato contraindicado sem programa de prevenção da gravidez',
@@ -185,8 +206,8 @@ export const REGRAS: Record<IdRegra, RegraAlerta> = {
     id: 'lamotrigina-contraceptivo',
     titulo: 'Lamotrigina com anticoncepcional hormonal',
     gatilho:
-      'Lamotrigina em uso e contracepção hormonal (na situação reprodutiva da ficha ou um anticoncepcional na lista de medicações). Importância alta quando o método tem estrogênio; média quando o método não é conhecido ou é só de progestágeno.',
-    fontes: [fonte.lamotrigina],
+      'Lamotrigina em uso e contracepção hormonal (na situação reprodutiva da ficha ou um anticoncepcional na lista de medicações), exceto quando o único método é DIU hormonal ou injetável trimestral. Importância alta quando o método tem estrogênio; média quando o método não é conhecido ou é só de progestágeno.',
+    fontes: [fonte.lamictalBula, fonte.fsrh, fonte.lamotrigina],
   },
   'valproato-idade-fertil': {
     id: 'valproato-idade-fertil',
@@ -206,8 +227,8 @@ export const REGRAS: Record<IdRegra, RegraAlerta> = {
     id: 'indutor-contraceptivo',
     titulo: 'Indutor enzimático com anticoncepcional hormonal',
     gatilho:
-      'Carbamazepina, oxcarbazepina, eslicarbazepina, fenitoína, fenobarbital, primidona, rufinamida, perampanel, topiramato (a partir de 200 mg/dia), rifampicina, rifabutina, efavirenz, nevirapina, ritonavir ou hipérico em uso, com contracepção hormonal que não seja só DIU hormonal ou injetável trimestral.',
-    fontes: [fonte.indutores],
+      'Carbamazepina, oxcarbazepina, eslicarbazepina, fenitoína, fenobarbital, primidona, rufinamida, perampanel, topiramato (qualquer dose; importância média abaixo de 200 mg/dia), modafinila, armodafinila, rifampicina, rifabutina, efavirenz, nevirapina, ritonavir ou hipérico em uso ou suspensos há até 28 dias, com contracepção hormonal que não seja só DIU hormonal ou injetável trimestral.',
+    fontes: [fonte.indutores, fonte.fsrh, fonte.modafinila],
   },
   'litio-gestacao-pos-parto': {
     id: 'litio-gestacao-pos-parto',
@@ -239,9 +260,21 @@ function semanasDesde(p: Paciente, hoje: DiaISO): number | null {
   return Math.floor(diferencaDias(hoje, p.situacaoDesde) / 7)
 }
 
-const nomes = (meds: Medicacao[], termos: string[]) => meds.filter((m) => citaAlgum(m.nome, termos)).map((m) => `${m.nome}${m.dose ? ` ${m.dose}` : ''}`)
+const rotuloMed = (m: Medicacao) => `${m.nome}${m.dose ? ` ${m.dose}` : ''}`
+const nomes = (meds: Medicacao[], termos: string[]) => meds.filter((m) => citaAlgum(m.nome, termos)).map(rotuloMed)
 
-export function avaliarAlertas({ paciente: p, medicacoes, hoje, humorElevadoNosRegistros }: ContextoAlertas): ResultadoAlertas {
+/** Dose em mg por dia lida do texto ("100 mg", "2x 100mg", "100 mg 2x ao dia"); null se não der para ler. */
+export function doseDiariaMg(texto: string): number | null {
+  const t = normalizar(texto)
+  const mg = t.match(/(\d+(?:[.,]\d+)?)\s*mg/)
+  if (!mg) return null
+  const vezes = t.match(/(\d)\s*x/) ?? t.match(/(\d)\s*vezes/)
+  const intervalo = t.match(/\b(6|8|12)\s+\1\s*h/) // "12/12h" vira "12 12h"
+  const porDia = vezes ? Number(vezes[1]) : intervalo ? 24 / Number(intervalo[1]) : 1
+  return Number(mg[1].replace(',', '.')) * porDia
+}
+
+export function avaliarAlertas({ paciente: p, medicacoes, suspensas, hoje, humorElevadoNosRegistros }: ContextoAlertas): ResultadoAlertas {
   const alertas: AlertaMedicacao[] = []
   const metodos = metodosContraceptivos(medicacoes, p)
   const situacao = p.situacaoReprodutiva
@@ -252,7 +285,9 @@ export function avaliarAlertas({ paciente: p, medicacoes, hoje, humorElevadoNosR
 
   // 1. Lamotrigina + anticoncepcional
   const lamo = nomes(medicacoes, TERMOS.lamotrigina)
-  if (lamo.length && metodos.size) {
+  // DIU hormonal e injetável trimestral: efeito sobre a lamotrigina não esperado (FSRH 2022).
+  const metodosLamo = [...metodos].filter((m) => m !== 'diu-hormonal' && m !== 'injetavel-trimestral')
+  if (lamo.length && metodosLamo.length) {
     const comEstrogenio = metodos.has('estrogenio')
     const desconhecido = metodos.has('nao-especificado')
     alertas.push({
@@ -263,12 +298,12 @@ export function avaliarAlertas({ paciente: p, medicacoes, hoje, humorElevadoNosR
         ? 'O estrogênio do anticoncepcional pode baixar o nível da lamotrigina pela metade.'
         : desconhecido
           ? 'Se o anticoncepcional tiver estrogênio, o nível da lamotrigina pode cair pela metade.'
-          : 'Método só de progestágeno: interação pequena com a lamotrigina.',
+          : 'Método só de progestágeno: efeito pequeno sobre o nível da lamotrigina; a lamotrigina pode reduzir um pouco o efeito do progestágeno.',
       texto: comEstrogenio
-        ? 'O estrogênio do anticoncepcional acelera a eliminação da lamotrigina: o nível cai cerca de 50% e pode dobrar ao fim da semana de pausa. Oscilações de humor ou efeitos colaterais (tontura, visão dupla, falta de coordenação) que acompanham a cartela podem ser efeito da interação, e não do ciclo. Começar ou parar o anticoncepcional costuma pedir ajuste de dose. Levar ao psiquiatra.'
+        ? 'O estrogênio do anticoncepcional acelera a eliminação da lamotrigina: o nível cai cerca de 50% e pode dobrar ao fim da semana de pausa. Oscilações de humor ou efeitos colaterais (tontura, visão dupla, falta de coordenação) que acompanham a cartela podem ser efeito da interação, e não do ciclo. Começar ou parar o anticoncepcional muda o nível da lamotrigina: quem prescreve precisa saber. Levar a quem prescreve.'
         : desconhecido
-          ? 'Se o anticoncepcional tiver estrogênio (pílula combinada, anel, adesivo, injetável mensal), o nível da lamotrigina cai cerca de 50% e pode dobrar ao fim da semana de pausa; oscilações que acompanham a cartela podem ser farmacológicas. Vale confirmar o método e levar ao psiquiatra.'
-          : 'Com método só de progestágeno, a interação com a lamotrigina é pequena. Se houver troca para um método com estrogênio, o nível da lamotrigina cai cerca de 50%: vale avisar o psiquiatra.',
+          ? 'Se o anticoncepcional tiver estrogênio (pílula combinada, anel, adesivo, injetável mensal), o nível da lamotrigina cai cerca de 50% e pode dobrar ao fim da semana de pausa; oscilações que acompanham a cartela podem ser farmacológicas. Vale confirmar o método e levar a quem prescreve.'
+          : 'Com método só de progestágeno, o nível da lamotrigina muda pouco (com desogestrel pode subir um pouco em algumas pessoas). No sentido inverso, a lamotrigina pode reduzir um pouco a exposição ao progestágeno da minipílula e do implante. Se houver troca para um método com estrogênio, o nível da lamotrigina cai cerca de 50%. Vale levar a quem prescreve e a quem acompanha a contracepção.',
       nota: desconhecido && !comEstrogenio ? 'Composição não identificada: registre o anticoncepcional com o nome comercial ou com o estrogênio e o progestágeno (drospirenona e levonorgestrel, por exemplo, também entram em pílulas combinadas).' : undefined,
     })
   }
@@ -284,8 +319,8 @@ export function avaliarAlertas({ paciente: p, medicacoes, hoje, humorElevadoNosR
       medicacoes: valp,
       resumo: gestante ? 'Valproato na gestação: alto risco de malformação e de problemas de desenvolvimento.' : 'O valproato exige programa de prevenção da gravidez em quem pode engravidar.',
       texto: gestante
-        ? 'Gestante em uso de valproato: cerca de 1 em cada 9 bebês expostos tem malformação e 3 a 4 em cada 10 crianças têm problemas de desenvolvimento. Levar ao psiquiatra e ao obstetra com urgência. Não suspender por conta própria.'
-        : `${situacaoIncerta ? 'Se a pessoa pode engravidar: o' : 'O'} valproato é contraindicado em quem pode engravidar, a menos que siga um programa de prevenção da gravidez (contracepção eficaz e revisão anual dos riscos com o especialista). Na gestação, cerca de 1 em cada 9 bebês expostos tem malformação e 3 a 4 em cada 10 crianças têm problemas de desenvolvimento. Vale confirmar com o psiquiatra se o programa está sendo seguido. Não suspender por conta própria.`,
+        ? 'Gestante em uso de valproato: cerca de 1 em cada 9 bebês expostos tem malformação e 3 a 4 em cada 10 crianças têm problemas de desenvolvimento. Levar a quem prescreve e ao obstetra com urgência. Não suspender por conta própria.'
+        : `${situacaoIncerta ? 'Se a pessoa pode engravidar: o' : 'O'} valproato é contraindicado em quem pode engravidar, a menos que siga um programa de prevenção da gravidez (contracepção eficaz e revisão anual dos riscos com o especialista). Na gestação, cerca de 1 em cada 9 bebês expostos tem malformação e 3 a 4 em cada 10 crianças têm problemas de desenvolvimento. Vale confirmar com quem prescreve se o programa está sendo seguido. Não suspender por conta própria.`,
       nota: situacaoIncerta ? 'A ficha não acompanha o ciclo. Se não se aplica, marque a situação reprodutiva como "Não se aplica".' : undefined,
     })
   }
@@ -300,25 +335,39 @@ export function avaliarAlertas({ paciente: p, medicacoes, hoje, humorElevadoNosR
       regra: REGRAS['pos-parto-bipolar'],
       importancia: 'alta',
       medicacoes: [],
-      resumo: gestante ? 'Com histórico de humor elevado, o pós-parto é o período de maior risco de recaída.' : 'Com histórico de humor elevado, a recaída no pós-parto chega a 37%.',
-      texto: gestante
-        ? 'Com histórico de humor elevado ou bipolar, o pós-parto é o período de maior risco de recaída: 37% no geral, 66% sem medicação na gestação e 23% com profilaxia. Vale planejar com o psiquiatra, antes do parto, a prevenção e o acompanhamento das primeiras semanas.'
-        : `${semanas !== null ? `${semanas === 1 ? '1 semana' : `${semanas} semanas`} após o parto. ` : ''}Com histórico de humor elevado ou bipolar, a recaída no pós-parto chega a 37%: 66% sem medicação na gestação e 23% com profilaxia. O risco é maior nas primeiras semanas. Vale acompanhar sono e humor de perto e combinar com o psiquiatra o plano de prevenção.`,
-      nota: `Origem: ${origem}.`,
+      resumo: gestante ? 'Com histórico de humor elevado, o pós-parto é o período de maior risco de recaída.' : 'Com histórico de bipolar ou psicose pós-parto, cerca de 1 em 3 mulheres tem recaída no pós-parto.',
+      texto: `${semanas !== null ? `${semanas === 1 ? '1 semana' : `${semanas} semanas`} após o parto. ` : ''}Em mulheres com transtorno bipolar, cerca de 37% têm recaída no pós-parto (66% entre as que ficaram sem medicação na gestação e 23% entre as que usaram profilaxia); com histórico só de psicose pós-parto, cerca de 31%. ${
+        gestante
+          ? 'Vale levar a quem prescreve, antes do parto, o planejamento da prevenção e do acompanhamento das primeiras semanas.'
+          : 'Vale acompanhar sono e humor de perto e levar a quem prescreve o plano de prevenção.'
+      }`,
+      nota: `Origem: ${origem}.${p.historicoHumorElevado ? '' : ' Os números vêm de estudos com diagnóstico de transtorno bipolar ou psicose pós-parto; um padrão nos registros não é diagnóstico.'}`,
     })
   }
 
-  // 4. Indutor enzimático + anticoncepcional
-  const indut = nomes(medicacoes, TERMOS.indutores)
+  // 4. Indutor enzimático + anticoncepcional (o efeito dura até 28 dias depois de parar o indutor)
+  const indutEmUso = medicacoes.filter((m) => citaAlgum(m.nome, INDUTORES))
+  const indutSuspensos = (suspensas ?? []).filter((m) => citaAlgum(m.nome, INDUTORES) && !indutEmUso.some((u) => normalizar(u.nome) === normalizar(m.nome)))
   const afetados = [...metodos].filter((m) => m === 'estrogenio' || m === 'progestagenio' || m === 'nao-especificado')
-  if (indut.length && afetados.length) {
-    const soTopiramato = indut.every((n) => citaAlgum(n, ['topiramat', 'topamax']))
+  if ((indutEmUso.length || indutSuspensos.length) && afetados.length) {
+    const todos = [...indutEmUso, ...indutSuspensos]
+    const soTopiramato = todos.every((m) => citaAlgum(m.nome, TERMOS.topiramato))
+    const mgTopiramato = soTopiramato ? todos.map((m) => doseDiariaMg(`${m.nome} ${m.dose ?? ''} ${m.frequencia ?? ''}`)) : []
+    const topiramatoBaixo = soTopiramato && mgTopiramato.every((mg) => mg !== null && mg < 200)
+    const soDesconhecido = afetados.includes('nao-especificado') && afetados.length === 1
+    const suspensosTexto = indutSuspensos.map((m) => `${m.nome} parou há ${diferencaDias(hoje, m.fim!)} ${diferencaDias(hoje, m.fim!) === 1 ? 'dia' : 'dias'}`)
     alertas.push({
       regra: REGRAS['indutor-contraceptivo'],
-      importancia: afetados.includes('nao-especificado') && afetados.length === 1 ? 'media' : 'alta',
-      medicacoes: indut,
-      resumo: `${soTopiramato ? 'O topiramato (a partir de 200 mg por dia)' : 'O indutor enzimático'} pode reduzir a eficácia do anticoncepcional hormonal.`,
-      texto: `${soTopiramato ? 'O topiramato, a partir de 200 mg por dia, ' : 'Indutores enzimáticos '}reduz${soTopiramato ? '' : 'em'} a eficácia da pílula combinada, da minipílula, do anel, do adesivo e do implante, e o efeito dura até 28 dias depois de parar o indutor: há risco de gravidez não planejada, e vários desses remédios fazem mal ao feto. DIU e injetável trimestral não são afetados. Vale confirmar com o psiquiatra e o ginecologista qual método está em uso.`,
+      importancia: soDesconhecido || topiramatoBaixo ? 'media' : 'alta',
+      medicacoes: [...indutEmUso.map(rotuloMed), ...indutSuspensos.map((m) => `${rotuloMed(m)} (suspensa)`)],
+      resumo: `${soTopiramato ? 'O topiramato' : 'O indutor enzimático'} pode reduzir a eficácia do anticoncepcional hormonal.`,
+      texto: `${
+        soTopiramato
+          ? 'O topiramato pode reduzir a eficácia do anticoncepcional hormonal. O efeito está bem descrito a partir de 200 mg por dia, mas, como o topiramato também faz mal ao feto, a FSRH recomenda considerar o risco em qualquer dose. '
+          : ''
+      }Indutores enzimáticos reduzem a eficácia da pílula combinada, do injetável mensal, da minipílula, do anel, do adesivo e do implante, e o efeito dura até 28 dias depois de parar o indutor: há risco de gravidez não planejada, e vários desses remédios fazem mal ao feto. DIU e injetável trimestral não são afetados. Também interferem na pílula do dia seguinte: quem prescreve precisa saber se ela for usada. ${
+        suspensosTexto.length ? `${suspensosTexto.join('; ')}; o efeito pode durar até 28 dias. ` : ''
+      }Vale levar a quem prescreve e a quem acompanha a contracepção.`,
     })
   }
 
@@ -331,8 +380,8 @@ export function avaliarAlertas({ paciente: p, medicacoes, hoje, humorElevadoNosR
       medicacoes: lit,
       resumo: gestante ? 'O nível do lítio muda na gestação e pode subir de repente logo após o parto.' : 'Logo após o parto, o nível do lítio pode subir para a faixa tóxica.',
       texto: gestante
-        ? 'Na gestação o nível do lítio muda (tende a cair com o aumento da filtração dos rins) e, logo depois do parto, pode subir de repente para a faixa tóxica. A orientação é dosar o nível a cada 4 semanas, toda semana a partir da 36ª e nas primeiras 24 horas após o parto. Levar ao psiquiatra e ao obstetra.'
-        : 'Logo depois do parto o nível do lítio pode subir para a faixa tóxica: tremor grosseiro, diarreia, vômitos ou confusão pedem avaliação médica imediata. Vale combinar com o psiquiatra a dosagem do nível e a amamentação.',
+        ? 'Na gestação o nível do lítio muda (tende a cair com o aumento da filtração dos rins) e, logo depois do parto, pode subir de repente para a faixa tóxica. As diretrizes pedem dosagens do nível ao longo da gestação, mais próximas no fim e logo depois do parto: vale confirmar com quem prescreve se esse acompanhamento está combinado. Levar a quem prescreve e ao obstetra.'
+        : 'Logo depois do parto o nível do lítio pode subir para a faixa tóxica: tremor grosseiro, diarreia, vômitos ou confusão pedem avaliação médica imediata. Vale combinar com quem prescreve o acompanhamento do nível e a amamentação.',
     })
   }
 
@@ -344,4 +393,9 @@ export function avaliarAlertas({ paciente: p, medicacoes, hoje, humorElevadoNosR
 /** Medicações em uso num dia: sem fim, ou com fim depois do dia; e já iniciadas. */
 export function emUso(medicacoes: Medicacao[], hoje: DiaISO): Medicacao[] {
   return medicacoes.filter((m) => (!m.fim || m.fim >= hoje) && (!m.inicio || m.inicio <= hoje))
+}
+
+/** Medicações suspensas nos últimos `dias` dias (fim entre hoje − dias e ontem). */
+export function suspensasRecentes(medicacoes: Medicacao[], hoje: DiaISO, dias = 28): Medicacao[] {
+  return medicacoes.filter((m) => m.fim && m.fim < hoje && diferencaDias(hoje, m.fim) <= dias)
 }

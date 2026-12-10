@@ -1,11 +1,18 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { readFileSync } from 'node:fs'
+
+const versao = (JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }).version
 
 // base relativa: o mesmo build serve em qualquer endereço e dentro do Tauri.
 export default defineConfig({
   base: './',
+  define: { __VERSAO_APP__: JSON.stringify(versao) },
   plugins: [
     react(),
     VitePWA({

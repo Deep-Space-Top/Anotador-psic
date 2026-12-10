@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { Agendamento, ConfigAgenda, SerieAgenda } from './agenda'
 import type { DiaISO } from './datas'
 

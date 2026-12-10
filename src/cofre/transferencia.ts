@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { Registro, TipoRegistro } from '../domain/tipos'
 import { cifrar, decifrar, desembrulharChave, embrulharChave, gerarChaveCofre, importarChaveAes, ITERACOES_PBKDF2, type ChaveEmbrulhada, type Envelope } from './cripto'
 

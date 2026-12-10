@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { ocorrencias } from '../../domain/agenda'
 import { hojeLocal, somarDias } from '../../domain/datas'
 import { ir } from '../rotas'

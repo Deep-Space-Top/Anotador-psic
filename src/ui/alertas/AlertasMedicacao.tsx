@@ -1,10 +1,16 @@
-import { avaliarAlertas, emUso } from '../../domain/alertasMedicacao'
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { avaliarAlertas, emUso, suspensasRecentes } from '../../domain/alertasMedicacao'
 import { hojeLocal } from '../../domain/datas'
 import { detectarSinais } from '../../domain/humor'
 import type { Paciente } from '../../domain/tipos'
 import { Secao } from '../comum'
 import { useCofre, useRegistros } from '../contexto'
 import './alertas.css'
+
+export const AVISO_ALERTAS =
+  'Guia de apoio para lembrar interações conhecidas entre medicação e fase reprodutiva. Não substitui a avaliação de quem prescreve nem a bula, e não indica dose nem conduta. A lista é curta e reconhece a medicação pelo nome digitado: não ver alerta não quer dizer que não haja interação.'
 
 const TIPOS_ELEVACAO = new Set(['hipomania', 'mania', 'misto'])
 
@@ -18,7 +24,7 @@ export function AlertasMedicacao({ pacienteId, paciente }: { pacienteId: string;
   const diario = useRegistros('diario', pacienteId).map((d) => d.dados)
   const hoje = hojeLocal()
   const humorElevado = detectarSinais(diario, hoje).some((s) => TIPOS_ELEVACAO.has(s.tipo))
-  const { alertas, perguntarHistorico } = avaliarAlertas({ paciente, medicacoes: emUso(medicacoes, hoje), hoje, humorElevadoNosRegistros: humorElevado })
+  const { alertas, perguntarHistorico } = avaliarAlertas({ paciente, medicacoes: emUso(medicacoes, hoje), suspensas: suspensasRecentes(medicacoes, hoje), hoje, humorElevadoNosRegistros: humorElevado })
 
   if (alertas.length === 0 && !perguntarHistorico) return null
 
@@ -26,6 +32,7 @@ export function AlertasMedicacao({ pacienteId, paciente }: { pacienteId: string;
 
   return (
     <Secao titulo="Medicação e fase reprodutiva">
+      <p className="txt-fraco nota alerta-med-aviso">{AVISO_ALERTAS}</p>
       {perguntarHistorico && (
         <div className="pergunta-historico">
           <p>
@@ -45,7 +52,7 @@ export function AlertasMedicacao({ pacienteId, paciente }: { pacienteId: string;
         {alertas.map((a) => (
           <li key={a.regra.id} className={`alerta-med alerta-med-${a.importancia}`}>
             <p className="alerta-med-titulo">
-              <span className="alerta-med-rotulo">{a.importancia === 'alta' ? 'Levar ao psiquiatra' : 'Para conferir'}</span>
+              <span className="alerta-med-rotulo">{a.importancia === 'alta' ? 'Levar a quem prescreve' : 'Para conferir'}</span>
               <strong>{a.regra.titulo}</strong>
             </p>
             <p className="alerta-med-resumo">{a.resumo}</p>
@@ -77,7 +84,6 @@ export function AlertasMedicacao({ pacienteId, paciente }: { pacienteId: string;
           </button>
         </p>
       )}
-      <p className="txt-fraco nota">Sinalizar, não diagnosticar: a decisão sobre a medicação é de quem prescreve. O app reconhece a medicação pelo nome digitado.</p>
     </Secao>
   )
 }

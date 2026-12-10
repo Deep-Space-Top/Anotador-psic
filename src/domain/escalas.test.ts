@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { describe, expect, it } from 'vitest'
 import { compararMetades, composicaoJanela, janelaDeRecordacao, metadeDaJanela, pontuar, resumoEscalas, serieEscala, textoResumoEscalas, type IdEscala } from './escalas'
 import { segmentosDeFase, type SegmentoFase } from './ciclo'

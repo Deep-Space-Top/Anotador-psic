@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Worker da Cloudflare: serve o app (arquivos estáticos de dist/) e o relay de sincronização em /api,
 // no mesmo endereço. Cada cofre vira um Durable Object com seu próprio SQLite, o que deixa as gravações
 // de um cofre em fila naturalmente. Tudo cabe no plano gratuito da Cloudflare.

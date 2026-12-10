@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { formatarDia } from '../../domain/datas'
 import { ESCALAS, resumoEscalas } from '../../domain/escalas'
 import { Secao } from '../comum'

@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { describe, expect, it } from 'vitest'
-import { avaliarAlertas, citaAlgum, emUso, metodosContraceptivos } from './alertasMedicacao'
+import { avaliarAlertas, citaAlgum, emUso, metodosContraceptivos, suspensasRecentes } from './alertasMedicacao'
 import type { DiaISO } from './datas'
 import type { Medicacao, Paciente, SituacaoReprodutiva } from './tipos'
 
@@ -290,5 +293,60 @@ describe('avaliarAlertas: casos com método contraceptivo', () => {
     )
     expect(r.alertas.length).toBeGreaterThanOrEqual(4)
     for (const a of r.alertas) expect(a.resumo.trim()).not.toBe('')
+  })
+})
+
+describe('revisão clínica: marcas brasileiras, textos e 28 dias', () => {
+  const gestante = paciente({ situacaoReprodutiva: 'gestante' })
+  it.each([
+    ['Lamitor 100 mg', 'Yasmin', 'lamotrigina-contraceptivo'],
+    ['Neural 50 mg', 'Yasmin', 'lamotrigina-contraceptivo'],
+    ['Amato 100 mg', 'Yasmin', 'indutor-contraceptivo'],
+    ['Oxcarb 300 mg', 'Yasmin', 'indutor-contraceptivo'],
+    ['Stavigile 200 mg', 'Yasmin', 'indutor-contraceptivo'],
+    ['Armodafinila 150 mg', 'Yasmin', 'indutor-contraceptivo'],
+    ['Paxlovid', 'Yasmin', 'indutor-contraceptivo'],
+  ])('%s com %s dispara %s', (remedio, aco, regra) => {
+    expect(regrasDo(avaliar(paciente(), [med(remedio), med(aco)]))).toContain(regra)
+  })
+
+  it('Carbolim na gestação dispara o alerta do lítio', () => {
+    expect(regrasDo(avaliar(gestante, [med('Carbolim 300 mg')]))).toContain('litio-gestacao-pos-parto')
+  })
+
+  it('nenhum texto fala em dose a ajustar nem manda ao psiquiatra', () => {
+    const casos = [
+      avaliar(paciente(), [med('Lamotrigina 100 mg'), med('Yasmin')]),
+      avaliar(paciente(), [med('Lamotrigina 100 mg'), med('Cerazette')]),
+      avaliar(paciente(), [med('Carbamazepina'), med('Yasmin')]),
+      avaliar(gestante, [med('Carbonato de lítio'), med('Depakote')]),
+      avaliar(paciente({ situacaoReprodutiva: 'pos-parto', historicoHumorElevado: true }), [med('Carbonato de lítio')]),
+    ]
+    for (const r of casos)
+      for (const a of r.alertas) {
+        expect(a.texto).not.toMatch(/ajuste de dose|psiquiatra/i)
+        expect(a.texto).not.toMatch(/a cada 4 semanas/)
+      }
+  })
+
+  it('topiramato abaixo de 200 mg por dia dá importância média; 100 mg 2x ao dia dá alta', () => {
+    const baixo = avaliar(paciente(), [med('Topiramato', '50 mg'), med('Yasmin')]).alertas.find((a) => a.regra.id === 'indutor-contraceptivo')
+    expect(baixo?.importancia).toBe('media')
+    const alto = avaliar(paciente(), [{ ...med('Topiramato', '100 mg'), frequencia: '2x ao dia' }, med('Yasmin')]).alertas.find((a) => a.regra.id === 'indutor-contraceptivo')
+    expect(alto?.importancia).toBe('alta')
+  })
+
+  it('carbamazepina suspensa há 10 dias com Yasmin ainda dá alerta; há 30 dias, não', () => {
+    const suspensa = (fim: DiaISO) => ({ ...med('Carbamazepina 200 mg'), fim })
+    const r10 = avaliarAlertas({ paciente: paciente(), medicacoes: [med('Yasmin')], suspensas: suspensasRecentes([suspensa('2026-11-30')], HOJE), hoje: HOJE, humorElevadoNosRegistros: false })
+    const alerta = r10.alertas.find((a) => a.regra.id === 'indutor-contraceptivo')
+    expect(alerta?.texto).toContain('parou há 10 dias')
+    const r30 = avaliarAlertas({ paciente: paciente(), medicacoes: [med('Yasmin')], suspensas: suspensasRecentes([suspensa('2026-11-10')], HOJE), hoje: HOJE, humorElevadoNosRegistros: false })
+    expect(regrasDo(r30)).not.toContain('indutor-contraceptivo')
+  })
+
+  it('padrão do diário traz a ressalva de que não é diagnóstico', () => {
+    const r = avaliar(paciente({ situacaoReprodutiva: 'gestante', historicoHumorElevado: false }), [], true)
+    expect(r.alertas.find((a) => a.regra.id === 'pos-parto-bipolar')?.nota).toContain('não é diagnóstico')
   })
 })

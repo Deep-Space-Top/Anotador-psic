@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { useState } from 'react'
 import { formatarDia, hojeLocal } from '../../domain/datas'
 import { criarFechamento, diferencaDoFechamento, formatarReais, lancamentosCsv, nomePeriodo, resumirPeriodo, ROTULO_FORMA, type ResumoPeriodo } from '../../domain/financeiro'

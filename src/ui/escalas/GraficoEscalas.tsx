@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { useMemo, useState } from 'react'
 import { segmentosDeFase, type FaseOuIndeterminada } from '../../domain/ciclo'
 import { diferencaDias, formatarDia, somarDias, type DiaISO } from '../../domain/datas'

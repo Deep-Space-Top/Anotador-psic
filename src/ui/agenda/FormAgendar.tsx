@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { useState } from 'react'
 import { conflitos, descreverSerie, horaValida, ocorrencias, type Modalidade } from '../../domain/agenda'
 import { hojeLocal } from '../../domain/datas'
