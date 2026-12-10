@@ -1,0 +1,259 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ROTULO_FASE, segmentosDeFase, type FaseOuIndeterminada, type SegmentoFase } from '../../domain/ciclo'
+import { diferencaDias, formatarDia, somarDias, type DiaISO } from '../../domain/datas'
+import type { Medicacao, Menstruacao, RegistroDiario } from '../../domain/tipos'
+
+/**
+ * Linha do tempo no formato do NIMH Life Chart: humor elevado para cima, deprimido para baixo (0 a 3),
+ * a fase do ciclo numa faixa logo abaixo, irritabilidade e ansiedade como intensidade, e o sono num
+ * painel próprio (um eixo por painel). Passar o dedo ou o mouse sobre um dia mostra os valores.
+ */
+
+interface Props {
+  registros: RegistroDiario[]
+  menstruacoes: Menstruacao[]
+  medicacoes: Medicacao[]
+  hoje: DiaISO
+  dias?: number
+  mostrarCiclo: boolean
+}
+
+const W = 720
+const ESQ = 96
+const DIR = 12
+const NIVEL = 18
+const Y_TOPO = 12
+const Y_ZERO = Y_TOPO + 3 * NIVEL + 2
+const Y_FUNDO_HUMOR = Y_ZERO + 3 * NIVEL + 2
+const Y_FASE = Y_FUNDO_HUMOR + 12
+const Y_IRRIT = Y_FASE + 22
+const Y_ANS = Y_IRRIT + 16
+const Y_SONO_TOPO = Y_ANS + 28
+const PX_HORA = 5
+const Y_SONO_BASE = Y_SONO_TOPO + 12 * PX_HORA
+const Y_EIXO = Y_SONO_BASE + 16
+const H = Y_EIXO + 8
+
+const OPACIDADE_NIVEL = [0, 0.3, 0.6, 0.95]
+const ROTULO_ADESAO = { total: 'tomou tudo', parcial: 'tomou parte', nenhuma: 'não tomou' } as const
+
+/** Barra com a ponta arredondada e a base reta, ancorada na linha do zero. */
+function barra(x: number, w: number, y0: number, altura: number, paraCima: boolean): string {
+  const r = Math.min(3, w / 2, altura)
+  const y1 = paraCima ? y0 - altura : y0 + altura
+  const s = paraCima ? 1 : -1
+  return `M${x} ${y0}V${y1 + s * r}Q${x} ${y1} ${x + r} ${y1}H${x + w - r}Q${x + w} ${y1} ${x + w} ${y1 + s * r}V${y0}Z`
+}
+
+export function GraficoHumor({ registros, menstruacoes, medicacoes, hoje, dias = 60, mostrarCiclo }: Props) {
+  const [foco, setFoco] = useState<number | null>(null)
+  const [tabela, setTabela] = useState(false)
+  const de = somarDias(hoje, -(dias - 1))
+  const segmentos = useMemo(() => (mostrarCiclo ? segmentosDeFase(menstruacoes, de, hoje) : []), [menstruacoes, de, hoje, mostrarCiclo])
+  const porDia = useMemo(() => new Map(registros.map((r) => [r.data, r])), [registros])
+  const dw = (W - ESQ - DIR) / dias
+  const X = (i: number) => ESQ + i * dw
+  const idx = (d: DiaISO) => diferencaDias(d, de)
+  const lb = Math.max(1, dw - 2)
+
+  const faseDoIndice = (i: number): SegmentoFase | undefined => {
+    const d = somarDias(de, i)
+    return segmentos.find((s) => s.inicio <= d && d <= s.fim)
+  }
+
+  const marcasMedicacao = medicacoes.flatMap((m) => {
+    const out: { i: number; texto: string }[] = []
+    if (m.inicio && m.inicio >= de && m.inicio <= hoje) out.push({ i: idx(m.inicio), texto: `Início: ${m.nome} ${m.dose}` })
+    if (m.fim && m.fim >= de && m.fim <= hoje) out.push({ i: idx(m.fim), texto: `Fim: ${m.nome} ${m.dose}` })
+    return out
+  })
+
+  const ticks: number[] = []
+  for (let i = dias - 1; i >= 0; i -= 7) ticks.push(i)
+
+  const diaFoco = foco !== null ? somarDias(de, foco) : null
+  const regFoco = diaFoco ? porDia.get(diaFoco) : undefined
+  const faseFoco = foco !== null ? faseDoIndice(foco) : undefined
+
+  const ORDEM: FaseOuIndeterminada[] = ['menstrual', 'folicular', 'ovulatoria', 'lutea', 'premenstrual', 'indeterminada']
+  const fasesPresentes = ORDEM.filter((f) => segmentos.some((s) => s.fase === f))
+  const rolagem = useRef<HTMLDivElement>(null)
+  // Em tela estreita o gráfico rola na horizontal; começa mostrando o fim (hoje).
+  useEffect(() => {
+    const el = rolagem.current
+    if (el) el.scrollLeft = el.scrollWidth
+  }, [dias, tabela])
+  const comRegistro = registros.filter((r) => r.data >= de && r.data <= hoje).sort((a, b) => (a.data < b.data ? 1 : -1))
+
+  return (
+    <figure className="grafico">
+      <div className="grafico-topo">
+        <div className="legenda">
+          {fasesPresentes.map((f) => (
+            <span key={f} className="legenda-item">
+              <span className={`amostra fase-${f}`} /> {ROTULO_FASE[f]}
+            </span>
+          ))}
+          {fasesPresentes.length > 0 && <span className="legenda-item txt-fraco">mais claro = previsto</span>}
+          <span className="legenda-item">
+            <span className="amostra amostra-intensidade" /> intensidade 1 a 3
+          </span>
+        </div>
+        <button type="button" className="botao-link" onClick={() => setTabela((t) => !t)}>
+          {tabela ? 'Ver gráfico' : 'Ver tabela'}
+        </button>
+      </div>
+
+      {tabela ? (
+        <div className="tabela-rolagem">
+          <table className="tabela">
+            <thead>
+              <tr>
+                <th>Dia</th>
+                {mostrarCiclo && <th>Fase</th>}
+                <th>Elevado</th>
+                <th>Deprimido</th>
+                <th>Irritab.</th>
+                <th>Ansied.</th>
+                <th>Sono (h)</th>
+                <th>Medicação</th>
+              </tr>
+            </thead>
+            <tbody>
+              {comRegistro.map((r) => (
+                <tr key={r.data}>
+                  <td>{formatarDia(r.data)}</td>
+                  {mostrarCiclo && <td>{ROTULO_FASE[faseDoIndice(idx(r.data))?.fase ?? 'indeterminada']}</td>}
+                  <td>{r.elevado ?? '—'}</td>
+                  <td>{r.deprimido ?? '—'}</td>
+                  <td>{r.irritavel ?? '—'}</td>
+                  <td>{r.ansioso ?? '—'}</td>
+                  <td>{r.horasSono ?? '—'}</td>
+                  <td>{r.adesao ? ROTULO_ADESAO[r.adesao] : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="grafico-rolagem" ref={rolagem}>
+        <div className="grafico-area" onPointerLeave={() => setFoco(null)}>
+          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Humor, fase do ciclo e sono nos últimos ${dias} dias`} className="grafico-svg">
+            {foco !== null && <rect x={X(foco)} y={0} width={dw} height={Y_SONO_BASE} className="coluna-foco" />}
+
+            {/* Grade e rótulos do humor */}
+            {[3, 2, 1, -1, -2, -3].map((n) => (
+              <g key={n}>
+                <line x1={ESQ} x2={W - DIR} y1={Y_ZERO - n * NIVEL} y2={Y_ZERO - n * NIVEL} className="grade" />
+                <text x={ESQ - 6} y={Y_ZERO - n * NIVEL + 4} textAnchor="end" className="txt-fraco">
+                  {Math.abs(n)}
+                </text>
+              </g>
+            ))}
+            <line x1={ESQ} x2={W - DIR} y1={Y_ZERO} y2={Y_ZERO} className="eixo" />
+            <text x={4} y={Y_TOPO + 12} className="txt-medio">↑ Elevado</text>
+            <text x={4} y={Y_FUNDO_HUMOR - 4} className="txt-medio">↓ Deprimido</text>
+
+            {Array.from({ length: dias }, (_, i) => {
+              const r = porDia.get(somarDias(de, i))
+              if (!r) return null
+              return (
+                <g key={i}>
+                  {!!r.elevado && <path d={barra(X(i) + 1, lb, Y_ZERO - 1, r.elevado * NIVEL - 1, true)} className="barra-humor" />}
+                  {!!r.deprimido && <path d={barra(X(i) + 1, lb, Y_ZERO + 1, r.deprimido * NIVEL - 1, false)} className="barra-humor" />}
+                  {[['irritavel', Y_IRRIT], ['ansioso', Y_ANS]].map(([campo, y]) => {
+                    const v = r[campo as 'irritavel' | 'ansioso']
+                    if (v === undefined) return null
+                    return v === 0 ? (
+                      <rect key={campo} x={X(i) + 1} y={y as number} width={lb} height={11} rx={2} className="celula-zero" />
+                    ) : (
+                      <rect key={campo} x={X(i) + 1} y={y as number} width={lb} height={11} rx={2} className="celula" fillOpacity={OPACIDADE_NIVEL[v]} />
+                    )
+                  })}
+                  {typeof r.horasSono === 'number' && r.horasSono > 0 && (
+                    <path d={barra(X(i) + 1, lb, Y_SONO_BASE, Math.min(r.horasSono, 12) * PX_HORA, true)} className="barra-sono" />
+                  )}
+                </g>
+              )
+            })}
+
+            {/* Fase do ciclo */}
+            {mostrarCiclo && (
+              <>
+                <text x={4} y={Y_FASE + 10} className="txt-medio">Fase do ciclo</text>
+                {segmentos.map((s) => (
+                  <rect
+                    key={s.inicio}
+                    x={X(idx(s.inicio)) + 1}
+                    y={Y_FASE}
+                    width={Math.max(1, X(idx(s.fim) + 1) - X(idx(s.inicio)) - 2)}
+                    height={12}
+                    rx={3}
+                    className={`fase-${s.fase}`}
+                    fillOpacity={s.previsto ? 0.4 : 0.9}
+                    strokeWidth={0}
+                  />
+                ))}
+              </>
+            )}
+
+            <text x={4} y={Y_IRRIT + 10} className="txt-medio">Irritabilidade</text>
+            <text x={4} y={Y_ANS + 10} className="txt-medio">Ansiedade</text>
+
+            {/* Sono */}
+            <text x={4} y={Y_SONO_TOPO + 10} className="txt-medio">Sono (h)</text>
+            {[4, 8, 12].map((h) => (
+              <g key={h}>
+                <line x1={ESQ} x2={W - DIR} y1={Y_SONO_BASE - h * PX_HORA} y2={Y_SONO_BASE - h * PX_HORA} className="grade" />
+                <text x={ESQ - 6} y={Y_SONO_BASE - h * PX_HORA + 4} textAnchor="end" className="txt-fraco">
+                  {h}
+                </text>
+              </g>
+            ))}
+            <line x1={ESQ} x2={W - DIR} y1={Y_SONO_BASE} y2={Y_SONO_BASE} className="eixo" />
+
+            {/* Mudanças de medicação */}
+            {marcasMedicacao.map((m, k) => (
+              <path key={k} d={`M${X(m.i) + dw / 2} ${Y_TOPO - 10}l5 5l-5 5l-5 -5z`} className="marca-medicacao">
+                <title>{m.texto}</title>
+              </path>
+            ))}
+
+            {/* Eixo do tempo */}
+            {ticks.map((i) => (
+              <text key={i} x={X(i) + dw / 2} y={Y_EIXO} textAnchor="middle" className="txt-fraco">
+                {i === dias - 1 ? 'hoje' : formatarDia(somarDias(de, i)).slice(0, 5)}
+              </text>
+            ))}
+
+            {/* Alvos de toque/hover, maiores que as marcas */}
+            {Array.from({ length: dias }, (_, i) => (
+              <rect key={i} x={X(i)} y={0} width={dw} height={Y_SONO_BASE} fill="transparent" onPointerEnter={() => setFoco(i)} onPointerDown={() => setFoco(i)} />
+            ))}
+          </svg>
+
+          {foco !== null && diaFoco && (
+            <div className="dica-grafico" style={{ left: `${((X(foco) + dw / 2) / W) * 100}%` }}>
+              <strong>{formatarDia(diaFoco)}</strong>
+              {faseFoco && <div>Fase: {ROTULO_FASE[faseFoco.fase]}{faseFoco.previsto ? ' (prevista)' : ''}</div>}
+              {regFoco ? (
+                <>
+                  <div>Elevado {regFoco.elevado ?? '—'} · Deprimido {regFoco.deprimido ?? '—'}</div>
+                  <div>Irritab. {regFoco.irritavel ?? '—'} · Ansied. {regFoco.ansioso ?? '—'}</div>
+                  <div>Sono {regFoco.horasSono ?? '—'} h{regFoco.adesao ? ` · ${ROTULO_ADESAO[regFoco.adesao]}` : ''}</div>
+                  {regFoco.nota && <div className="txt-fraco">{regFoco.nota}</div>}
+                </>
+              ) : (
+                <div className="txt-fraco">Sem registro</div>
+              )}
+              {marcasMedicacao.filter((m) => m.i === foco).map((m, k) => (
+                <div key={k}>{m.texto}</div>
+              ))}
+            </div>
+          )}
+        </div>
+        </div>
+      )}
+    </figure>
+  )
+}

@@ -1,0 +1,45 @@
+/// <reference types="vitest/config" />
+import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite'
+import { VitePWA } from 'vite-plugin-pwa'
+
+// base relativa: o mesmo build serve em qualquer endereço e dentro do Tauri.
+export default defineConfig({
+  base: './',
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      injectRegister: false,
+      includeAssets: ['favicon.svg'],
+      manifest: {
+        name: 'Anotador: prontuário e ciclos',
+        short_name: 'Anotador',
+        description: 'Prontuário de psicologia com acompanhamento de ciclo menstrual, humor e sono. Dados cifrados no aparelho.',
+        lang: 'pt-BR',
+        start_url: './',
+        scope: './',
+        display: 'standalone',
+        background_color: '#f6f5f2',
+        theme_color: '#2c5f8a',
+        icons: [
+          { src: 'icone-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icone-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icone-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        navigateFallback: 'index.html',
+      },
+    }),
+  ],
+  server: {
+    // Tauri usa a porta fixa em desenvolvimento.
+    port: 5173,
+    strictPort: true,
+  },
+  test: {
+    environment: 'node',
+  },
+})

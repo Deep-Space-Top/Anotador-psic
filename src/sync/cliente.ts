@@ -1,0 +1,58 @@
+import type { Envelope, IdentidadeRelay } from '../cofre/cripto'
+
+export interface RespostaRecebimento {
+  envelopes: Envelope[]
+  cursor: number
+  maisDados: boolean
+}
+
+export class ErroRelay extends Error {
+  readonly status: number
+  constructor(status: number, mensagem: string) {
+    super(mensagem)
+    this.status = status
+  }
+}
+
+/** Fala com o relay por HTTP. O token e o id do cofre vêm da chave do cofre via HKDF. */
+export class ClienteRelay {
+  private readonly base: string
+  private readonly identidade: IdentidadeRelay
+  private readonly buscar: typeof fetch
+
+  constructor(base: string, identidade: IdentidadeRelay, buscar: typeof fetch = (...a) => fetch(...a)) {
+    this.base = base.replace(/\/+$/, '')
+    this.identidade = identidade
+    this.buscar = buscar
+  }
+
+  private url(sufixo = '') {
+    return `${this.base}/v1/cofres/${this.identidade.cofreId}/envelopes${sufixo}`
+  }
+
+  private async pedir<T>(url: string, init: RequestInit = {}): Promise<T> {
+    const resp = await this.buscar(url, {
+      ...init,
+      headers: { Authorization: `Bearer ${this.identidade.token}`, 'Content-Type': 'application/json', ...init.headers },
+    })
+    if (!resp.ok) {
+      let mensagem = `Relay respondeu ${resp.status}`
+      try {
+        mensagem = ((await resp.json()) as { erro?: string }).erro ?? mensagem
+      } catch {
+        /* corpo sem JSON */
+      }
+      throw new ErroRelay(resp.status, mensagem)
+    }
+    return (await resp.json()) as T
+  }
+
+  async enviar(envelopes: Envelope[]): Promise<number> {
+    const r = await this.pedir<{ cursor: number }>(this.url(), { method: 'POST', body: JSON.stringify({ envelopes }) })
+    return r.cursor
+  }
+
+  receber(desde: number): Promise<RespostaRecebimento> {
+    return this.pedir<RespostaRecebimento>(this.url(`?desde=${desde}`))
+  }
+}

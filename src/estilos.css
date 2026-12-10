@@ -1,0 +1,790 @@
+:root {
+  color-scheme: light;
+  --fundo: #f6f5f2;
+  --superficie: #ffffff;
+  --texto: #191919;
+  --texto-fraco: #666666;
+  --borda: #dedbd4;
+  --grade: #ebe8e2;
+  --eixo: #b9b5ad;
+  --primaria: #2c5f8a;
+  --primaria-texto: #ffffff;
+  --perigo: #b42318;
+  --ok: #006c10;
+  --risco-fundo: #fdecea;
+  --alergia-fundo: #fff3e0;
+
+  /* Fases: cinco primeiras cores categóricas, validadas para daltonismo na ordem do ciclo */
+  --fase-menstrual: #257de0;
+  --fase-folicular: #f47230;
+  --fase-ovulatoria: #00b894;
+  --fase-lutea: #f2a600;
+  --fase-premenstrual: #ee7fac;
+  --fase-indeterminada: #b8b8b8;
+  --intensidade: #6a4ce2;
+  --marca-humor: #3d3d3d;
+  --marca-sono: #8c8c8c;
+
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--texto);
+  background: var(--fundo);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --fundo: #121212;
+    --superficie: #1c1c1c;
+    --texto: #efefef;
+    --texto-fraco: #9c9c9c;
+    --borda: #343434;
+    --grade: #2a2a2a;
+    --eixo: #555555;
+    --primaria: #6aa5d8;
+    --primaria-texto: #0d1b26;
+    --perigo: #f07167;
+    --ok: #5bd16d;
+    --risco-fundo: #3a1d1b;
+    --alergia-fundo: #3a2c14;
+    --fase-menstrual: #338ced;
+    --fase-folicular: #e76624;
+    --fase-ovulatoria: #00a888;
+    --fase-lutea: #d28e05;
+    --fase-premenstrual: #e24d8b;
+    --fase-indeterminada: #5a5a5a;
+    --intensidade: #9887ef;
+    --marca-humor: #d6d6d6;
+    --marca-sono: #8a8a8a;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  margin: 0 0 0.5rem;
+}
+
+h2 {
+  font-size: 1.35rem;
+}
+
+h3 {
+  font-size: 1.05rem;
+}
+
+input,
+select,
+textarea,
+button {
+  font: inherit;
+  color: inherit;
+}
+
+input:not([type='checkbox']):not([type='radio']),
+select,
+textarea {
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--superficie);
+}
+
+textarea {
+  resize: vertical;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primaria);
+  outline-offset: 2px;
+}
+
+/* Estrutura */
+.carregando {
+  padding: 3rem;
+  text-align: center;
+  color: var(--texto-fraco);
+}
+
+.topo {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borda);
+}
+
+.marca {
+  border: 0;
+  background: none;
+  font-weight: 700;
+  font-size: 1.1rem;
+  cursor: pointer;
+  padding: 0;
+}
+
+.topo-nav {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.indicador-sync {
+  border: 0;
+  background: none;
+  color: var(--texto-fraco);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.indicador-sync.com-erro {
+  color: var(--perigo);
+}
+
+.conteudo {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+/* Botões */
+.botao,
+.botao-secundario,
+.botao-perigo {
+  border-radius: 8px;
+  padding: 0.5rem 0.9rem;
+  cursor: pointer;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.botao {
+  background: var(--primaria);
+  color: var(--primaria-texto);
+}
+
+.botao:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.botao-secundario {
+  background: var(--superficie);
+  border-color: var(--borda);
+}
+
+.botao-perigo {
+  background: var(--perigo);
+  color: #fff;
+}
+
+.botao-link {
+  border: 0;
+  background: none;
+  color: var(--primaria);
+  cursor: pointer;
+  padding: 0.25rem 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.rotulo-arquivo {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Cartões e formulários */
+.cartao {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.cartao.perigo {
+  border-color: var(--perigo);
+}
+
+.campo {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.campo-rotulo {
+  font-size: 0.85rem;
+  color: var(--texto-fraco);
+}
+
+.campo-dica {
+  font-size: 0.8rem;
+  color: var(--texto-fraco);
+}
+
+.linha {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.linha-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: end;
+  margin-bottom: 0.75rem;
+}
+
+.linha-form .campo {
+  flex: 1 1 160px;
+}
+
+.linha-form textarea {
+  flex: 1 1 260px;
+}
+
+.acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.opcao {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.erro {
+  color: var(--perigo);
+  margin: 0;
+}
+
+.ok-texto {
+  color: var(--ok);
+}
+
+.alerta-texto {
+  color: var(--perigo);
+}
+
+.aviso {
+  padding: 1rem;
+  background: var(--superficie);
+  border-radius: 12px;
+}
+
+.vazio {
+  color: var(--texto-fraco);
+  margin: 0.25rem 0;
+}
+
+.nota {
+  font-size: 0.85rem;
+  margin: 0.25rem 0 0.75rem;
+}
+
+.txt-fraco {
+  color: var(--texto-fraco);
+}
+
+.texto-livre {
+  white-space: pre-wrap;
+  margin: 0.35rem 0;
+}
+
+/* Entrada */
+.entrada {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 3rem 1rem;
+}
+
+.entrada-sub {
+  color: var(--texto-fraco);
+  margin-bottom: 1.5rem;
+}
+
+.opcoes-entrada {
+  display: grid;
+  gap: 0.6rem;
+}
+
+/* Listas */
+.barra-titulo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.filtros {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.filtros input[type='search'] {
+  flex: 1 1 220px;
+  width: auto;
+}
+
+.lista-pacientes {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.cartao-paciente {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--borda);
+  background: var(--superficie);
+  cursor: pointer;
+}
+
+.cartao-paciente .nome {
+  font-weight: 600;
+}
+
+.cartao-paciente .detalhes {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+}
+
+.lista-simples {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.lista-simples .encerrado {
+  color: var(--texto-fraco);
+}
+
+/* Selos */
+.selos {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin: 0.4rem 0;
+}
+
+.selo {
+  display: inline-block;
+  font-size: 0.8rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--borda);
+  background: var(--superficie);
+}
+
+.selo-fase {
+  border-width: 2px;
+}
+
+.selo-risco,
+.alerta-risco {
+  background: var(--risco-fundo);
+  border-color: var(--perigo);
+}
+
+.selo-alergia {
+  background: var(--alergia-fundo);
+  border-color: #e08a00;
+}
+
+.alerta-fixado {
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  margin-top: 0.4rem;
+  border: 1px solid var(--borda);
+  background: var(--superficie);
+}
+
+.fase-borda-menstrual { border-color: var(--fase-menstrual); }
+.fase-borda-folicular { border-color: var(--fase-folicular); }
+.fase-borda-ovulatoria { border-color: var(--fase-ovulatoria); }
+.fase-borda-lutea { border-color: var(--fase-lutea); }
+.fase-borda-premenstrual { border-color: var(--fase-premenstrual); }
+.fase-borda-indeterminada { border-color: var(--fase-indeterminada); }
+
+/* Paciente */
+.cabecalho-paciente {
+  margin: 0.5rem 0 1rem;
+}
+
+.abas {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--borda);
+  margin-bottom: 1rem;
+  overflow-x: auto;
+}
+
+.aba {
+  border: 0;
+  background: none;
+  padding: 0.6rem 0.9rem;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  color: var(--texto-fraco);
+  white-space: nowrap;
+}
+
+.aba.ativa {
+  color: var(--texto);
+  border-bottom-color: var(--primaria);
+  font-weight: 600;
+}
+
+.secao {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.secao .cartao {
+  background: var(--fundo);
+}
+
+.secao-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.secao-topo select {
+  width: auto;
+}
+
+.grade-resumo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 0 1rem;
+}
+
+.lista-sessoes {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.sessao {
+  border-top: 1px solid var(--grade);
+  padding-top: 0.6rem;
+}
+
+.sessao-topo {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.espaco {
+  flex: 1;
+}
+
+.historico {
+  margin-top: 0.5rem;
+}
+
+.historico summary {
+  cursor: pointer;
+  color: var(--texto-fraco);
+}
+
+/* Seletor de nível 0 a 3 */
+.grade-niveis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.75rem;
+}
+
+.seletor-nivel {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.25rem;
+}
+
+.seletor-nivel legend {
+  font-size: 0.85rem;
+  color: var(--texto-fraco);
+  margin-bottom: 0.25rem;
+}
+
+.seletor-nivel label {
+  position: relative;
+}
+
+.seletor-nivel input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+}
+
+.seletor-nivel span {
+  display: block;
+  text-align: center;
+  padding: 0.45rem 0.2rem;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  background: var(--superficie);
+}
+
+.seletor-nivel input:checked + span {
+  background: var(--primaria);
+  color: var(--primaria-texto);
+  border-color: var(--primaria);
+}
+
+.seletor-nivel input:focus-visible + span {
+  outline: 2px solid var(--primaria);
+  outline-offset: 2px;
+}
+
+/* Tabelas */
+.tabela-rolagem {
+  overflow-x: auto;
+}
+
+.tabela {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabela th,
+.tabela td {
+  text-align: left;
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--grade);
+  white-space: nowrap;
+}
+
+.tabela th {
+  color: var(--texto-fraco);
+  font-weight: 500;
+}
+
+.linha-destaque td {
+  font-weight: 600;
+}
+
+/* Gráficos */
+.grafico {
+  margin: 0 0 0.75rem;
+}
+
+.grafico-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  font-size: 12px;
+}
+
+.grafico-topo {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin-bottom: 0.5rem;
+}
+
+.grafico-rolagem {
+  overflow-x: auto;
+}
+
+.grafico-area {
+  position: relative;
+  min-width: 640px;
+}
+
+.grafico-legenda {
+  font-size: 0.88rem;
+  color: var(--texto-fraco);
+  margin-top: 0.25rem;
+}
+
+.grafico-legenda strong {
+  color: var(--texto);
+}
+
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  font-size: 0.82rem;
+}
+
+.legenda-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.amostra {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+span.amostra.fase-menstrual { background: var(--fase-menstrual); }
+span.amostra.fase-folicular { background: var(--fase-folicular); }
+span.amostra.fase-ovulatoria { background: var(--fase-ovulatoria); }
+span.amostra.fase-lutea { background: var(--fase-lutea); }
+span.amostra.fase-premenstrual { background: var(--fase-premenstrual); }
+span.amostra.fase-indeterminada { background: var(--fase-indeterminada); }
+
+.amostra-intensidade {
+  background: var(--intensidade);
+}
+
+rect.fase-menstrual { fill: var(--fase-menstrual); stroke: var(--fase-menstrual); }
+rect.fase-folicular { fill: var(--fase-folicular); stroke: var(--fase-folicular); }
+rect.fase-ovulatoria { fill: var(--fase-ovulatoria); stroke: var(--fase-ovulatoria); }
+rect.fase-lutea { fill: var(--fase-lutea); stroke: var(--fase-lutea); }
+rect.fase-premenstrual { fill: var(--fase-premenstrual); stroke: var(--fase-premenstrual); }
+rect.fase-indeterminada { fill: var(--fase-indeterminada); stroke: var(--fase-indeterminada); }
+
+.grafico-svg .grade {
+  stroke: var(--grade);
+  stroke-width: 1;
+}
+
+.grafico-svg .eixo {
+  stroke: var(--eixo);
+  stroke-width: 1;
+}
+
+.grafico-svg .barra-humor {
+  fill: var(--marca-humor);
+}
+
+.grafico-svg .barra-sono {
+  fill: var(--marca-sono);
+}
+
+.grafico-svg .celula {
+  fill: var(--intensidade);
+}
+
+.grafico-svg .celula-zero {
+  fill: none;
+  stroke: var(--grade);
+}
+
+.grafico-svg .coluna-foco {
+  fill: var(--texto);
+  fill-opacity: 0.06;
+}
+
+.grafico-svg .marca-hoje,
+.grafico-svg .marca-medicacao {
+  fill: var(--texto);
+}
+
+.grafico-svg .txt-forte {
+  fill: var(--texto);
+  font-weight: 600;
+}
+
+.grafico-svg .txt-medio {
+  fill: var(--texto);
+}
+
+.grafico-svg .txt-fraco {
+  fill: var(--texto-fraco);
+}
+
+.dica-grafico {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.8rem;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+  min-width: 170px;
+  max-width: 240px;
+}
+
+/* QR code */
+.qr {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+
+.qr img {
+  background: #fff;
+  border-radius: 8px;
+  max-width: 100%;
+  height: auto;
+}
+
+@media (max-width: 600px) {
+  .conteudo {
+    padding: 0.75rem;
+  }
+  .aba {
+    padding: 0.6rem 0.55rem;
+  }
+  .secao {
+    padding: 0.75rem;
+  }
+}

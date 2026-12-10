@@ -1,0 +1,304 @@
+import { useState } from 'react'
+import { hojeLocal } from '../../domain/datas'
+import { ROTULO_SITUACAO, type Alerta, type Alergia, type Paciente, type SituacaoReprodutiva } from '../../domain/tipos'
+import { Campo, Dia, lerFormulario, Secao, Vazio } from '../comum'
+import { useCofre, useRegistros } from '../contexto'
+import { ir } from '../rotas'
+
+export function Ficha({ pacienteId, paciente }: { pacienteId: string; paciente: Paciente }) {
+  const cofre = useCofre()
+  const medicacoes = useRegistros('medicacao', pacienteId)
+  const alergias = useRegistros('alergia', pacienteId)
+  const alertas = useRegistros('alerta', pacienteId)
+  const [salvo, setSalvo] = useState(false)
+  const hoje = hojeLocal()
+  const ordenadas = [...medicacoes].sort((a, b) => Number(!!a.dados.fim) - Number(!!b.dados.fim) || a.dados.nome.localeCompare(b.dados.nome, 'pt-BR'))
+
+  return (
+    <div>
+      <Secao titulo="Identificação e demanda">
+        <form
+          className="cartao"
+          onChange={() => setSalvo(false)}
+          onSubmit={async (e) => {
+            e.preventDefault()
+            const f = lerFormulario(e.currentTarget)
+            await cofre.salvar(
+              {
+                ...paciente,
+                nome: f.nome ?? paciente.nome,
+                nomeSocial: f.nomeSocial,
+                pronomes: f.pronomes,
+                nascimento: f.nascimento,
+                contato: f.contato,
+                contatoEmergencia: f.contatoEmergencia,
+                demanda: f.demanda,
+                objetivos: f.objetivos,
+                acompanharCiclo: f.acompanharCiclo === 'on',
+                situacaoReprodutiva: (f.situacaoReprodutiva as SituacaoReprodutiva) ?? 'ciclando',
+                situacaoDesde: f.situacaoDesde,
+              },
+              pacienteId,
+            )
+            setSalvo(true)
+          }}
+        >
+          <div className="linha">
+            <Campo rotulo="Nome civil">
+              <input name="nome" defaultValue={paciente.nome} required />
+            </Campo>
+            <Campo rotulo="Nome social">
+              <input name="nomeSocial" defaultValue={paciente.nomeSocial} />
+            </Campo>
+            <Campo rotulo="Pronomes">
+              <input name="pronomes" defaultValue={paciente.pronomes} placeholder="ela/dela" />
+            </Campo>
+          </div>
+          <div className="linha">
+            <Campo rotulo="Nascimento">
+              <input type="date" name="nascimento" defaultValue={paciente.nascimento} />
+            </Campo>
+            <Campo rotulo="Contato">
+              <input name="contato" defaultValue={paciente.contato} />
+            </Campo>
+            <Campo rotulo="Contato de emergência">
+              <input name="contatoEmergencia" defaultValue={paciente.contatoEmergencia} />
+            </Campo>
+          </div>
+          <Campo rotulo="Avaliação da demanda">
+            <textarea name="demanda" rows={3} defaultValue={paciente.demanda} />
+          </Campo>
+          <Campo rotulo="Objetivos do trabalho">
+            <textarea name="objetivos" rows={2} defaultValue={paciente.objetivos} />
+          </Campo>
+          <div className="linha">
+            <label className="opcao">
+              <input type="checkbox" name="acompanharCiclo" defaultChecked={paciente.acompanharCiclo} /> Acompanhar ciclo menstrual
+            </label>
+            <Campo rotulo="Situação reprodutiva">
+              <select name="situacaoReprodutiva" defaultValue={paciente.situacaoReprodutiva}>
+                {Object.entries(ROTULO_SITUACAO).map(([v, r]) => (
+                  <option key={v} value={v}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+            </Campo>
+            <Campo rotulo="Desde">
+              <input type="date" name="situacaoDesde" defaultValue={paciente.situacaoDesde} />
+            </Campo>
+          </div>
+          <div className="acoes">
+            {salvo && <span className="ok-texto">Salvo</span>}
+            <button className="botao">Salvar ficha</button>
+          </div>
+        </form>
+      </Secao>
+
+      <Secao titulo="Medicações">
+        <form
+          className="linha-form"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            const form = e.currentTarget
+            const f = lerFormulario(form)
+            if (!f.nome) return
+            await cofre.salvar({ tipo: 'medicacao', pacienteId, nome: f.nome, dose: f.dose ?? '', frequencia: f.frequencia, prescritor: f.prescritor, inicio: f.inicio, observacao: f.observacao })
+            form.reset()
+          }}
+        >
+          <Campo rotulo="Medicamento">
+            <input name="nome" required />
+          </Campo>
+          <Campo rotulo="Dose">
+            <input name="dose" placeholder="900 mg" />
+          </Campo>
+          <Campo rotulo="Frequência">
+            <input name="frequencia" placeholder="à noite" />
+          </Campo>
+          <Campo rotulo="Prescritor">
+            <input name="prescritor" />
+          </Campo>
+          <Campo rotulo="Início">
+            <input type="date" name="inicio" defaultValue={hoje} />
+          </Campo>
+          <button className="botao-secundario">Adicionar</button>
+        </form>
+        <p className="txt-fraco nota">Mudou a dose? Encerre a linha atual e adicione outra: o histórico fica preservado e a mudança aparece no gráfico de humor.</p>
+        {ordenadas.length === 0 ? (
+          <Vazio>Nenhuma medicação registrada.</Vazio>
+        ) : (
+          <ul className="lista-simples">
+            {ordenadas.map(({ id, dados: m }) => (
+              <li key={id} className={m.fim ? 'encerrado' : undefined}>
+                <strong>{m.nome}</strong> {m.dose} {m.frequencia && `· ${m.frequencia}`} {m.prescritor && <span className="txt-fraco">· {m.prescritor}</span>}{' '}
+                <span className="txt-fraco">
+                  · desde <Dia dia={m.inicio} />
+                  {m.fim && (
+                    <>
+                      {' '}até <Dia dia={m.fim} />
+                    </>
+                  )}
+                </span>{' '}
+                {!m.fim && (
+                  <button className="botao-link" onClick={() => cofre.salvar({ ...m, fim: hoje }, id)}>
+                    Encerrar hoje
+                  </button>
+                )}{' '}
+                <button className="botao-link" onClick={() => confirm('Excluir esta medicação do histórico?') && cofre.excluir(id)}>
+                  Excluir
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Secao>
+
+      <Secao titulo="Alergias">
+        <form
+          className="linha-form"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            const form = e.currentTarget
+            const f = lerFormulario(form)
+            if (!f.substancia) return
+            await cofre.salvar({ tipo: 'alergia', pacienteId, substancia: f.substancia, reacao: f.reacao, gravidade: f.gravidade as Alergia['gravidade'] })
+            form.reset()
+          }}
+        >
+          <Campo rotulo="Substância">
+            <input name="substancia" required />
+          </Campo>
+          <Campo rotulo="Reação">
+            <input name="reacao" />
+          </Campo>
+          <Campo rotulo="Gravidade">
+            <select name="gravidade" defaultValue="">
+              <option value="">Não informada</option>
+              <option value="leve">Leve</option>
+              <option value="moderada">Moderada</option>
+              <option value="grave">Grave</option>
+            </select>
+          </Campo>
+          <button className="botao-secundario">Adicionar</button>
+        </form>
+        {alergias.length === 0 ? (
+          <Vazio>Nenhuma alergia registrada.</Vazio>
+        ) : (
+          <ul className="lista-simples">
+            {alergias.map(({ id, dados: a }) => (
+              <li key={id}>
+                <strong>{a.substancia}</strong> {a.reacao && `· ${a.reacao}`} {a.gravidade && <span className="txt-fraco">· {a.gravidade}</span>}{' '}
+                <button className="botao-link" onClick={() => cofre.excluir(id)}>
+                  Remover
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Secao>
+
+      <Secao titulo="Observações e alertas">
+        <form
+          className="linha-form"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            const form = e.currentTarget
+            const f = lerFormulario(form)
+            if (!f.texto) return
+            await cofre.salvar({ tipo: 'alerta', pacienteId, texto: f.texto, categoria: (f.categoria as Alerta['categoria']) ?? 'clinico', fixado: f.fixado === 'on' })
+            form.reset()
+          }}
+        >
+          <Campo rotulo="Observação">
+            <input name="texto" required />
+          </Campo>
+          <Campo rotulo="Tipo">
+            <select name="categoria" defaultValue="clinico">
+              <option value="clinico">Clínica</option>
+              <option value="risco">Risco</option>
+              <option value="administrativo">Administrativa</option>
+            </select>
+          </Campo>
+          <label className="opcao">
+            <input type="checkbox" name="fixado" defaultChecked /> Fixar no topo
+          </label>
+          <button className="botao-secundario">Adicionar</button>
+        </form>
+        {alertas.length === 0 ? (
+          <Vazio>Nenhuma observação.</Vazio>
+        ) : (
+          <ul className="lista-simples">
+            {alertas.map(({ id, dados: a }) => (
+              <li key={id}>
+                <span className={`selo alerta-${a.categoria}`}>{a.categoria === 'risco' ? 'Risco' : a.categoria === 'clinico' ? 'Clínica' : 'Administrativa'}</span> {a.texto}{' '}
+                <button className="botao-link" onClick={() => cofre.salvar({ ...a, fixado: !a.fixado }, id)}>
+                  {a.fixado ? 'Desafixar' : 'Fixar'}
+                </button>{' '}
+                <button className="botao-link" onClick={() => cofre.excluir(id)}>
+                  Remover
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Secao>
+
+      <Secao titulo="Encerramento">
+        {paciente.status === 'encerrada' && paciente.encerramento ? (
+          <div>
+            <p>
+              Encerrado em <Dia dia={paciente.encerramento.data} />: {paciente.encerramento.motivo}
+              {paciente.encerramento.encaminhamento && ` · Encaminhamento: ${paciente.encerramento.encaminhamento}`}
+            </p>
+            <p className="txt-fraco nota">O prontuário fica guardado por pelo menos 5 anos a partir do encerramento.</p>
+            <button className="botao-secundario" onClick={() => cofre.salvar({ ...paciente, status: 'ativa', encerramento: undefined }, pacienteId)}>
+              Reabrir acompanhamento
+            </button>
+          </div>
+        ) : (
+          <form
+            className="linha-form"
+            onSubmit={async (e) => {
+              e.preventDefault()
+              const f = lerFormulario(e.currentTarget)
+              if (!f.motivo || !confirm('Encerrar o acompanhamento? O prontuário continua guardado.')) return
+              await cofre.salvar({ ...paciente, status: 'encerrada', encerramento: { data: f.data ?? hoje, motivo: f.motivo, encaminhamento: f.encaminhamento } }, pacienteId)
+              ir(`/paciente/${pacienteId}`)
+            }}
+          >
+            <Campo rotulo="Data">
+              <input type="date" name="data" defaultValue={hoje} />
+            </Campo>
+            <Campo rotulo="Motivo">
+              <input name="motivo" required />
+            </Campo>
+            <Campo rotulo="Encaminhamento">
+              <input name="encaminhamento" />
+            </Campo>
+            <button className="botao-secundario">Encerrar</button>
+          </form>
+        )}
+      </Secao>
+
+      <Secao titulo="Excluir paciente">
+        <p className="txt-fraco nota">
+          O CFP exige guardar o prontuário por pelo menos 5 anos. Use a exclusão só para registros criados por engano ou para a paciente de exemplo.
+        </p>
+        <button
+          type="button"
+          className="botao-perigo"
+          onClick={async () => {
+            if (prompt(`Para excluir ${paciente.nome} e todos os registros dela, digite EXCLUIR`) !== 'EXCLUIR') return
+            const tipos = ['medicacao', 'alergia', 'alerta', 'sessao', 'restrito', 'menstruacao', 'diario'] as const
+            for (const t of tipos) for (const item of cofre.listar(t)) if (item.dados.pacienteId === pacienteId) await cofre.excluir(item.id)
+            await cofre.excluir(pacienteId)
+            ir('/')
+          }}
+        >
+          Excluir paciente e todos os registros
+        </button>
+      </Secao>
+    </div>
+  )
+}

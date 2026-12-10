@@ -1,0 +1,94 @@
+import { deBase64Url, paraBase64Url } from './base64'
+
+/**
+ * Criptografia do cofre, toda com a WebCrypto do navegador (sem bibliotecas de terceiros).
+ *
+ * - Chave do cofre: 32 bytes aleatórios. Cifra cada registro com AES-GCM 256.
+ * - Senha do aparelho: PBKDF2-SHA-256 (600 mil iterações) gera a chave que embrulha a chave do cofre.
+ * - Identidade no relay: derivada da chave do cofre por HKDF, para o relay nunca receber a chave.
+ */
+
+const enc = new TextEncoder()
+const dec = new TextDecoder()
+
+export const ITERACOES_PBKDF2 = 600_000
+
+export interface ChaveEmbrulhada {
+  versao: 1
+  iteracoes: number
+  sal: string
+  iv: string
+  ct: string
+}
+
+export interface Envelope {
+  id: string
+  hlc: string
+  iv: string
+  ct: string
+}
+
+export function bytesAleatorios(n: number): Uint8Array<ArrayBuffer> {
+  return crypto.getRandomValues(new Uint8Array(n))
+}
+
+export function gerarChaveCofre(): Uint8Array<ArrayBuffer> {
+  return bytesAleatorios(32)
+}
+
+export async function importarChaveAes(bruta: Uint8Array<ArrayBuffer>): Promise<CryptoKey> {
+  return crypto.subtle.importKey('raw', bruta, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt'])
+}
+
+async function chaveDaSenha(senha: string, sal: Uint8Array<ArrayBuffer>, iteracoes: number): Promise<CryptoKey> {
+  const base = await crypto.subtle.importKey('raw', enc.encode(senha), 'PBKDF2', false, ['deriveKey'])
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: iteracoes }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+}
+
+export async function embrulharChave(bruta: Uint8Array<ArrayBuffer>, senha: string, iteracoes = ITERACOES_PBKDF2): Promise<ChaveEmbrulhada> {
+  const sal = bytesAleatorios(16)
+  const iv = bytesAleatorios(12)
+  const kek = await chaveDaSenha(senha, sal, iteracoes)
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, kek, bruta))
+  return { versao: 1, iteracoes, sal: paraBase64Url(sal), iv: paraBase64Url(iv), ct: paraBase64Url(ct) }
+}
+
+export class SenhaIncorreta extends Error {
+  constructor() {
+    super('Senha incorreta')
+  }
+}
+
+export async function desembrulharChave(e: ChaveEmbrulhada, senha: string): Promise<Uint8Array<ArrayBuffer>> {
+  const kek = await chaveDaSenha(senha, deBase64Url(e.sal), e.iteracoes)
+  try {
+    return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deBase64Url(e.iv) }, kek, deBase64Url(e.ct)))
+  } catch {
+    throw new SenhaIncorreta()
+  }
+}
+
+const aad = (id: string, hlc: string) => enc.encode(`${id}|${hlc}`)
+
+export async function cifrar(chave: CryptoKey, id: string, hlc: string, conteudo: unknown): Promise<Envelope> {
+  const iv = bytesAleatorios(12)
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aad(id, hlc) }, chave, enc.encode(JSON.stringify(conteudo))))
+  return { id, hlc, iv: paraBase64Url(iv), ct: paraBase64Url(ct) }
+}
+
+export async function decifrar<T = unknown>(chave: CryptoKey, e: Envelope): Promise<T> {
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deBase64Url(e.iv), additionalData: aad(e.id, e.hlc) }, chave, deBase64Url(e.ct))
+  return JSON.parse(dec.decode(pt)) as T
+}
+
+export interface IdentidadeRelay {
+  cofreId: string
+  token: string
+}
+
+export async function identidadeRelay(bruta: Uint8Array<ArrayBuffer>): Promise<IdentidadeRelay> {
+  const base = await crypto.subtle.importKey('raw', bruta, 'HKDF', false, ['deriveBits'])
+  const derivar = async (info: string) =>
+    new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: enc.encode(info) }, base, 128))
+  return { cofreId: paraBase64Url(await derivar('anotador/relay/cofre-id')), token: paraBase64Url(await derivar('anotador/relay/token')) }
+}

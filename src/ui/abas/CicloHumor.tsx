@@ -1,0 +1,288 @@
+import { useState } from 'react'
+import { estadoAtual, ROTULO_FASE, segmentosDeFase } from '../../domain/ciclo'
+import { diferencaDias, hojeLocal, somarDias } from '../../domain/datas'
+import { mediasPorFase } from '../../domain/humor'
+import { analisarPreMenstrual, DIMENSOES, ROTULO_DIMENSAO } from '../../domain/premenstrual'
+import type { Nivel, Paciente, RegistroDiario } from '../../domain/tipos'
+import { Campo, Dia, Secao, Vazio } from '../comum'
+import { useCofre, useRegistros } from '../contexto'
+import { FaixaCiclo } from '../graficos/FaixaCiclo'
+import { GraficoHumor } from '../graficos/GraficoHumor'
+
+const NIVEIS: { v: Nivel; r: string }[] = [
+  { v: 0, r: 'Nada' },
+  { v: 1, r: 'Leve' },
+  { v: 2, r: 'Moderado' },
+  { v: 3, r: 'Grave' },
+]
+
+function SeletorNivel({ nome, rotulo, valor }: { nome: string; rotulo: string; valor?: Nivel }) {
+  return (
+    <fieldset className="seletor-nivel">
+      <legend>{rotulo}</legend>
+      {NIVEIS.map((n) => (
+        <label key={n.v}>
+          <input type="radio" name={nome} value={n.v} defaultChecked={valor === n.v} />
+          <span>{n.r}</span>
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
+const fmt = (v: number | null, casas = 1) => (v === null ? '—' : v.toFixed(casas).replace('.', ','))
+
+export function CicloHumor({ pacienteId, paciente }: { pacienteId: string; paciente: Paciente }) {
+  const cofre = useCofre()
+  const menstruacoes = useRegistros('menstruacao', pacienteId)
+  const diario = useRegistros('diario', pacienteId)
+  const medicacoes = useRegistros('medicacao', pacienteId)
+  const hoje = hojeLocal()
+  const [dias, setDias] = useState(60)
+  const [dataRegistro, setDataRegistro] = useState(hoje)
+
+  const ms = menstruacoes.map((m) => m.dados)
+  const regs = diario.map((d) => d.dados)
+  const estado = paciente.acompanharCiclo ? estadoAtual(ms, hoje, paciente.situacaoReprodutiva) : null
+  const existente = diario.find((d) => d.dados.data === dataRegistro)
+  const inicios = [...menstruacoes].sort((a, b) => (a.dados.inicio < b.dados.inicio ? 1 : -1))
+  const pm = paciente.acompanharCiclo ? analisarPreMenstrual(ms, regs) : null
+  const medias = paciente.acompanharCiclo ? mediasPorFase(regs, segmentosDeFase(ms, somarDias(hoje, -365), hoje)) : []
+
+  return (
+    <div>
+      {paciente.acompanharCiclo && (
+        <Secao titulo="Ciclo menstrual">
+          {estado?.tipo === 'ativo' && <FaixaCiclo estado={estado} />}
+          {estado?.tipo === 'sem-dados' && <Vazio>Registre o início da última menstruação para ver a fase atual.</Vazio>}
+          {estado?.tipo === 'nao-se-aplica' && <Vazio>{estado.motivo}</Vazio>}
+
+          <form
+            className="linha-form"
+            onSubmit={async (e) => {
+              e.preventDefault()
+              const form = e.currentTarget
+              const d = new FormData(form)
+              const inicio = String(d.get('inicio'))
+              const fim = String(d.get('fim') ?? '') || undefined
+              if (fim && fim < inicio) return alert('O fim não pode ser antes do início.')
+              await cofre.salvar({ tipo: 'menstruacao', pacienteId, inicio, fim, fonte: (d.get('fonte') as 'sessao' | 'diario') ?? 'sessao' })
+              form.reset()
+            }}
+          >
+            <Campo rotulo="Início da menstruação">
+              <input type="date" name="inicio" max={hoje} defaultValue={hoje} required />
+            </Campo>
+            <Campo rotulo="Fim (opcional)">
+              <input type="date" name="fim" max={hoje} />
+            </Campo>
+            <Campo rotulo="Fonte">
+              <select name="fonte" defaultValue="sessao">
+                <option value="sessao">Relato na sessão</option>
+                <option value="diario">Diário da paciente</option>
+              </select>
+            </Campo>
+            <button className="botao">Registrar</button>
+          </form>
+
+          {inicios.length > 0 && (
+            <details className="historico">
+              <summary>Histórico ({inicios.length} registros)</summary>
+              <ul className="lista-simples">
+                {inicios.map((m, k) => {
+                  const anterior = inicios[k + 1]
+                  const duracao = anterior ? diferencaDias(m.dados.inicio, anterior.dados.inicio) : null
+                  return (
+                    <li key={m.id}>
+                      <Dia dia={m.dados.inicio} />
+                      {m.dados.fim && (
+                        <>
+                          {' '}a <Dia dia={m.dados.fim} />
+                        </>
+                      )}
+                      {duracao !== null && <span className="txt-fraco"> · ciclo anterior de {duracao} dias</span>}{' '}
+                      <button className="botao-link" onClick={() => confirm('Excluir este registro?') && cofre.excluir(m.id)}>
+                        Excluir
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </details>
+          )}
+        </Secao>
+      )}
+
+      <Secao
+        titulo="Humor, sono e fases"
+        acao={
+          <select value={dias} onChange={(e) => setDias(Number(e.target.value))} aria-label="Período do gráfico">
+            <option value={30}>30 dias</option>
+            <option value={60}>60 dias</option>
+            <option value={90}>90 dias</option>
+            <option value={180}>180 dias</option>
+          </select>
+        }
+      >
+        <GraficoHumor registros={regs} menstruacoes={ms} medicacoes={medicacoes.map((m) => m.dados)} hoje={hoje} dias={dias} mostrarCiclo={paciente.acompanharCiclo} />
+      </Secao>
+
+      <Secao titulo="Registro do dia">
+        <form
+          key={dataRegistro + (existente?.hlc ?? '')}
+          className="cartao"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            const d = new FormData(e.currentTarget)
+            const nivel = (k: string) => (d.get(k) === null ? undefined : (Number(d.get(k)) as Nivel))
+            const registro: RegistroDiario = {
+              tipo: 'diario',
+              pacienteId,
+              data: dataRegistro,
+              elevado: nivel('elevado'),
+              deprimido: nivel('deprimido'),
+              irritavel: nivel('irritavel'),
+              ansioso: nivel('ansioso'),
+              energia: nivel('energia'),
+              horasSono: d.get('horasSono') ? Number(d.get('horasSono')) : undefined,
+              deitar: String(d.get('deitar') ?? '') || undefined,
+              levantar: String(d.get('levantar') ?? '') || undefined,
+              adesao: (String(d.get('adesao') ?? '') || undefined) as RegistroDiario['adesao'],
+              alcool: d.get('alcool') === 'on' || undefined,
+              drogas: d.get('drogas') === 'on' || undefined,
+              nota: String(d.get('nota') ?? '').trim() || undefined,
+              fonte: d.get('fonte') === 'paciente' ? 'paciente' : 'retrospectivo',
+            }
+            await cofre.salvar(registro, existente?.id)
+          }}
+        >
+          <div className="linha">
+            <Campo rotulo="Dia">
+              <input type="date" value={dataRegistro} max={hoje} onChange={(e) => e.target.value && setDataRegistro(e.target.value)} />
+            </Campo>
+            <Campo rotulo="Fonte">
+              <select name="fonte" defaultValue={existente?.dados.fonte ?? 'retrospectivo'}>
+                <option value="retrospectivo">Relato na sessão</option>
+                <option value="paciente">Registro da própria paciente</option>
+              </select>
+            </Campo>
+          </div>
+          {existente && <p className="txt-fraco nota">Já existe registro neste dia: salvar substitui.</p>}
+          <div className="grade-niveis">
+            <SeletorNivel nome="elevado" rotulo="Humor elevado (mais alto do dia)" valor={existente?.dados.elevado} />
+            <SeletorNivel nome="deprimido" rotulo="Humor deprimido (mais baixo do dia)" valor={existente?.dados.deprimido} />
+            <SeletorNivel nome="irritavel" rotulo="Irritabilidade" valor={existente?.dados.irritavel} />
+            <SeletorNivel nome="ansioso" rotulo="Ansiedade" valor={existente?.dados.ansioso} />
+            <SeletorNivel nome="energia" rotulo="Energia" valor={existente?.dados.energia} />
+          </div>
+          <div className="linha">
+            <Campo rotulo="Horas de sono">
+              <input type="number" name="horasSono" min={0} max={24} step={0.5} defaultValue={existente?.dados.horasSono} />
+            </Campo>
+            <Campo rotulo="Deitou">
+              <input type="time" name="deitar" defaultValue={existente?.dados.deitar} />
+            </Campo>
+            <Campo rotulo="Levantou">
+              <input type="time" name="levantar" defaultValue={existente?.dados.levantar} />
+            </Campo>
+            <Campo rotulo="Medicação">
+              <select name="adesao" defaultValue={existente?.dados.adesao ?? ''}>
+                <option value="">Não informado</option>
+                <option value="total">Tomou tudo</option>
+                <option value="parcial">Tomou parte</option>
+                <option value="nenhuma">Não tomou</option>
+              </select>
+            </Campo>
+          </div>
+          <div className="linha">
+            <label className="opcao">
+              <input type="checkbox" name="alcool" defaultChecked={existente?.dados.alcool} /> Álcool
+            </label>
+            <label className="opcao">
+              <input type="checkbox" name="drogas" defaultChecked={existente?.dados.drogas} /> Outras drogas
+            </label>
+          </div>
+          <Campo rotulo="Nota">
+            <input name="nota" defaultValue={existente?.dados.nota} />
+          </Campo>
+          <div className="acoes">
+            <button className="botao">Salvar registro</button>
+          </div>
+        </form>
+      </Secao>
+
+      {paciente.acompanharCiclo && medias.length > 0 && (
+        <Secao titulo="Médias por fase (últimos 12 meses)">
+          <div className="tabela-rolagem">
+            <table className="tabela">
+              <thead>
+                <tr>
+                  <th>Fase</th>
+                  <th>Dias</th>
+                  <th>Deprimido</th>
+                  <th>Elevado</th>
+                  <th>Irritab.</th>
+                  <th>Ansied.</th>
+                  <th>Sono (h)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {medias.map((m) => (
+                  <tr key={m.fase}>
+                    <td>
+                      <span className={`amostra fase-${m.fase}`} /> {ROTULO_FASE[m.fase]}
+                    </td>
+                    <td>{m.dias}</td>
+                    <td>{fmt(m.deprimido)}</td>
+                    <td>{fmt(m.elevado)}</td>
+                    <td>{fmt(m.irritavel)}</td>
+                    <td>{fmt(m.ansioso)}</td>
+                    <td>{fmt(m.horasSono)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Secao>
+      )}
+
+      {pm && pm.ciclos.length > 0 && (
+        <Secao titulo="Semana pré-menstrual × pós-menstrual (adaptado do C-PASS)">
+          <p className="txt-fraco nota">
+            Compara os dias −7 a −1 antes de cada menstruação com os dias 4 a 10 do ciclo seguinte. Um ciclo conta como alterado quando alguma dimensão sobe 30% da
+            escala, chega a moderado antes e fica em leve ou menos depois. {pm.ciclosAvaliaveis} de {pm.ciclos.length} ciclos têm registros suficientes.
+          </p>
+          <div className="tabela-rolagem">
+            <table className="tabela">
+              <thead>
+                <tr>
+                  <th>Ciclo</th>
+                  {DIMENSOES.map((d) => (
+                    <th key={d}>{ROTULO_DIMENSAO[d]}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {[...pm.ciclos].reverse().map((c) => (
+                  <tr key={c.inicioCiclo} className={c.alterado ? 'linha-destaque' : undefined}>
+                    <td>
+                      <Dia dia={c.inicioCiclo} />
+                    </td>
+                    {DIMENSOES.map((d) => {
+                      const r = c.dimensoes[d]
+                      return (
+                        <td key={d}>
+                          {r.dadosSuficientes ? `${fmt(r.mediaPre)} → ${fmt(r.mediaPos)}${r.alterado ? ' ▲' : ''}` : <span className="txt-fraco">poucos dados</span>}
+                        </td>
+                      )
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Secao>
+      )}
+    </div>
+  )
+}
