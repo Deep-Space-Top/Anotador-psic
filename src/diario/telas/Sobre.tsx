@@ -10,6 +10,7 @@ import { AvisoCrise } from '../componentes'
 import { baixar, quando } from '../util'
 import { Termo } from './BoasVindas'
 import { Instalar } from './Instalar'
+import { URL_CODIGO, URL_LICENCA } from '../../ui/Sobre'
 
 export function Sobre({ diario, conviteNovo, aoDescartarConvite, aoSair }: { diario: Diario; conviteNovo: DadosConvite | null; aoDescartarConvite: () => void; aoSair: () => void }) {
   const c = diario.config
@@ -132,6 +133,21 @@ export function Sobre({ diario, conviteNovo, aoDescartarConvite, aoSair }: { dia
         <button type="button" className="d-botao-perigo" onClick={() => void sair('Sair do diário? O envio para e os registros deste celular serão apagados.')}>
           Sair do diário
         </button>
+      </section>
+
+      <section className="d-cartao" aria-label="Sobre este app">
+        <h2>Sobre este app</h2>
+        <p className="d-fraco">
+          Software livre, licença{' '}
+          <a href={URL_LICENCA} target="_blank" rel="noopener noreferrer">
+            GNU AGPL versão 3 ou posterior
+          </a>
+          , sem garantia de qualquer tipo.{' '}
+          <a href={URL_CODIGO} target="_blank" rel="noopener noreferrer">
+            Código-fonte
+          </a>
+          .
+        </p>
       </section>
 
       <AvisoCrise />
