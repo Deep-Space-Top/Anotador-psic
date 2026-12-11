@@ -74,18 +74,33 @@ export function linkDoConvite(c: Convite): string {
   })
 }
 
-/** Encerra o convite: apaga a caixa no relay (se ainda existir) e marca como encerrado no cofre. */
+/**
+ * Encerra o convite: antes, busca o que a paciente mandou desde a última busca (senão esses dias se
+ * perdem com a caixa); depois apaga a caixa no relay (se ainda existir) e marca como encerrado no cofre.
+ */
 export async function encerrarConvite(cofre: Cofre, item: Item<Convite>, buscar?: typeof fetch): Promise<void> {
   const { caixaId } = await identidadeCaixa(item.dados.segredo)
+  if (item.dados.status === 'ativo') {
+    const r: ResultadoDiarios = { recebidos: 0, ilegiveis: 0, semCaixa: [], relogioAtrasado: [] }
+    await receberConvite(cofre, item, r, buscar)
+    if (r.relogioAtrasado.length) throw new Error(AVISO_RELOGIO)
+    // A caixa já não existia: receberConvite marcou o convite como encerrado.
+    if (r.semCaixa.length) return
+  }
   try {
     await new ClienteCaixa(item.dados.relay, caixaId, item.dados.leitura, buscar).encerrar()
   } catch (e) {
     if (!caixaEncerrada(e)) throw e
   }
-  await cofre.salvar({ ...item.dados, status: 'encerrado', encerradoEm: new Date().toISOString() }, item.id)
+  const atual = cofre.obter(item.id, 'convite')?.dados ?? item.dados
+  await cofre.salvar({ ...atual, status: 'encerrado', encerradoEm: new Date().toISOString() }, item.id)
   await cofre.arm.gravarMeta(metaCursor(caixaId), 0)
   await cofre.arm.gravarMeta(metaImportado(caixaId), 0)
 }
+
+/** Mensagem quando chegam registros com horário à frente do relógio deste aparelho. */
+export const AVISO_RELOGIO =
+  'Chegaram registros do diário com data à frente do relógio deste computador. Confira a data e a hora do computador; os registros ficam guardados no servidor até lá.'
 
 export interface ResultadoDiarios {
   /** Dias novos ou alterados que entraram no prontuário. */
@@ -93,6 +108,8 @@ export interface ResultadoDiarios {
   ilegiveis: number
   /** Convites cuja caixa não existe mais no relay (encerrados em outro aparelho, por exemplo). */
   semCaixa: string[]
+  /** Convites com registros adiados porque o relógio deste aparelho está atrasado (nada se perde). */
+  relogioAtrasado: string[]
 }
 
 /** Aplica no cofre o que veio de uma caixa. Devolve quantos dias mudaram. */
@@ -105,8 +122,9 @@ export async function importarDaCaixa(cofre: Cofre, conviteId: string, itens: { 
   const convite = { ...item.dados }
   const agora = Date.now()
   for (const { env, conteudo } of itens) {
-    // Horário mais de 1 dia no futuro: forjado (ou celular com a data errada). Entraria e venceria
-    // qualquer versão verdadeira do mesmo dia depois dele. O relay já recusa; aqui é a segunda barreira.
+    // Horário mais de 1 dia à frente deste relógio: forjado, ou o relógio daqui está atrasado. Entraria e
+    // venceria qualquer versão verdadeira do mesmo dia depois dele. Fica de fora; receberConvite não
+    // avança o cursor, então não se perde.
     if (hlcNoFuturo(env.hlc, agora)) continue
     // Sem o id do celular conta como suspeito: o diário sempre manda. O dia entra mesmo assim, com o aviso.
     const aparelho = typeof conteudo.aparelho === 'string' && conteudo.aparelho ? conteudo.aparelho : APARELHO_SEM_ID
@@ -170,43 +188,52 @@ export function receberDiarios(cofre: Cofre, buscar?: typeof fetch): Promise<Res
 const emAndamento = new WeakMap<Cofre, Promise<ResultadoDiarios>>()
 
 async function receberAgora(cofre: Cofre, buscar?: typeof fetch): Promise<ResultadoDiarios> {
-  const resultado: ResultadoDiarios = { recebidos: 0, ilegiveis: 0, semCaixa: [] }
+  const resultado: ResultadoDiarios = { recebidos: 0, ilegiveis: 0, semCaixa: [], relogioAtrasado: [] }
   const ativos = cofre.listar('convite').filter((c) => c.dados.status === 'ativo')
-  for (const item of ativos) {
-    const { caixaId } = await identidadeCaixa(item.dados.segredo)
-    const cliente = new ClienteCaixa(item.dados.relay, caixaId, item.dados.leitura, buscar)
-    try {
-      const importado = (await cofre.arm.lerMeta<number>(metaImportado(caixaId))) ?? 0
-      if (importado > 0 && (await cofre.pendentes()).length === 0) {
-        await cliente.confirmar(importado)
-        await cofre.arm.gravarMeta(metaImportado(caixaId), 0)
-      }
-      const privada = await importarPrivada(item.dados.chavePrivada)
-      let cursor = (await cofre.arm.lerMeta<number>(metaCursor(caixaId))) ?? 0
-      for (;;) {
-        const pagina = await cliente.receber(cursor)
-        const itens: { env: Envelope; conteudo: ConteudoCaixa }[] = []
-        for (const env of pagina.envelopes) {
-          try {
-            itens.push({ env, conteudo: await decifrarDoConvite<ConteudoCaixa>(privada, caixaId, env) })
-          } catch {
-            resultado.ilegiveis++
-          }
-        }
-        resultado.recebidos += await importarDaCaixa(cofre, item.id, itens)
-        cursor = pagina.cursor
-        if (!pagina.maisDados) break
-      }
-      await cofre.arm.gravarMeta(metaCursor(caixaId), cursor)
-      if (cursor > 0) await cofre.arm.gravarMeta(metaImportado(caixaId), cursor)
-    } catch (e) {
-      if (!caixaEncerrada(e)) throw e
-      resultado.semCaixa.push(item.id)
-      // A caixa sumiu (encerrada em outro aparelho, mesmo que uma gravação concorrente tenha trazido o
-      // convite de volta como "ativo"): marca como encerrado, como o app da paciente já faz ao receber 410.
-      const atual = cofre.obter(item.id, 'convite')
-      if (atual?.dados.status === 'ativo') await cofre.salvar({ ...atual.dados, status: 'encerrado', encerradoEm: new Date().toISOString() }, item.id)
-    }
-  }
+  for (const item of ativos) await receberConvite(cofre, item, resultado, buscar)
   return resultado
+}
+
+async function receberConvite(cofre: Cofre, item: Item<Convite>, resultado: ResultadoDiarios, buscar?: typeof fetch): Promise<void> {
+  const { caixaId } = await identidadeCaixa(item.dados.segredo)
+  const cliente = new ClienteCaixa(item.dados.relay, caixaId, item.dados.leitura, buscar)
+  try {
+    const importado = (await cofre.arm.lerMeta<number>(metaImportado(caixaId))) ?? 0
+    if (importado > 0 && (await cofre.pendentes()).length === 0) {
+      await cliente.confirmar(importado)
+      await cofre.arm.gravarMeta(metaImportado(caixaId), 0)
+    }
+    const privada = await importarPrivada(item.dados.chavePrivada)
+    let cursor = (await cofre.arm.lerMeta<number>(metaCursor(caixaId))) ?? 0
+    for (;;) {
+      const pagina = await cliente.receber(cursor)
+      const itens: { env: Envelope; conteudo: ConteudoCaixa }[] = []
+      for (const env of pagina.envelopes) {
+        try {
+          itens.push({ env, conteudo: await decifrarDoConvite<ConteudoCaixa>(privada, caixaId, env) })
+        } catch {
+          resultado.ilegiveis++
+        }
+      }
+      resultado.recebidos += await importarDaCaixa(cofre, item.id, itens)
+      // Registro à frente do relógio deste aparelho (o relay já conferiu pelo relógio dele): o relógio
+      // daqui está atrasado. importarDaCaixa deixou esses de fora; o cursor não avança nem a caixa é
+      // limpa, e eles entram na próxima busca depois que o relógio for acertado.
+      if (pagina.envelopes.some((env) => hlcNoFuturo(env.hlc))) {
+        resultado.relogioAtrasado.push(item.id)
+        return
+      }
+      cursor = pagina.cursor
+      if (!pagina.maisDados) break
+    }
+    await cofre.arm.gravarMeta(metaCursor(caixaId), cursor)
+    if (cursor > 0) await cofre.arm.gravarMeta(metaImportado(caixaId), cursor)
+  } catch (e) {
+    if (!caixaEncerrada(e)) throw e
+    resultado.semCaixa.push(item.id)
+    // A caixa sumiu (encerrada em outro aparelho, mesmo que uma gravação concorrente tenha trazido o
+    // convite de volta como "ativo"): marca como encerrado, como o app da paciente já faz ao receber 410.
+    const atual = cofre.obter(item.id, 'convite')
+    if (atual?.dados.status === 'ativo') await cofre.salvar({ ...atual.dados, status: 'encerrado', encerradoEm: new Date().toISOString() }, item.id)
+  }
 }

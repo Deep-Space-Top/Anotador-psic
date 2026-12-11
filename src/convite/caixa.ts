@@ -19,8 +19,11 @@ export class ErroCaixa extends Error {
   }
 }
 
-/** A caixa não existe mais: o convite foi encerrado (ou nunca foi criado). */
-export const caixaEncerrada = (e: unknown) => e instanceof ErroCaixa && (e.status === 410 || e.status === 404)
+/**
+ * A caixa não existe mais: o convite foi encerrado (ou nunca foi criado). Só o 410, que o relay usa para
+ * isso; um 404 vem de proxy, endereço errado ou implantação e não pode encerrar o diário de vez.
+ */
+export const caixaEncerrada = (e: unknown) => e instanceof ErroCaixa && e.status === 410
 
 export class ClienteCaixa {
   private readonly base: string

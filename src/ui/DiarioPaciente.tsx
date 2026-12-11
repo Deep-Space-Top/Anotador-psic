@@ -10,7 +10,7 @@ import { MODULOS, ROTULO_SANGRAMENTO, SINTOMAS_CICLO, type Modulo } from '../con
 import { diferencaDias, formatarDia, hojeLocal } from '../domain/datas'
 import { preenchidoDepois, situacaoAparelhos } from '../domain/diarioPaciente'
 import type { Convite, Paciente, RegistroDiario } from '../domain/tipos'
-import { conviteAtivo, criarConvite, encerrarConvite, linkDoConvite, receberDiarios } from '../sync/caixas'
+import { AVISO_RELOGIO, conviteAtivo, criarConvite, encerrarConvite, linkDoConvite, receberDiarios } from '../sync/caixas'
 import { enderecoPublicoPadrao } from '../sync/descoberta'
 import { useCofre, useRegistros, useVersaoCofre } from './contexto'
 import { ir } from './rotas'
@@ -349,7 +349,8 @@ function ConviteAtivo({ item }: { item: Item<Convite> }) {
             setMensagem(null)
             try {
               const r = await receberDiarios(cofre)
-              setMensagem(r.recebidos ? `${r.recebidos} ${r.recebidos === 1 ? 'dia novo ou alterado' : 'dias novos ou alterados'}.` : 'Nada novo.')
+              const resumo = r.recebidos ? `${r.recebidos} ${r.recebidos === 1 ? 'dia novo ou alterado' : 'dias novos ou alterados'}.` : 'Nada novo.'
+              setMensagem(r.relogioAtrasado.length ? `${resumo} ${AVISO_RELOGIO}` : resumo)
             } catch (x) {
               setMensagem(`Não deu para buscar agora: ${x instanceof Error ? x.message : String(x)}`)
             } finally {
@@ -367,7 +368,7 @@ function ConviteAtivo({ item }: { item: Item<Convite> }) {
             try {
               await encerrarConvite(cofre, item)
             } catch (x) {
-              setMensagem(`Não deu para encerrar no servidor: ${x instanceof Error ? x.message : String(x)}`)
+              setMensagem(`Não deu para encerrar agora: ${x instanceof Error ? x.message : String(x)}`)
             }
           }}
         >

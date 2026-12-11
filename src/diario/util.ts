@@ -11,6 +11,15 @@ export function podeEditar(dia: DiaISO, hoje = hojeLocal()): boolean {
   return d >= 0 && d <= DIAS_EDITAVEIS
 }
 
+/**
+ * Dia que a tela "Hoje" deve mostrar quando a data do aparelho muda com o diário aberto (passou da
+ * meia-noite com o app em segundo plano). Quem estava no dia de hoje, sem nada por salvar, vai para o
+ * dia novo; um rascunho por salvar fica onde está (o rótulo passa a dizer "Ontem").
+ */
+export function diaAoVirar(data: DiaISO, hojeAntes: DiaISO, hojeAgora: DiaISO, sujo: boolean): DiaISO {
+  return hojeAgora !== hojeAntes && data === hojeAntes && !sujo ? hojeAgora : data
+}
+
 const noMeioDoDia = (dia: DiaISO) => new Date(`${dia}T12:00:00`)
 
 /** "qua., 10 de dez." */

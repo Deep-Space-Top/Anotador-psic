@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'fake-indexeddb/auto'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -12,7 +12,7 @@ import { criarRelay } from '../../relay/server.mjs'
 import { ArmazenamentoIndexedDB } from '../cofre/armazenamento'
 import { Cofre } from '../cofre/cofre'
 import { lerLinkConvite } from '../convite/link'
-import { ClienteCaixa } from '../convite/caixa'
+import { caixaEncerrada, ClienteCaixa, ErroCaixa } from '../convite/caixa'
 import { identidadeCaixa } from '../convite/cripto'
 import { chaveIdDoDia } from '../domain/diarioPaciente'
 import type { Paciente } from '../domain/tipos'
@@ -20,6 +20,7 @@ import { configurarRelay, sincronizar } from '../sync/sincronizar'
 import { conviteAtivo, criarConvite, encerrarConvite, linkDoConvite, receberDiarios } from '../sync/caixas'
 import { VERSAO_TERMO } from '../convite/termo'
 import { Aparelho, diasParaCsv, ErroPin } from './nucleo'
+import { diaAoVirar } from './util'
 
 const externo = process.env.RELAY_EXTERNO
 let servidor: Server | undefined
@@ -155,6 +156,46 @@ describe('diário da paciente de ponta a ponta', () => {
     expect(await diario.encerrado()).toBe(true)
   })
 
+  it('encerrar o convite busca antes os dias que a paciente mandou depois da última busca', async () => {
+    const { cofre, pacienteId, dados, aparelho, convite } = await cenario()
+    const diario = await aparelho.aceitar(dados, null)
+    await diario.salvarDia({ data: '2026-12-06', deprimido: 2 })
+    await diario.enviar()
+    await encerrarConvite(cofre, convite)
+    expect(cofre.obter(convite.id, 'convite')?.dados.status).toBe('encerrado')
+    expect(cofre.obter(await cofre.idDeterministico(chaveIdDoDia(pacienteId, '2026-12-06')), 'diario')?.dados.deprimido).toBe(2)
+  })
+
+  it('só o 410 conta como convite encerrado; um 404 de proxy não encerra nada', async () => {
+    expect(caixaEncerrada(new ErroCaixa(410, 'x'))).toBe(true)
+    expect(caixaEncerrada(new ErroCaixa(404, 'x'))).toBe(false)
+    const { cofre, convite } = await cenario()
+    const buscar: typeof fetch = async () => new Response('{"erro":"Rota não encontrada"}', { status: 404 })
+    await expect(receberDiarios(cofre, buscar)).rejects.toBeInstanceOf(ErroCaixa)
+    expect(cofre.obter(convite.id, 'convite')?.dados.status).toBe('ativo')
+  })
+
+  it('com o relógio do computador atrasado, os dias esperam no servidor em vez de sumir', async () => {
+    const { cofre, pacienteId, dados, aparelho } = await cenario()
+    const diario = await aparelho.aceitar(dados, null)
+    await diario.salvarDia({ data: '2026-12-09', ansioso: 3 })
+    await diario.enviar()
+    await sincronizar(cofre)
+    const real = Date.now()
+    const relogio = vi.spyOn(Date, 'now').mockReturnValue(real - 3 * 24 * 3600_000)
+    try {
+      for (let i = 0; i < 2; i++) {
+        const r = await receberDiarios(cofre)
+        expect(r.recebidos).toBe(0)
+        expect(r.relogioAtrasado).toHaveLength(1)
+      }
+    } finally {
+      relogio.mockRestore()
+    }
+    expect((await receberDiarios(cofre)).recebidos).toBe(1)
+    expect(cofre.obter(await cofre.idDeterministico(chaveIdDoDia(pacienteId, '2026-12-09')), 'diario')?.dados.ansioso).toBe(3)
+  })
+
   it('a saída da paciente chega ao prontuário e apaga o aparelho', async () => {
     const { cofre, dados, aparelho, convite } = await cenario()
     const diario = await aparelho.aceitar(dados, null)
@@ -189,6 +230,17 @@ describe('diário da paciente de ponta a ponta', () => {
     online = true
     expect(await diario.enviar()).toBe('enviado')
     expect((await receberDiarios(cofre)).recebidos).toBe(1)
+  })
+})
+
+describe('diário aberto de um dia para o outro', () => {
+  it('quem estava em "hoje" sem nada por salvar vai para o dia novo', () => {
+    expect(diaAoVirar('2026-12-10', '2026-12-10', '2026-12-11', false)).toBe('2026-12-11')
+  })
+  it('rascunho por salvar, outro dia aberto ou a mesma data: fica onde está', () => {
+    expect(diaAoVirar('2026-12-10', '2026-12-10', '2026-12-11', true)).toBe('2026-12-10')
+    expect(diaAoVirar('2026-12-08', '2026-12-10', '2026-12-11', false)).toBe('2026-12-08')
+    expect(diaAoVirar('2026-12-10', '2026-12-10', '2026-12-10', false)).toBe('2026-12-10')
   })
 })
 
