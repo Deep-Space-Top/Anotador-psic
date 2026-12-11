@@ -28,52 +28,97 @@ Feito para psicólogas e psiquiatras que acompanham oscilações de humor ligada
 - **Aparência e acessibilidade:** tamanho do texto, fonte mais legível, tema claro ou escuro, contraste alto e cores para daltonismo.
 - **Paciente de exemplo:** uma paciente fictícia com 4 meses de registros, para conhecer o app sem digitar nada.
 
+### Telas
+
+Com a paciente de exemplo (dados fictícios).
+
+![Para esta sessão: risco, última sessão, próxima consulta e pendências ao abrir a paciente](docs/img/resumo.png)
+
+![Agenda da semana: horário fixo, sessão passada sem registro e lembrete pelo WhatsApp](docs/img/agenda.png)
+
+![Pagamentos: a receber, recebido, combinado e sessões não pagas](docs/img/pagamentos.png)
+
 ## Instalação
 
-O Anotador é um site que se instala como app. Em todos os aparelhos o caminho é o mesmo: abrir o endereço do app no navegador e escolher **Instalar** ou **Adicionar à Tela de Início**. Não precisa de loja, conta nem pagamento.
+### Qual jeito é o seu
 
-**Qual endereço?** O de quem publicou o app (veja [Usar em mais de um aparelho](#usar-em-mais-de-um-aparelho-sincronização)). Para só experimentar no computador, sem publicar nada, use o passo a passo de [Testar no computador](#testar-no-computador-sem-publicar-nada).
+| Você quer | Faça assim |
+| --- | --- |
+| Usar só no computador | [Baixe o instalador](#no-computador-pelo-instalador) (Windows, Mac ou Linux). Não precisa de mais nada. |
+| Usar no celular, no celular e no computador, ou com o diário da paciente | Primeiro [publique o app](#publicar-o-app-e-usar-em-mais-de-um-aparelho-sincronização) (uns 15 minutos, grátis). Depois [instale pelo navegador](#no-celular-e-no-tablet) com o endereço que ganhou. |
+| Só experimentar, sem instalar | [Teste no computador](#testar-no-computador-sem-publicar-nada) com a paciente de exemplo. |
 
-### iPhone e iPad
+Não precisa de loja, conta no app nem pagamento.
+
+### O que é o "endereço do app"
+
+O Anotador não tem um site oficial onde todo mundo entra. Ele é um programa livre: cada profissional (ou alguém de confiança dela) publica a **própria cópia** na internet, e essa cópia ganha um endereço, parecido com `https://anotador.seunome.workers.dev`. É esse endereço que você abre no navegador do celular ou do computador para instalar o app.
+
+- **Ainda não tem um endereço?** Siga o [passo a passo da Cloudflare](#opção-1-cloudflare-grátis-recomendado). No fim, a Cloudflare mostra o endereço.
+- **Já publicou e esqueceu o endereço?** No painel da Cloudflare, abra **Workers & Pages** → **anotador**. O endereço que termina em `.workers.dev` aparece na página do projeto.
+- **Outra pessoa publicou para você?** Peça o endereço a ela. Leia antes a parte de [LGPD](#proteção-de-dados-e-lgpd): quem publica passa a ver alguns dados técnicos (IP e horários, nunca o conteúdo).
+
+Os dados ficam sempre cifrados no seu aparelho. O endereço só serve para baixar o app e, se você usar, para sincronizar.
+
+### No computador, pelo instalador
+
+O programa de desktop funciona sozinho no computador, sem endereço e sem internet.
+
+1. Abra a página [Releases](https://github.com/Deep-Space-Top/Anotador-psic/releases) e clique na versão mais nova.
+2. Em **Assets**, baixe o arquivo do seu sistema:
+
+   | Sistema | Arquivo |
+   | --- | --- |
+   | Windows | o que termina em `-setup.exe` (ou o `.msi`) |
+   | Mac (Intel ou Apple) | o que termina em `.dmg` |
+   | Ubuntu, Debian, Mint, Pop!_OS | o que termina em `.deb` |
+   | Fedora | o que termina em `.rpm` |
+   | Qualquer Linux | o que termina em `.AppImage` |
+
+3. Abra o arquivo e siga o instalador. Como o programa ainda não tem assinatura digital paga, o sistema avisa na primeira vez:
+   - **Windows:** no aviso azul do SmartScreen, clique em **Mais informações** → **Executar assim mesmo**.
+   - **Mac:** arraste o Anotador para **Aplicativos** e abra. Se o Mac bloquear, vá em **Ajustes do Sistema** → **Privacidade e Segurança** e clique em **Abrir Mesmo Assim**. Se ele disser que o app está danificado, abra o **Terminal** e rode `xattr -dr com.apple.quarantine /Applications/Anotador.app`.
+   - **Linux:** no terminal, dentro da pasta onde baixou:
+
+     ```bash
+     # Ubuntu, Debian, Mint, Pop!_OS
+     sudo apt install ./Anotador_*_amd64.deb
+
+     # Fedora
+     sudo dnf install ./Anotador-*.x86_64.rpm
+
+     # Qualquer distribuição, sem instalar
+     chmod +x Anotador_*_amd64.AppImage
+     ./Anotador_*_amd64.AppImage
+     ```
+
+     Se o AppImage não abrir no Ubuntu 22.04 ou mais novo, instale a FUSE 2: `sudo apt install libfuse2` (no 24.04, `libfuse2t64`).
+
+O programa de desktop não se atualiza sozinho: quando sair uma versão nova em Releases, baixe e instale por cima (os dados ficam). Para usar o programa junto com o celular, veja [Parear o celular e o computador](#parear-o-celular-e-o-computador).
+
+### No celular e no tablet
+
+Celular não tem instalador: o app se instala pelo navegador, a partir do [endereço do app](#o-que-é-o-endereço-do-app). Depois de instalado, ele ganha ícone na tela inicial, abre em tela cheia e funciona sem internet.
+
+**iPhone e iPad**
 
 1. Abra o endereço do app no **Safari**.
 2. Toque em **Compartilhar** (o quadrado com a seta para cima). No iOS 26 ele fica no menu **•••**, ao lado do endereço.
-3. Toque em **Adicionar à Tela de Início** e deixe ligado **Abrir como app web**.
+3. Toque em **Adicionar à Tela de Início** e deixe ligado **Abrir como app web**. Toque em **Adicionar**.
 4. Use sempre pelo ícone da Tela de Início. O Safari e o app instalado guardam os dados separados, e o Safari pode apagar dados de sites pouco usados.
 
-### Android e Chromebook
+**Android**
 
 1. Abra o endereço do app no **Chrome**.
-2. Toque em **Instalar app** (no menu **⋮** ou no ícone da barra de endereço).
-3. O app aparece na tela inicial e abre sem internet.
+2. Toque no menu **⋮** (canto de cima) → **Instalar app** (em alguns celulares aparece **Adicionar à tela inicial**). Confirme.
+3. O ícone do Anotador aparece na tela inicial.
 
-### Windows e Mac
+### No computador, pelo navegador
 
-**Pelo navegador (recomendado):** abra o endereço no **Chrome** ou no **Edge** e clique no ícone de instalar, no fim da barra de endereço (ou menu **⋮** → **Instalar Anotador**). No Mac, o Safari também instala: menu **Arquivo** → **Adicionar ao Dock**.
+Alternativa ao instalador, para quem já tem o endereço do app. Atualiza sozinho quando a cópia publicada é atualizada.
 
-**Pelo instalador:** baixe o `.msi` (Windows) ou o `.dmg` (Mac) na página [Releases](https://github.com/Deep-Space-Top/Anotador-psic/releases), quando houver uma versão publicada. Os instaladores não têm assinatura de código, então na primeira vez:
-- **Windows:** no aviso azul do SmartScreen, clique em **Mais informações** → **Executar assim mesmo**.
-- **Mac:** abra **Ajustes do Sistema** → **Privacidade e Segurança** e clique em **Abrir Mesmo Assim**.
-
-### Linux
-
-**Pelo navegador (recomendado):** abra o endereço no Chrome ou no Chromium e clique no ícone de instalar, no fim da barra de endereço. O app ganha janela própria e aparece no menu de aplicativos.
-
-**Pelo instalador**, baixado em [Releases](https://github.com/Deep-Space-Top/Anotador-psic/releases). No terminal, dentro da pasta dos arquivos:
-
-```bash
-# Ubuntu, Debian, Mint, Pop!_OS
-sudo apt install ./Anotador_*_amd64.deb
-
-# Fedora
-sudo dnf install ./Anotador-*.x86_64.rpm
-
-# Qualquer distribuição, sem instalar
-chmod +x Anotador_*_amd64.AppImage
-./Anotador_*_amd64.AppImage
-```
-
-Se o AppImage não abrir no Ubuntu 22.04 ou mais novo, instale a FUSE 2: `sudo apt install libfuse2` (no 24.04, `libfuse2t64`).
+- **Chrome ou Edge (Windows, Mac, Linux, Chromebook):** abra o endereço e clique no ícone de instalar, no fim da barra de endereço (se não aparecer, procure a opção **Instalar** no menu **⋮**).
+- **Safari no Mac:** abra o endereço e use o menu **Arquivo** → **Adicionar ao Dock**.
 
 ### Testar no computador sem publicar nada
 
@@ -100,58 +145,13 @@ Crie uma senha e clique em **Criar paciente de exemplo**. Para parar, Ctrl+C. Pa
 
 Não. Instalado pelo navegador, o app funciona no iPhone e no Android sem loja. Publicar nas lojas seria opcional e pago: a Apple cobra US$ 99 por ano (Apple Developer Program) e o Google cobra US$ 25 uma vez (Google Play Console). Nada disso é necessário para usar.
 
-## Telas
-
-Com a paciente de exemplo (dados fictícios).
-
-![Para esta sessão: risco, última sessão, próxima consulta e pendências ao abrir a paciente](docs/img/resumo.png)
-
-![Agenda da semana: horário fixo, sessão passada sem registro e lembrete pelo WhatsApp](docs/img/agenda.png)
-
-![Pagamentos: a receber, recebido, combinado e sessões não pagas](docs/img/pagamentos.png)
-
-## Licença
-
-Copyright © 2026 Deep-Space-Top e colaboradores.
-
-O Anotador é **software livre**, nos termos da [GNU Affero General Public License, versão 3](https://www.gnu.org/licenses/agpl-3.0.html) ou, a seu critério, qualquer versão posterior (`SPDX-License-Identifier: AGPL-3.0-or-later`). O texto completo está no arquivo [`LICENSE`](LICENSE).
-
-Em palavras simples:
-- Você pode usar, estudar, copiar, modificar e redistribuir, de graça ou cobrando.
-- Quem distribuir o app, modificado ou não, precisa entregar o código junto, sob a mesma licença.
-- Quem oferecer uma versão modificada pela internet precisa disponibilizar o código dessa versão a quem a usa (seção 13). O app mostra o link do código no rodapé e na tela Sobre.
-- O programa vem **sem nenhuma garantia**, nem mesmo a de comercialização ou de adequação a uma finalidade específica.
-
-## Proteção de dados e LGPD
-
-**Como seus dados ficam guardados**
-- Tudo fica **cifrado no aparelho** (AES-GCM 256). A chave é protegida pela sua senha (PBKDF2, 600 mil iterações). Sem a senha, ninguém lê, nem quem pegar o aparelho ou o arquivo de backup.
-- **Não existe recuperação de senha.** Use uma frase longa (o app pede 12 caracteres ou mais), mantenha um segundo aparelho pareado ou faça backups.
-- O app tranca sozinho depois de 10 minutos sem uso.
-- O backup é um arquivo cifrado com a mesma senha. Guarde-o num lugar seguro.
-- **Arquivos que você exporta saem sem cifra:** relatórios, documentos, recibos, planilhas e o calendário. Trate-os como prontuário.
-
-**O que o servidor de sincronização vê (só quando você usa mais de um aparelho ou o diário)**
-- Vê blocos cifrados, o tamanho e o horário de cada um, o endereço IP de quem conecta e quantos aparelhos sincronizam.
-- Não vê nomes, anotações, datas, diagnósticos nem a chave. A chave nunca sai dos seus aparelhos.
-
-**LGPD, em linguagem simples (não é parecer jurídico)**
-- Dados de saúde são **dados sensíveis**. Quem atende é a **controladora** desses dados.
-- Se o servidor de sincronização fica na conta de outra pessoa, essa pessoa passa a tratar dados das suas pacientes (mesmo cifrados, há metadados como IP e horários). O jeito mais limpo é **cada profissional publicar o próprio servidor na própria conta** (passo a passo abaixo). Assim ninguém além da Cloudflare fica no meio.
-- Ative a verificação em duas etapas na conta da Cloudflare e na do GitHub.
-- O CFP exige guardar o prontuário por pelo menos 5 anos: encerrar uma paciente não apaga nada.
-- Quando parar de usar a sincronização, use **Sincronização** → **Apagar os dados deste cofre no servidor**.
-- Para dúvidas de enquadramento (contrato, transferência internacional), procure um advogado ou o seu CRP.
-
-Este software organiza registros clínicos e não substitui avaliação profissional, orientação jurídica nem a do CRP.
-
-## Usar em mais de um aparelho (sincronização)
+## Publicar o app e usar em mais de um aparelho (sincronização)
 
 **Quando você precisa disso:**
 - para usar o app no **celular e no computador** com os mesmos dados; ou
 - para usar o **diário da paciente**, que manda os registros dela para o seu prontuário.
 
-Se você usa só um aparelho, pule esta parte. O app funciona sem servidor, e o backup em arquivo serve para levar os dados a outro aparelho.
+Também é aqui que você ganha o [endereço do app](#o-que-é-o-endereço-do-app) para instalar no celular. Se você usa só o computador, com o instalador, pode pular esta parte: o app funciona sem servidor, e o backup em arquivo leva os dados a outro aparelho.
 
 Para sincronizar, os aparelhos precisam de um ponto de encontro na internet, chamado **relay**. Ele só guarda e repassa blocos cifrados: não tem a chave e não lê nada. Há três jeitos de ter um.
 
@@ -264,3 +264,38 @@ npm run desktop:dev  # programa de desktop (precisa do Rust e, no Linux, do WebK
 - Projeto completo (referências, ciclos clínicos, algoritmos, modelo de dados, LGPD e CFP): [docs/PROJETO.md](docs/PROJETO.md).
 - Regras de interface: [DESIGN.md](DESIGN.md). Regras para quem contribui (pessoas e agentes): [CLAUDE.md](CLAUDE.md).
 - **Gerar instaladores:** suba a versão em `package.json`, `src-tauri/tauri.conf.json` e `src-tauri/Cargo.toml` e crie a tag igual (`git tag v0.1.1 && git push origin v0.1.1`). O GitHub Actions gera os instaladores de Windows, Linux e macOS num rascunho em *Releases*. Para um teste rápido: aba *Actions* → *Desktop* → *Run workflow*. Cada geração gasta minutos do GitHub Actions.
+
+## Proteção de dados e LGPD
+
+**Como seus dados ficam guardados**
+- Tudo fica **cifrado no aparelho** (AES-GCM 256). A chave é protegida pela sua senha (PBKDF2, 600 mil iterações). Sem a senha, ninguém lê, nem quem pegar o aparelho ou o arquivo de backup.
+- **Não existe recuperação de senha.** Use uma frase longa (o app pede 12 caracteres ou mais), mantenha um segundo aparelho pareado ou faça backups.
+- O app tranca sozinho depois de 10 minutos sem uso.
+- O backup é um arquivo cifrado com a mesma senha. Guarde-o num lugar seguro.
+- **Arquivos que você exporta saem sem cifra:** relatórios, documentos, recibos, planilhas e o calendário. Trate-os como prontuário.
+
+**O que o servidor de sincronização vê (só quando você usa mais de um aparelho ou o diário)**
+- Vê blocos cifrados, o tamanho e o horário de cada um, o endereço IP de quem conecta e quantos aparelhos sincronizam.
+- Não vê nomes, anotações, datas, diagnósticos nem a chave. A chave nunca sai dos seus aparelhos.
+
+**LGPD, em linguagem simples (não é parecer jurídico)**
+- Dados de saúde são **dados sensíveis**. Quem atende é a **controladora** desses dados.
+- Se o servidor de sincronização fica na conta de outra pessoa, essa pessoa passa a tratar dados das suas pacientes (mesmo cifrados, há metadados como IP e horários). O jeito mais limpo é **cada profissional publicar o próprio servidor na própria conta** (passo a passo na seção [Publicar o app](#opção-1-cloudflare-grátis-recomendado)). Assim ninguém além da Cloudflare fica no meio.
+- Ative a verificação em duas etapas na conta da Cloudflare e na do GitHub.
+- O CFP exige guardar o prontuário por pelo menos 5 anos: encerrar uma paciente não apaga nada.
+- Quando parar de usar a sincronização, use **Sincronização** → **Apagar os dados deste cofre no servidor**.
+- Para dúvidas de enquadramento (contrato, transferência internacional), procure um advogado ou o seu CRP.
+
+Este software organiza registros clínicos e não substitui avaliação profissional, orientação jurídica nem a do CRP.
+
+## Licença
+
+Copyright © 2026 Deep-Space-Top e colaboradores.
+
+O Anotador é **software livre**, nos termos da [GNU Affero General Public License, versão 3](https://www.gnu.org/licenses/agpl-3.0.html) ou, a seu critério, qualquer versão posterior (`SPDX-License-Identifier: AGPL-3.0-or-later`). O texto completo está no arquivo [`LICENSE`](LICENSE).
+
+Em palavras simples:
+- Você pode usar, estudar, copiar, modificar e redistribuir, de graça ou cobrando.
+- Quem distribuir o app, modificado ou não, precisa entregar o código junto, sob a mesma licença.
+- Quem oferecer uma versão modificada pela internet precisa disponibilizar o código dessa versão a quem a usa (seção 13). O app mostra o link do código no rodapé e na tela Sobre.
+- O programa vem **sem nenhuma garantia**, nem mesmo a de comercialização ou de adequação a uma finalidade específica.
