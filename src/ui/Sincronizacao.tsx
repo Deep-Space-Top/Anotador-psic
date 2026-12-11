@@ -272,7 +272,8 @@ export function Sincronizacao() {
             className="botao"
             onClick={async () => {
               try {
-                baixarArquivo(`prontuario-livre-backup-${hojeLocal()}.json`, await cofre.exportarBackup())
+                // Só conta como backup feito se o arquivo foi mesmo salvo (no programa, a pessoa pode cancelar).
+                if (!(await baixarArquivo(`prontuario-livre-backup-${hojeLocal()}.json`, await cofre.exportarBackup()))) return
                 registrarBackup()
                 setUltimoBackup(lerDatasBackup().ultimo)
                 avisar('Backup gerado.')

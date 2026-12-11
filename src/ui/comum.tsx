@@ -3,6 +3,7 @@
 
 import type { ReactNode } from 'react'
 import { formatarDia } from '../domain/datas'
+import { ehDesktop } from './plataforma'
 
 export function Campo({ rotulo, children, dica }: { rotulo: string; children: ReactNode; dica?: string }) {
   return (
@@ -43,11 +44,30 @@ export function lerFormulario(form: HTMLFormElement): Record<string, string> {
   return out
 }
 
-export function baixarArquivo(nome: string, conteudo: string, tipo = 'application/json') {
+/**
+ * Salva um arquivo. No navegador, baixa. No programa (Tauri, inclusive o APK do Android, cujo WebView
+ * ignora o download por link), abre o "Salvar como" do sistema e grava o arquivo escolhido. Devolve
+ * true só quando o arquivo foi entregue: false se a pessoa cancelou ou a gravação falhou (com aviso).
+ */
+export async function baixarArquivo(nome: string, conteudo: string, tipo = 'application/json'): Promise<boolean> {
+  if (ehDesktop()) {
+    try {
+      const [{ save }, { writeTextFile }] = await Promise.all([import('@tauri-apps/plugin-dialog'), import('@tauri-apps/plugin-fs')])
+      const extensao = nome.includes('.') ? nome.split('.').pop()! : ''
+      const caminho = await save({ defaultPath: nome, filters: extensao ? [{ name: extensao.toUpperCase(), extensions: [extensao] }] : undefined })
+      if (!caminho) return false
+      await writeTextFile(caminho, conteudo)
+      return true
+    } catch (e) {
+      alert(`Não deu para salvar o arquivo: ${e instanceof Error ? e.message : String(e)}`)
+      return false
+    }
+  }
   const url = URL.createObjectURL(new Blob([conteudo], { type: tipo }))
   const a = document.createElement('a')
   a.href = url
   a.download = nome
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+  return true
 }

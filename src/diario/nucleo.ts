@@ -4,7 +4,7 @@
 import Dexie, { type Table } from 'dexie'
 import { deBase64Url, paraBase64Url } from '../cofre/base64'
 import { cifrar, decifrar, desembrulharChave, embrulharChave, gerarChaveCofre, importarChaveAes, bytesAleatorios, ITERACOES_PBKDF2, type ChaveEmbrulhada, type Envelope } from '../cofre/cripto'
-import { RelogioHLC } from '../cofre/hlc'
+import { hlcNoFuturo, RelogioHLC } from '../cofre/hlc'
 import { caixaEncerrada, ClienteCaixa } from '../convite/caixa'
 import { cifrarParaConvite, idDoDiaNaCaixa, identidadeCaixa } from '../convite/cripto'
 import type { DadosConvite } from '../convite/link'
@@ -144,7 +144,7 @@ export class Diario {
   readonly aparelho: Aparelho
   readonly config: ConfigDiario
   private readonly chave: CryptoKey
-  private readonly relogio: RelogioHLC
+  private relogio: RelogioHLC
   private dias = new Map<DiaISO, { hlc: string; entrada: EntradaDiario }>()
   private ouvintes = new Set<() => void>()
   private versao = 0
@@ -160,15 +160,57 @@ export class Diario {
   static async carregar(aparelho: Aparelho, config: ConfigDiario, bruta: Uint8Array<ArrayBuffer>): Promise<Diario> {
     const d = new Diario(aparelho, config, await importarChaveAes(bruta))
     for (const g of await aparelho.db.dias.toArray()) {
-      d.relogio.receber(g.hlc)
       try {
         d.dias.set(g.data, { hlc: g.hlc, entrada: await decifrar<EntradaDiario>(d.chave, { id: g.data, hlc: g.hlc, iv: g.iv, ct: g.ct }) })
       } catch {
         /* dia corrompido: fica de fora */
       }
     }
-    for (const e of await aparelho.db.fila.toArray()) d.relogio.receber(e.hlc)
+    await d.acertarRelogio()
     return d
+  }
+
+  /**
+   * Monta o relógio a partir do que está gravado. Horário mais de 1 dia à frente quer dizer que o celular
+   * esteve com a data adiantada: esse horário não entra no relógio (senão tudo o que vier depois também
+   * sai no futuro e o relay recusa o envio para sempre), e os dias e a fila marcados assim são regravados
+   * com o horário de agora.
+   */
+  private async acertarRelogio(): Promise<void> {
+    const agora = Date.now()
+    this.relogio = new RelogioHLC(this.config.aparelho)
+    const diasNoFuturo: DiaISO[] = []
+    for (const g of await this.aparelho.db.dias.toArray()) {
+      if (hlcNoFuturo(g.hlc, agora)) diasNoFuturo.push(g.data)
+      else this.relogio.receber(g.hlc)
+    }
+    const filaNoFuturo: string[] = []
+    for (const e of await this.aparelho.db.fila.toArray()) {
+      if (hlcNoFuturo(e.hlc, agora)) filaNoFuturo.push(e.id)
+      else this.relogio.receber(e.hlc)
+    }
+    if (diasNoFuturo.length || filaNoFuturo.length) await this.regravarFuturos(diasNoFuturo, filaNoFuturo)
+  }
+
+  private async regravarFuturos(dias: DiaISO[], fila: string[]): Promise<void> {
+    for (const data of dias) {
+      const entrada = this.dias.get(data)?.entrada
+      if (!entrada) continue
+      const hlc = this.relogio.gerar()
+      const local = await cifrar(this.chave, data, hlc, entrada)
+      await this.aparelho.db.dias.put({ data, hlc, iv: local.iv, ct: local.ct })
+      this.dias.set(data, { hlc, entrada })
+      await this.enfileirar(await idDoDiaNaCaixa(this.config.segredo, data), entrada, hlc)
+    }
+    if (fila.includes(ID_CONSENTIMENTO)) {
+      await this.enfileirar(ID_CONSENTIMENTO, { tipo: 'consentimento', versao: VERSAO_TERMO, aceitoEm: this.config.aceitoEm, modulos: this.config.modulos })
+    }
+    // O que sobrou na fila com horário adiantado não dá para refazer (está cifrado para a psicóloga) e
+    // travaria todos os envios: sai da fila.
+    for (const id of fila) {
+      const e = await this.aparelho.db.fila.get(id)
+      if (e && hlcNoFuturo(e.hlc)) await this.aparelho.db.fila.delete(id)
+    }
   }
 
   inscrever(f: () => void): () => void {
@@ -232,6 +274,8 @@ export class Diario {
   private async enviarFila(): Promise<EstadoEnvio> {
     if (await this.encerrado()) return 'encerrado'
     const cliente = new ClienteCaixa(this.config.relay, this.config.caixaId, this.config.escrita, this.aparelho.opcoes.buscar)
+    // A data do celular foi acertada com o diário aberto: regrava o que ficou adiantado antes de enviar.
+    if ((await this.aparelho.db.fila.toArray()).some((e) => hlcNoFuturo(e.hlc))) await this.acertarRelogio()
     const fila = await this.aparelho.db.fila.toArray()
     try {
       for (let i = 0; i < fila.length; i += LOTE) {

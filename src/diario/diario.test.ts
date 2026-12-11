@@ -196,6 +196,41 @@ describe('diário da paciente de ponta a ponta', () => {
     expect(cofre.obter(await cofre.idDeterministico(chaveIdDoDia(pacienteId, '2026-12-09')), 'diario')?.dados.ansioso).toBe(3)
   })
 
+  it('celular que esteve com a data adiantada volta a enviar depois de acertar a hora', async () => {
+    const { cofre, pacienteId, dados } = await cenario()
+    const nomeBanco = `pac-${n++}`
+    const real = Date.now()
+    const relogio = vi.spyOn(Date, 'now').mockReturnValue(real + 3 * 24 * 3600_000)
+    try {
+      const adiantado = await new Aparelho({ nomeBanco, ...rapido }).aceitar(dados, null)
+      await adiantado.salvarDia({ data: '2026-12-09', ansioso: 2 })
+    } finally {
+      relogio.mockRestore()
+    }
+    const diario = await new Aparelho({ nomeBanco, ...rapido }).abrir()
+    await diario.salvarDia({ data: '2026-12-10', ansioso: 1 })
+    expect(await diario.enviar()).toBe('enviado')
+    expect((await receberDiarios(cofre)).recebidos).toBe(2)
+    expect(cofre.obter(await cofre.idDeterministico(chaveIdDoDia(pacienteId, '2026-12-09')), 'diario')?.dados.ansioso).toBe(2)
+  })
+
+  it('a data acertada com o diário aberto também destrava o envio', async () => {
+    const { cofre, pacienteId, dados } = await cenario()
+    const real = Date.now()
+    const relogio = vi.spyOn(Date, 'now').mockReturnValue(real + 3 * 24 * 3600_000)
+    let diario: Awaited<ReturnType<Aparelho['aceitar']>>
+    try {
+      diario = await new Aparelho({ nomeBanco: `pac-${n++}`, ...rapido }).aceitar(dados, null)
+      await diario.salvarDia({ data: '2026-12-09', ansioso: 2 })
+    } finally {
+      relogio.mockRestore()
+    }
+    await diario.salvarDia({ data: '2026-12-10', ansioso: 1 })
+    expect(await diario.enviar()).toBe('enviado')
+    expect((await receberDiarios(cofre)).recebidos).toBe(2)
+    expect(cofre.obter(await cofre.idDeterministico(chaveIdDoDia(pacienteId, '2026-12-09')), 'diario')?.dados.ansioso).toBe(2)
+  })
+
   it('a saída da paciente chega ao prontuário e apaga o aparelho', async () => {
     const { cofre, dados, aparelho, convite } = await cenario()
     const diario = await aparelho.aceitar(dados, null)
