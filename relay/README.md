@@ -11,7 +11,7 @@ Precisa de um servidor sempre ligado (uma VPS, por exemplo), um domínio apontan
 1. Gere o app e suba o relay:
 
    ```bash
-   git clone https://github.com/Deep-Space-Top/Anotador-psic.git anotador && cd anotador
+   git clone https://github.com/Space-Red-06/Anotador-psic.git anotador && cd anotador
    npm ci && npm run build                      # gera o app em dist/
    docker build -t anotador-relay relay/
    docker run -d --name anotador-relay -p 127.0.0.1:8787:8787 \
