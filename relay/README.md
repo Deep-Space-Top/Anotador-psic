@@ -86,7 +86,7 @@ Todas as rotas também respondem com o prefixo `/api` (é onde ficam no Worker).
 
 - `GET /saude` responde `{ "ok": true, "servico": "prontuario-livre-relay", "versao": 1 }`. O app usa o campo `servico` para achar o relay sozinho.
 - `POST /v1/cofres/:cofreId/envelopes` com `Authorization: Bearer <token>` e corpo `{ "envelopes": [...] }`. O primeiro envio registra o token do cofre; os seguintes precisam do mesmo token. Para cada `id`, fica a versão com `hlc` maior.
-- `GET /v1/cofres/:cofreId/envelopes?desde=<cursor>` devolve `{ envelopes, cursor, maisDados }`, em páginas de 300.
+- `GET /v1/cofres/:cofreId/envelopes?desde=<cursor>` devolve `{ envelopes, cursor, maisDados, epoca }`, em páginas de 300. A `epoca` muda quando o cofre é apagado e registrado de novo; o app então volta o cursor a zero.
 - `DELETE /v1/cofres/:cofreId` com o mesmo token apaga o cofre inteiro e responde `{ "ok": true, "existia": true|false }`. Token diferente recebe 403. Um `POST` novo registra o cofre de novo, como no primeiro envio.
 - `/v1/caixas/...`: diário da paciente. Um envelope com `hlc` mais de 1 dia no futuro é recusado com 400.
 

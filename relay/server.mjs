@@ -14,7 +14,7 @@ import { ehRotaCaixa, regrasCaixa, tratarCaixa } from './caixas.mjs'
 
 /** Armazém em arquivos: um JSON por cofre, gravado de forma atômica (arquivo temporário + rename). */
 export function criarArmazemArquivos(dir) {
-  /** cofreId -> { tokenHash, seq, itens: Map<id, { seq, env }> } */
+  /** cofreId -> { tokenHash, seq, epoca, itens: Map<id, { seq, env }> } */
   const cofres = new Map()
   /** Fila por cofre, para gravações não se atropelarem. */
   const filas = new Map()
@@ -28,7 +28,7 @@ export function criarArmazemArquivos(dir) {
       const salvo = JSON.parse(await readFile(arquivo(id), 'utf8'))
       // Outra requisição pode ter carregado (e já alterado) este cofre enquanto o arquivo era lido.
       if (cofres.has(id)) return cofres.get(id)
-      const cofre = { tokenHash: salvo.tokenHash, seq: salvo.seq, itens: new Map(salvo.itens.map((i) => [i.env.id, i])) }
+      const cofre = { tokenHash: salvo.tokenHash, seq: salvo.seq, epoca: salvo.epoca, itens: new Map(salvo.itens.map((i) => [i.env.id, i])) }
       cofres.set(id, cofre)
       return cofre
     } catch (e) {
@@ -41,7 +41,7 @@ export function criarArmazemArquivos(dir) {
     dirPronto ??= mkdir(dir, { recursive: true })
     await dirPronto
     const tmp = `${arquivo(id)}.${process.pid}.tmp`
-    await writeFile(tmp, JSON.stringify({ tokenHash: cofre.tokenHash, seq: cofre.seq, itens: [...cofre.itens.values()] }))
+    await writeFile(tmp, JSON.stringify({ tokenHash: cofre.tokenHash, seq: cofre.seq, epoca: cofre.epoca, itens: [...cofre.itens.values()] }))
     await rename(tmp, arquivo(id))
   }
 
@@ -69,6 +69,7 @@ export function criarArmazemArquivos(dir) {
           envelopes: pagina.map((i) => i.env),
           cursor: pagina.length ? pagina.at(-1).seq : desde,
           maisDados: novos.length > pagina.length,
+          ...(cofre.epoca ? { epoca: cofre.epoca } : {}),
         }
       })
     },
@@ -76,8 +77,9 @@ export function criarArmazemArquivos(dir) {
       return emFila(cofreId, async () => {
         let cofre = await carregar(cofreId)
         if (!cofre) {
-          // Primeiro envio registra o token deste cofre.
-          cofre = { tokenHash, seq: 0, itens: new Map() }
+          // Primeiro envio registra o token deste cofre. A época nova avisa os aparelhos que o cofre
+          // foi apagado e registrado de novo (a numeração recomeça do 1).
+          cofre = { tokenHash, seq: 0, epoca: crypto.randomUUID(), itens: new Map() }
           cofres.set(cofreId, cofre)
         } else if (!mesmoHash(cofre.tokenHash, tokenHash)) {
           return 'proibido'

@@ -12,6 +12,8 @@ export interface PaginaRelay {
   envelopes: EnvelopeRelay[]
   cursor: number
   maisDados: boolean
+  /** Muda quando o cofre é apagado e registrado de novo: o cliente volta o cursor a zero. */
+  epoca?: string
 }
 
 /** Onde o relay guarda os envelopes. Cada operação precisa ser atômica por cofre. */

@@ -138,6 +138,72 @@ describe('sincronização pelo relay', () => {
     expect(await relayConfigurado(celular)).toBe(url)
   })
 
+  it('trocar de servidor manda de novo o que já tinha ido para o antigo', async () => {
+    const { computador } = await parear()
+    await computador.salvar(paciente('Antiga'))
+    await sincronizar(computador)
+    const dir2 = await mkdtemp(join(tmpdir(), 'relay2-'))
+    const segundo = criarRelay({ dir: dir2 })
+    await new Promise<void>((ok) => segundo.listen(0, '127.0.0.1', ok))
+    const url2 = `http://127.0.0.1:${(segundo.address() as AddressInfo).port}`
+    try {
+      await configurarRelay(computador, url2)
+      await computador.salvar(paciente('Nova'))
+      expect(await sincronizar(computador)).toMatchObject({ enviados: 2 })
+      const novo = await Cofre.instalarChave(novoArm(), await computador.chaveParaPareamento('senha pc'), 'pin', rapido)
+      await configurarRelay(novo, url2)
+      await sincronizar(novo)
+      expect(novo.listar('paciente').map((p) => p.dados.nome).sort()).toEqual(['Antiga', 'Nova'])
+      // Salvar de novo o mesmo endereço não manda tudo outra vez.
+      await configurarRelay(computador, url2)
+      expect(await sincronizar(computador)).toMatchObject({ enviados: 0 })
+    } finally {
+      await new Promise((ok) => segundo.close(ok))
+      await rm(dir2, { recursive: true, force: true })
+    }
+  })
+
+  it('religar depois de apagar no servidor manda tudo de novo, e quem tinha cursor antigo recebe o que veio depois', async () => {
+    const { computador, celular } = await parear()
+    for (const nome of ['A1', 'A2', 'A3', 'A4', 'A5']) await computador.salvar(paciente(nome))
+    await sincronizar(computador)
+    await sincronizar(celular)
+    expect(celular.listar('paciente')).toHaveLength(5)
+
+    await apagarCofreNoRelay(computador)
+    // O celular segue ligado e registra o cofre de novo, com a numeração recomeçando do 1.
+    await celular.salvar(paciente('Do celular'))
+    await sincronizar(celular)
+    await configurarRelay(computador, url)
+    await computador.salvar(paciente('Depois'))
+    expect(await sincronizar(computador)).toMatchObject({ enviados: 6 })
+    expect(computador.listar('paciente').map((p) => p.dados.nome)).toContain('Do celular')
+
+    await sincronizar(celular)
+    expect(celular.listar('paciente').map((p) => p.dados.nome)).toContain('Depois')
+    // Um aparelho pareado agora recebe o cofre inteiro.
+    const novo = await Cofre.instalarChave(novoArm(), await computador.chaveParaPareamento('senha pc'), 'pin', rapido)
+    await configurarRelay(novo, url)
+    await sincronizar(novo)
+    expect(novo.listar('paciente')).toHaveLength(7)
+  })
+
+  it('relay com época nova (cofre apagado e registrado de novo): volta o cursor a zero', async () => {
+    const { computador, celular } = await parear()
+    await computador.salvar(paciente('Depois de apagar'))
+    const [env] = await computador.pendentes()
+    await celular.arm.gravarMeta('sync-cursor', 5)
+    await celular.arm.gravarMeta('sync-epoca', 'epoca-antiga')
+    const falso = {
+      enviar: async () => 1,
+      receber: async (desde: number) => (desde === 0 ? { envelopes: [env], cursor: 1, maisDados: false, epoca: 'epoca-nova' } : { envelopes: [], cursor: desde, maisDados: false, epoca: 'epoca-nova' }),
+    } as unknown as ClienteRelay
+    expect(await sincronizar(celular, falso)).toMatchObject({ recebidos: 1, cursor: 1 })
+    expect(await celular.arm.lerMeta('sync-epoca')).toBe('epoca-nova')
+    // Mesma época: segue do cursor.
+    expect(await sincronizar(celular, falso)).toMatchObject({ recebidos: 0, cursor: 1 })
+  })
+
   it('o relay valida os envelopes', async () => {
     const resp = await fetch(`${url}/v1/cofres/abcdefghijklmnopqrstuv/envelopes`, {
       method: 'POST',

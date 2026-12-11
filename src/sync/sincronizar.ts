@@ -15,6 +15,7 @@ export interface ResultadoSync {
 const META_CURSOR = 'sync-cursor'
 const META_RELAY = 'sync-relay'
 const META_ULTIMA = 'sync-ultima'
+const META_EPOCA = 'sync-epoca'
 // Lotes pequenos deixam cada requisição leve (o plano gratuito da Cloudflare limita o tempo de CPU)
 // e longe do limite de 5 MB por envio do relay, mesmo com anotações longas.
 const LOTE_ENVIO = 100
@@ -49,11 +50,19 @@ export async function relayDesligado(cofre: Cofre): Promise<boolean> {
   return (await cofre.arm.lerMeta<string>(META_RELAY)) === ''
 }
 
-/** Define o relay. null desliga a sincronização (e impede a configuração automática). */
+/**
+ * Define o relay. null desliga a sincronização (e impede a configuração automática). Ao ligar num
+ * endereço diferente do atual (outro servidor, ou de novo depois de apagar os dados do servidor), tudo
+ * o que este aparelho tem volta a ser enviado: o relay novo não tem o que já tinha ido para o antigo.
+ */
 export async function configurarRelay(cofre: Cofre, url: string | null): Promise<void> {
   if (url && !relayPermitido(url)) throw new Error(ERRO_RELAY_HTTP)
-  await cofre.arm.gravarMeta(META_RELAY, url ? url.trim().replace(/\/+$/, '') : '')
+  const novo = url ? url.trim().replace(/\/+$/, '') : ''
+  const anterior = await cofre.arm.lerMeta<string>(META_RELAY)
+  if (novo && novo !== anterior) await cofre.arm.marcarTodosPendentes()
+  await cofre.arm.gravarMeta(META_RELAY, novo)
   await cofre.arm.gravarMeta(META_CURSOR, 0)
+  await cofre.arm.gravarMeta(META_EPOCA, '')
 }
 
 /**
@@ -99,14 +108,26 @@ export async function sincronizar(cofre: Cofre, cliente?: ClienteRelay): Promise
   }
 
   let cursor = (await cofre.arm.lerMeta<number>(META_CURSOR)) ?? 0
+  const epocaVista = (await cofre.arm.lerMeta<string>(META_EPOCA)) || undefined
+  let epoca = epocaVista
   let recebidos = 0
   for (;;) {
     const r = await cliente.receber(cursor)
+    if (r.epoca && r.epoca !== epoca) {
+      epoca = r.epoca
+      // O cofre foi apagado no relay e registrado de novo: a numeração recomeçou e o cursor antigo
+      // pularia o que chegou depois. Lê de novo desde o começo (aplicar o que já tem não muda nada).
+      if (epocaVista && cursor > 0) {
+        cursor = 0
+        continue
+      }
+    }
     recebidos += await cofre.aplicarRemotos(r.envelopes)
     cursor = r.cursor
     if (!r.maisDados) break
   }
   await cofre.arm.gravarMeta(META_CURSOR, cursor)
+  if (epoca) await cofre.arm.gravarMeta(META_EPOCA, epoca)
   await cofre.arm.gravarMeta(META_ULTIMA, new Date().toISOString())
   return { enviados: pendentes.length, recebidos, cursor }
 }

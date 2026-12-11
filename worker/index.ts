@@ -77,10 +77,12 @@ export class CofreRelay extends DurableObject<Env> {
       .exec<{ id: string; seq: number; hlc: string; iv: string; ct: string }>('SELECT id, seq, hlc, iv, ct FROM envelopes WHERE seq > ? ORDER BY seq LIMIT ?', desde, limite + 1)
       .toArray()
     const pagina = linhas.slice(0, limite)
+    const epoca = this.meta('epoca')
     return {
       envelopes: pagina.map(({ id, hlc, iv, ct }) => ({ id, hlc, iv, ct })),
       cursor: pagina.length ? pagina[pagina.length - 1].seq : desde,
       maisDados: linhas.length > limite,
+      ...(epoca ? { epoca } : {}),
     }
   }
 
@@ -91,6 +93,8 @@ export class CofreRelay extends DurableObject<Env> {
         this.criarTabelas()
         this.gravarMeta('token', tokenHash)
         this.gravarMeta('seq', '0')
+        // A época nova avisa os aparelhos que o cofre foi apagado e registrado de novo.
+        this.gravarMeta('epoca', crypto.randomUUID())
       } else if (!this.confere(tokenHash)) {
         return 'proibido' as const
       }

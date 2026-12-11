@@ -23,6 +23,8 @@ export interface Armazenamento {
   pendentes(): Promise<EnvelopeLocal[]>
   /** Tira a marca de pendente só se o envelope não mudou desde o envio. */
   marcarEnviados(enviados: Pick<Envelope, 'id' | 'hlc'>[]): Promise<void>
+  /** Marca tudo como pendente, para mandar de novo a um relay que não tem os envelopes. */
+  marcarTodosPendentes(): Promise<void>
   apagarTudo(): Promise<void>
 }
 
@@ -74,6 +76,10 @@ export class ArmazenamentoIndexedDB implements Armazenamento {
         if (atual && atual.hlc === e.hlc) await this.db.envelopes.update(e.id, { pendente: 0 })
       }
     })
+  }
+
+  async marcarTodosPendentes() {
+    await this.db.envelopes.where('pendente').equals(0).modify({ pendente: 1 })
   }
 
   async apagarTudo() {

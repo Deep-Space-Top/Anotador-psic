@@ -7,6 +7,8 @@ export interface RespostaRecebimento {
   envelopes: Envelope[]
   cursor: number
   maisDados: boolean
+  /** Muda quando o cofre é apagado no relay e registrado de novo (relays antigos não mandam). */
+  epoca?: string
 }
 
 export class ErroRelay extends Error {

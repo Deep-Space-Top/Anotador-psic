@@ -8,7 +8,7 @@ import { ehDiaValido, hojeLocal, somarDias, type DiaISO } from '../../domain/dat
 import { AvisoCrise, Cartao, Escolha, PassoHoras, PerguntaNivel } from '../componentes'
 import { ErroCaixa } from '../../convite/caixa'
 import type { Diario } from '../nucleo'
-import { diaPorExtenso, distancia, podeEditar, quando, DIAS_EDITAVEIS } from '../util'
+import { diaAoVirar, diaPorExtenso, distancia, podeEditar, quando, DIAS_EDITAVEIS } from '../util'
 
 type Rascunho = Omit<EntradaDiario, 'tipo' | 'preenchidoEm'>
 
@@ -33,7 +33,7 @@ function ordenar(r: Rascunho) {
 type EstadoEnvio = { tipo: 'nada' } | { tipo: 'salvando' } | { tipo: 'enviado' } | { tipo: 'pendente' } | { tipo: 'encerrado' } | { tipo: 'recusado'; motivo: string }
 
 export function Hoje({ diario, diaInicial }: { diario: Diario; diaInicial?: string }) {
-  const hoje = hojeLocal()
+  const [hoje, setHoje] = useState<DiaISO>(hojeLocal)
   const inicial = diaInicial && ehDiaValido(diaInicial) && podeEditar(diaInicial, hoje) ? diaInicial : hoje
   const [data, setData] = useState<DiaISO>(inicial)
   const [r, setR] = useState<Rascunho>(() => rascunhoDe(diario, inicial))
@@ -49,6 +49,32 @@ export function Hoje({ diario, diaInicial }: { diario: Diario; diaInicial?: stri
   const semSintomas = SINTOMAS_CICLO.every((x) => r.sintomas?.[x.id] === 0)
 
   useEffect(() => setAlvo(document.getElementById('barra-salvar')), [])
+  // O app pode ficar aberto de um dia para o outro (celular em segundo plano): sem isso, o que a
+  // paciente preenche de manhã iria para a data de ontem.
+  useEffect(() => {
+    const conferir = () => {
+      const agora = hojeLocal()
+      if (agora === hoje) return
+      const novo = diaAoVirar(data, hoje, agora, sujo)
+      setHoje(agora)
+      if (novo !== data) {
+        setData(novo)
+        setR(rascunhoDe(diario, novo))
+        setEnvio({ tipo: 'nada' })
+      }
+    }
+    const aoMudar = () => {
+      if (document.visibilityState === 'visible') conferir()
+    }
+    document.addEventListener('visibilitychange', aoMudar)
+    window.addEventListener('focus', conferir)
+    const relogio = window.setInterval(conferir, 60_000)
+    return () => {
+      document.removeEventListener('visibilitychange', aoMudar)
+      window.removeEventListener('focus', conferir)
+      window.clearInterval(relogio)
+    }
+  }, [diario, data, hoje, sujo])
   useEffect(() => {
     const ver = () => void diario.encerrado().then(setEncerrado)
     ver()
