@@ -103,7 +103,7 @@ Se o AppImage não abrir no Ubuntu 22.04 ou mais novo: `sudo apt install libfuse
 
 ### No celular e no tablet
 
-No celular, o app se instala pelo navegador, a partir do [endereço do app](#o-que-é-o-endereço-do-app). No Android também existe o [APK](#apk-do-android-em-teste), ainda em teste. Depois ele ganha ícone, abre em tela cheia e funciona sem internet.
+No celular, o app se instala pelo navegador, a partir do [endereço do app](#o-que-é-o-endereço-do-app). Depois ele ganha ícone, abre em tela cheia e funciona sem internet. No Android também existe o [APK](#apk-do-android-em-teste), ainda em teste.
 
 **iPhone e iPad**
 1. Abra o endereço no **Safari**.
