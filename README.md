@@ -49,7 +49,7 @@ Para psicólogas e psiquiatras que acompanham oscilações de humor ligadas ao c
 | **Mac** | [Baixar](https://github.com/Space-Red-06/Prontuario-Livre/releases/latest) o arquivo `.dmg` |
 | **Linux** | [Baixar](https://github.com/Space-Red-06/Prontuario-Livre/releases/latest) o `.deb` (Ubuntu, Debian, Mint), o `.rpm` (Fedora) ou o `.AppImage` (qualquer um) |
 | **iPhone e iPad** | Pelo Safari, a partir do [endereço do app](#o-que-é-o-endereço-do-app) |
-| **Android** | Pelo Chrome, a partir do [endereço do app](#o-que-é-o-endereço-do-app), ou [baixar](https://github.com/Space-Red-06/Prontuario-Livre/releases/latest) o `.apk` (em teste) |
+| **Android** | Pelo Chrome, a partir do [endereço do app](#o-que-é-o-endereço-do-app), ou [baixar](https://github.com/Space-Red-06/Prontuario-Livre/releases/latest) o `.apk` ([em teste](#apk-do-android-em-teste)) |
 
 Não precisa de loja nem de pagar Apple ou Google.
 
@@ -103,7 +103,7 @@ Se o AppImage não abrir no Ubuntu 22.04 ou mais novo: `sudo apt install libfuse
 
 ### No celular e no tablet
 
-Celular não tem instalador: o app se instala pelo navegador, a partir do [endereço do app](#o-que-é-o-endereço-do-app). Depois ele ganha ícone, abre em tela cheia e funciona sem internet.
+No celular, o app se instala pelo navegador, a partir do [endereço do app](#o-que-é-o-endereço-do-app). Depois ele ganha ícone, abre em tela cheia e funciona sem internet. No Android também existe o [APK](#apk-do-android-em-teste), ainda em teste.
 
 **iPhone e iPad**
 1. Abra o endereço no **Safari**.
@@ -113,6 +113,10 @@ Celular não tem instalador: o app se instala pelo navegador, a partir do [ender
 **Android**
 1. Abra o endereço no **Chrome**.
 2. Toque em **⋮** → **Instalar app** (ou **Adicionar à tela inicial**).
+
+#### APK do Android (em teste)
+
+Funciona sem o endereço do app. Baixe o `.apk` em [Releases](https://github.com/Space-Red-06/Prontuario-Livre/releases/latest), abra o arquivo e permita instalar de fontes desconhecidas quando o Android pedir. Ainda não foi testado num celular de verdade: se baixar o backup, gerar PDF ou ler o QR de pareamento não funcionar, use o app pelo Chrome.
 
 ### O que é o endereço do app
 
@@ -262,7 +266,7 @@ npm run desktop:dev  # programa de desktop (precisa do Rust e, no Linux, do WebK
 | `worker` | Worker da Cloudflare: entrega o app e o relay em `/api` (Durable Objects) |
 | `src-tauri` | Programa de desktop (Tauri 2) |
 
-**Gerar instaladores:** suba a versão em `package.json`, `src-tauri/tauri.conf.json` e `src-tauri/Cargo.toml` e crie a tag igual (ex.: `git tag v0.1.1 && git push origin v0.1.1`). O GitHub Actions gera os instaladores de Windows, Linux, macOS e o APK do Android num rascunho em *Releases*. Teste rápido: *Actions* → *Desktop* → *Run workflow*.
+**Gerar instaladores:** suba a versão em `package.json`, `src-tauri/tauri.conf.json` e `src-tauri/Cargo.toml` e crie a tag igual (ex.: `git tag v0.1.1 && git push origin v0.1.1`). O GitHub Actions gera os instaladores de Windows, Linux, macOS e o APK do Android num rascunho em *Releases*. Teste rápido: *Actions* → *Desktop* → *Run workflow*. Só o APK, sem refazer o desktop: marque **somente_android** e escreva a tag em **tag_release** (ex.: `v0.1.1`) para anexar ao rascunho dela.
 
 **Chave do APK (uma vez por repositório, inclusive em forks):** o Android só instala APK assinado, e só aceita atualização assinada com a mesma chave.
 
@@ -271,11 +275,18 @@ npm run desktop:dev  # programa de desktop (precisa do Rust e, no Linux, do WebK
    ```bash
    keytool -genkeypair -keystore prontuario-livre.jks -storetype PKCS12 -alias prontuario-livre \
      -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=Prontuario Livre"
-   base64 -w0 prontuario-livre.jks > prontuario-livre.jks.b64   # no Mac: base64 -i prontuario-livre.jks > prontuario-livre.jks.b64
    ```
 
-2. No GitHub: *Settings* → *Secrets and variables* → *Actions* → *New repository secret*. Crie `ANDROID_KEYSTORE_BASE64` com o conteúdo de `prontuario-livre.jks.b64` e `ANDROID_KEYSTORE_SENHA` com a senha.
-3. Apague o `prontuario-livre.jks.b64`. Guarde o `prontuario-livre.jks` e a senha fora do computador (pendrive, gerenciador de senhas). Nunca faça commit deles: o `.gitignore` já ignora `*.jks`.
+2. Copie a chave em base64 direto para a área de transferência (copiar do terminal costuma levar quebras de linha ou o `%` do zsh):
+
+   ```bash
+   base64 -w0 prontuario-livre.jks | wl-copy                      # Linux com Wayland (pacote wl-clipboard)
+   base64 -w0 prontuario-livre.jks | xclip -selection clipboard   # Linux com X11
+   base64 -i prontuario-livre.jks | pbcopy                        # Mac
+   ```
+
+3. No GitHub: *Settings* → *Secrets and variables* → *Actions* → *New repository secret*. Crie `ANDROID_KEYSTORE_BASE64` colando o que copiou e `ANDROID_KEYSTORE_SENHA` com a senha. Para corrigir um segredo, clique no lápis ao lado dele.
+4. Guarde o `prontuario-livre.jks` e a senha fora do computador (pendrive, gerenciador de senhas). Nunca faça commit deles: o `.gitignore` já ignora `*.jks`.
 
 </details>
 

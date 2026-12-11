@@ -165,7 +165,14 @@ jobs:
       - name: Gerar o APK
         env:
           VITE_ENDERECO_APP: ${{ vars.ENDERECO_APP }}
-        run: npx tauri android build --apk --target aarch64 armv7
+        # O Maven Central às vezes responde 429 (muitas requisições) aos runners do GitHub: tenta de novo.
+        run: |
+          for tentativa in 1 2 3; do
+            npx tauri android build --apk --target aarch64 armv7 && exit 0
+            echo "::warning::Falhou na tentativa $tentativa; tentando de novo em 60 s."
+            sleep 60
+          done
+          exit 1
 
       - name: Assinar o APK
         env:
@@ -175,7 +182,13 @@ jobs:
           VERSAO=$(node -p "require('./package.json').version")
           ENTRADA=$(find src-tauri/gen/android/app/build/outputs/apk -name '*-release-unsigned.apk' | head -n1)
           test -n "$ENTRADA"
-          echo "$CHAVE" | base64 -d > "$RUNNER_TEMP/prontuario-livre.jks"
+          # --ignore-garbage descarta espaços, quebras de linha e sobras da cópia (como o % do zsh).
+          if ! printf '%s' "$CHAVE" | base64 -d --ignore-garbage > "$RUNNER_TEMP/prontuario-livre.jks" 2>/dev/null \
+            || ! keytool -list -keystore "$RUNNER_TEMP/prontuario-livre.jks" -storepass:env SENHA -alias prontuario-livre >/dev/null 2>&1; then
+            rm -f "$RUNNER_TEMP/prontuario-livre.jks"
+            echo "::error::A chave não abriu: o segredo ANDROID_KEYSTORE_BASE64 está incompleto, a senha em ANDROID_KEYSTORE_SENHA não confere ou o alias não é prontuario-livre. Refaça os segredos (README, seção do APK)."
+            exit 1
+          fi
           zipalign -p -f 4 "$ENTRADA" "$RUNNER_TEMP/alinhado.apk"
           apksigner sign --ks "$RUNNER_TEMP/prontuario-livre.jks" --ks-pass env:SENHA --ks-key-alias prontuario-livre \
             --out "Prontuario-Livre_${VERSAO}_android.apk" "$RUNNER_TEMP/alinhado.apk"
