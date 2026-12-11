@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-FileCopyrightText: 2026 Space-Red-06 e colaboradores
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Worker da Cloudflare: serve o app (arquivos estáticos de dist/) e o relay de sincronização em /api,

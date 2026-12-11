@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-FileCopyrightText: 2026 Space-Red-06 e colaboradores
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Aplica as preferências de Aparência (src/ui/preferenciasAparencia.ts) antes do primeiro desenho. O app aplica de novo,
 // com validação completa, ao carregar; aqui só os valores conhecidos, sem dependências.

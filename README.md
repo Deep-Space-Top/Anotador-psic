@@ -306,6 +306,6 @@ Este software organiza registros clínicos e não substitui avaliação profissi
 
 ## Licença
 
-Software livre sob a [GNU AGPL v3](https://www.gnu.org/licenses/agpl-3.0.html) ou posterior (`AGPL-3.0-or-later`). Texto completo em [`LICENSE`](LICENSE). Copyright © 2026 Deep-Space-Top e colaboradores.
+Software livre sob a [GNU AGPL v3](https://www.gnu.org/licenses/agpl-3.0.html) ou posterior (`AGPL-3.0-or-later`). Texto completo em [`LICENSE`](LICENSE). Copyright © 2026 Space-Red-06 e colaboradores.
 
 Em resumo: pode usar, estudar, modificar e redistribuir, de graça ou cobrando. Quem distribuir ou oferecer uma versão modificada pela internet precisa liberar o código dela sob a mesma licença. Vem **sem nenhuma garantia**.

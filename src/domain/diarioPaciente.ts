@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-FileCopyrightText: 2026 Space-Red-06 e colaboradores
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { ROTULO_SANGRAMENTO, SINTOMAS_CICLO, type EntradaDiario, type Modulo, type Sangramento, type SintomaCiclo } from '../convite/tipos'
