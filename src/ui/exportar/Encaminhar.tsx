@@ -284,6 +284,7 @@ export function Encaminhar({ pacienteId, paciente }: { pacienteId: string; pacie
 
       <Secao titulo="Prévia">
         <p className="nota txt-fraco">Você pode corrigir o texto direto na prévia. Depois da primeira correção, as opções acima ficam travadas.</p>
+        <p className="nota txt-fraco">O PDF, o arquivo e o texto copiado saem sem cifra: guarde e envie como prontuário.</p>
         <div ref={previaRef} key={`${chavePrevia}:${versaoPrevia}`} onInput={() => setCongelado((c) => c ?? doc)}>
           <DocumentoVisual doc={congelado ?? doc} editavel nivel={3} />
         </div>

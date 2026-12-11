@@ -13,6 +13,7 @@ import { Campo, Secao, Vazio } from './comum'
 import { criarPacienteExemplo } from '../domain/exemplo'
 import { useCofre, useRegistros } from './contexto'
 import { Instalacao } from './Instalacao'
+import { LembreteBackup } from './LembreteBackup'
 import { ehDesktop, ehInstalado } from './plataforma'
 import { ir } from './rotas'
 
@@ -50,6 +51,8 @@ export function Pacientes() {
           </button>
         </div>
       </div>
+
+      {pacientes.length > 0 && <LembreteBackup />}
 
       {criando && (
         <form

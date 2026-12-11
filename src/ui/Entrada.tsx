@@ -67,7 +67,10 @@ export function Entrada({ arm, existe, aoAbrir, aoApagar }: Props) {
 function SenhaNova({ rotulo = 'Senha deste aparelho' }: { rotulo?: string }) {
   return (
     <>
-      <Campo rotulo={rotulo} dica={`${DICA_SENHA_NOVA} Não há como recuperar uma senha esquecida: mantenha um backup ou outro aparelho pareado.`}>
+      <Campo
+        rotulo={rotulo}
+        dica={`${DICA_SENHA_NOVA} Anote a senha num lugar seguro (papel guardado ou gerenciador de senhas). Ninguém consegue recuperar uma senha esquecida, nem quem fez o app: sem ela, só um backup ou outro aparelho pareado.`}
+      >
         <input name="senha" type="password" autoComplete="new-password" minLength={SENHA_MINIMA} required />
       </Campo>
       <Campo rotulo="Repita a senha">

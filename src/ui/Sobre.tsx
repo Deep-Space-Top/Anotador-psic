@@ -23,6 +23,16 @@ export function Sobre() {
       <p>Prontuário de psicologia que funciona no próprio aparelho, com os dados cifrados, e que acompanha humor, sono e ciclo menstrual junto das sessões.</p>
       <p>Versão {__VERSAO_APP__}.</p>
 
+      <Secao titulo="Seus dados">
+        <ul>
+          <li>Os dados ficam cifrados nos seus aparelhos. Não existe cópia na nuvem: o servidor de sincronização, quando usado, só guarda blocos que não consegue ler.</li>
+          <li>Não há recuperação de senha. Anote a senha num lugar seguro.</li>
+          <li>Se o navegador apagar os dados do site, o aparelho sumir ou a senha for esquecida, só um backup ou outro aparelho pareado traz tudo de volta.</li>
+          <li>O QR de pareamento e o link dele dão acesso ao cofre inteiro. O link do diário deixa escrever no diário da paciente até você encerrar o convite.</li>
+          <li>PDFs, documentos, recibos e planilhas exportados saem sem cifra.</li>
+        </ul>
+      </Secao>
+
       <Secao titulo="Licença">
         <p>Copyright © 2026 Deep-Space-Top e colaboradores.</p>
         <p>
