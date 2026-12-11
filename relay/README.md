@@ -11,7 +11,7 @@ Precisa de um servidor sempre ligado (uma VPS, por exemplo), um domínio apontan
 1. Gere o app e suba o relay:
 
    ```bash
-   git clone https://github.com/Space-Red-06/Anotador-psic.git prontuario-livre && cd prontuario-livre
+   git clone https://github.com/Space-Red-06/Prontuario-Livre.git prontuario-livre && cd prontuario-livre
    npm ci && npm run build                      # gera o app em dist/
    docker build -t prontuario-livre-relay relay/
    docker run -d --name prontuario-livre-relay -p 127.0.0.1:8787:8787 \

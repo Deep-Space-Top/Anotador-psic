@@ -45,11 +45,11 @@ Para psicólogas e psiquiatras que acompanham oscilações de humor ligadas ao c
 
 | Aparelho | Como instalar |
 | --- | --- |
-| **Windows** | [Baixar](https://github.com/Space-Red-06/Anotador-psic/releases/latest) o arquivo que termina em `-setup.exe` |
-| **Mac** | [Baixar](https://github.com/Space-Red-06/Anotador-psic/releases/latest) o arquivo `.dmg` |
-| **Linux** | [Baixar](https://github.com/Space-Red-06/Anotador-psic/releases/latest) o `.deb` (Ubuntu, Debian, Mint), o `.rpm` (Fedora) ou o `.AppImage` (qualquer um) |
+| **Windows** | [Baixar](https://github.com/Space-Red-06/Prontuario-Livre/releases/latest) o arquivo que termina em `-setup.exe` |
+| **Mac** | [Baixar](https://github.com/Space-Red-06/Prontuario-Livre/releases/latest) o arquivo `.dmg` |
+| **Linux** | [Baixar](https://github.com/Space-Red-06/Prontuario-Livre/releases/latest) o `.deb` (Ubuntu, Debian, Mint), o `.rpm` (Fedora) ou o `.AppImage` (qualquer um) |
 | **iPhone e iPad** | Pelo Safari, a partir do [endereço do app](#o-que-é-o-endereço-do-app) |
-| **Android** | Pelo Chrome, a partir do [endereço do app](#o-que-é-o-endereço-do-app), ou [baixar](https://github.com/Space-Red-06/Anotador-psic/releases/latest) o `.apk` (em teste) |
+| **Android** | Pelo Chrome, a partir do [endereço do app](#o-que-é-o-endereço-do-app), ou [baixar](https://github.com/Space-Red-06/Prontuario-Livre/releases/latest) o `.apk` (em teste) |
 
 Não precisa de loja nem de pagar Apple ou Google.
 
@@ -138,7 +138,7 @@ Atualiza sozinho quando a sua cópia publicada é atualizada.
 Precisa do Node 22.12 ou mais novo e do git.
 
 ```bash
-git clone https://github.com/Space-Red-06/Anotador-psic.git prontuario-livre
+git clone https://github.com/Space-Red-06/Prontuario-Livre.git prontuario-livre
 cd prontuario-livre
 npm ci
 npm run build
@@ -186,7 +186,7 @@ Faça na conta de quem atende (veja [proteção de dados](#proteção-de-dados-e
 **Servidor próprio.** Para quem tem uma VPS e um domínio. O app e o relay precisam ficar no mesmo endereço, com HTTPS. O [Caddy](https://caddyserver.com) resolve os dois:
 
 ```bash
-git clone https://github.com/Space-Red-06/Anotador-psic.git prontuario-livre && cd prontuario-livre
+git clone https://github.com/Space-Red-06/Prontuario-Livre.git prontuario-livre && cd prontuario-livre
 npm ci && npm run build                      # gera o app em dist/
 docker build -t prontuario-livre-relay relay/
 docker run -d --name prontuario-livre-relay -p 127.0.0.1:8787:8787 \
