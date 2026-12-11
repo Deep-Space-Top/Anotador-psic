@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { podeAtualizarSozinho, type EstadoTela } from './atualizacao'
-import { CARENCIA_DIAS, INTERVALO_DIAS, precisaLembrar } from './lembreteBackup'
+import { CARENCIA_DIAS, INTERVALO_DIAS, precisaLembrar } from './datasBackup'
 
 const DIA = 86_400_000
 const tela = (t: Partial<EstadoTela>): EstadoTela => ({ textoNaoSalvo: false, escondido: false, cofreAberto: false, campoPreenchido: false, ...t })

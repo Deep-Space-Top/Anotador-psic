@@ -12,7 +12,7 @@ import { apagarCofreNoRelay, configurarRelay } from '../sync/sincronizar'
 import { criarLinkPareamento } from '../sync/pareamento'
 import { baixarArquivo, Campo, Secao } from './comum'
 import { useCofre } from './contexto'
-import { lerDatasBackup, registrarBackup } from './lembreteBackup'
+import { lerDatasBackup, registrarBackup } from './datasBackup'
 import { useSync } from './sincronizacaoAuto'
 
 const META_ENDERECO_APP = 'endereco-app'

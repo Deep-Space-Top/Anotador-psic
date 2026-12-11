@@ -108,7 +108,7 @@ Use `min-width` (mobile first). O topo alinha com o mesmo contêiner do conteúd
 
 ## 5.1 Aparência e acessibilidade
 
-Tela **Aparência e acessibilidade** (rodapé, rota `/aparencia`, `src/ui/aparencia.ts` e `src/ui/aparencia.css`). As escolhas ficam no `localStorage` do aparelho, fora do cofre (não é dado clínico e precisa valer antes do desbloqueio), e são aplicadas como atributos `data-*` no `<html>` antes do primeiro desenho.
+Tela **Aparência e acessibilidade** (rodapé, rota `/aparencia`, `src/ui/preferenciasAparencia.ts` e `src/ui/aparencia.css`). As escolhas ficam no `localStorage` do aparelho, fora do cofre (não é dado clínico e precisa valer antes do desbloqueio), e são aplicadas como atributos `data-*` no `<html>` antes do primeiro desenho.
 
 - **Tamanho do texto:** 100%, 112,5%, 125%, 137,5% ou 150% na raiz. Como tudo usa `rem`, a interface inteira acompanha. A matriz de 200% continua valendo.
 - **Fonte:** padrão do sistema, "mais legível" (Verdana/DejaVu Sans) ou serifada (Georgia). **Espaço amplo:** entrelinha 1,7, `letter-spacing: 0.02em`, `word-spacing: 0.08em`.
