@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom'
 import { ROTULO_SANGRAMENTO, SINTOMAS_CICLO, type EntradaDiario, type Sangramento } from '../../convite/tipos'
 import { ehDiaValido, hojeLocal, somarDias, type DiaISO } from '../../domain/datas'
 import { AvisoCrise, Cartao, Escolha, PassoHoras, PerguntaNivel } from '../componentes'
+import { ErroCaixa } from '../../convite/caixa'
 import type { Diario } from '../nucleo'
 import { diaPorExtenso, distancia, podeEditar, quando, DIAS_EDITAVEIS } from '../util'
 
@@ -29,7 +30,7 @@ function ordenar(r: Rascunho) {
   )
 }
 
-type EstadoEnvio = { tipo: 'nada' } | { tipo: 'salvando' } | { tipo: 'enviado' } | { tipo: 'pendente' } | { tipo: 'encerrado' }
+type EstadoEnvio = { tipo: 'nada' } | { tipo: 'salvando' } | { tipo: 'enviado' } | { tipo: 'pendente' } | { tipo: 'encerrado' } | { tipo: 'recusado'; motivo: string }
 
 export function Hoje({ diario, diaInicial }: { diario: Diario; diaInicial?: string }) {
   const hoje = hojeLocal()
@@ -38,6 +39,7 @@ export function Hoje({ diario, diaInicial }: { diario: Diario; diaInicial?: stri
   const [r, setR] = useState<Rascunho>(() => rascunhoDe(diario, inicial))
   const [envio, setEnvio] = useState<EstadoEnvio>({ tipo: 'nada' })
   const [alvo, setAlvo] = useState<HTMLElement | null>(null)
+  const [encerrado, setEncerrado] = useState(false)
   const m = diario.config.modulos
   const salvo = diario.dia(data)
   const sujo = !igual(r, rascunhoDe(diario, data))
@@ -47,6 +49,11 @@ export function Hoje({ diario, diaInicial }: { diario: Diario; diaInicial?: stri
   const semSintomas = SINTOMAS_CICLO.every((x) => r.sintomas?.[x.id] === 0)
 
   useEffect(() => setAlvo(document.getElementById('barra-salvar')), [])
+  useEffect(() => {
+    const ver = () => void diario.encerrado().then(setEncerrado)
+    ver()
+    return diario.inscrever(ver)
+  }, [diario])
 
   function irPara(d: DiaISO) {
     if (sujo && !confirm('Há alterações não salvas neste dia. Sair sem salvar?')) return
@@ -68,8 +75,9 @@ export function Hoje({ diario, diaInicial }: { diario: Diario; diaInicial?: stri
     try {
       const e = await diario.enviar()
       setEnvio({ tipo: e === 'enviado' ? 'enviado' : e === 'encerrado' ? 'encerrado' : 'pendente' })
-    } catch {
-      setEnvio({ tipo: 'pendente' })
+    } catch (e) {
+      // Sem resposta do servidor (sem internet) fica na fila; uma recusa (ex.: relógio do celular adiantado) não se resolve sozinha.
+      setEnvio(e instanceof ErroCaixa && e.status >= 400 && e.status < 500 ? { tipo: 'recusado', motivo: e.message } : { tipo: 'pendente' })
     }
   }
 
@@ -80,7 +88,9 @@ export function Hoje({ diario, diaInicial }: { diario: Diario; diaInicial?: stri
         ? `Salvo e enviado para ${quem}.`
         : envio.tipo === 'pendente'
           ? 'Salvo no celular. Será enviado quando houver internet.'
-          : envio.tipo === 'encerrado'
+          : envio.tipo === 'recusado'
+            ? `Salvo no celular, mas o envio foi recusado: ${envio.motivo}.`
+            : envio.tipo === 'encerrado'
             ? 'Salvo no celular. O convite foi encerrado e nada mais é enviado.'
             : sujo
               ? 'Alterações ainda não salvas.'
@@ -90,7 +100,7 @@ export function Hoje({ diario, diaInicial }: { diario: Diario; diaInicial?: stri
 
   const barra = (
     <div className="d-salvar">
-      <span className={`d-salvar-texto ${envio.tipo === 'pendente' ? 'd-pendente' : ''}`} role="status" aria-live="polite">
+      <span className={`d-salvar-texto ${envio.tipo === 'pendente' || envio.tipo === 'recusado' ? 'd-pendente' : ''}`} role="status" aria-live="polite">
         {textoEstado}
       </span>
       <button type="button" className="d-botao" disabled={!sujo || envio.tipo === 'salvando'} onClick={() => void salvar()}>
@@ -114,6 +124,11 @@ export function Hoje({ diario, diaInicial }: { diario: Diario; diaInicial?: stri
           ›
         </button>
       </div>
+      {encerrado && (
+        <p className="d-aviso" role="status">
+          {quem.charAt(0).toUpperCase() + quem.slice(1)} encerrou este convite. O que você registrar fica só neste celular e não é mais enviado.
+        </p>
+      )}
       {data === somarDias(hoje, -DIAS_EDITAVEIS) && <p className="d-fraco">Dá para completar até {DIAS_EDITAVEIS} dias para trás.</p>}
 
       <Cartao titulo="Humor">

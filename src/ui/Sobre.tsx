@@ -4,7 +4,7 @@
 import { Secao } from './comum'
 import { ir } from './rotas'
 
-export const URL_CODIGO = 'https://github.com/deep-space-top/anotador-psic'
+export const URL_CODIGO = 'https://github.com/Space-Red-06/Anotador-psic'
 export const URL_LICENCA = 'https://www.gnu.org/licenses/agpl-3.0.html'
 
 /**
@@ -51,7 +51,7 @@ export function Sobre() {
         <p>
           O código completo desta versão está em{' '}
           <a href={URL_CODIGO} target="_blank" rel="noopener noreferrer">
-            github.com/deep-space-top/anotador-psic
+            github.com/Space-Red-06/Anotador-psic
           </a>
           .
         </p>

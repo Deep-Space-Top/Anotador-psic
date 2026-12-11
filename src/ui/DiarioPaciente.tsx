@@ -241,6 +241,7 @@ function ConviteAtivo({ item }: { item: Item<Convite> }) {
   const [qr, setQr] = useState<string | null>(null)
   const [qrPedido, setQrPedido] = useState(false)
   const [copiado, setCopiado] = useState(false)
+  const [copiaFalhou, setCopiaFalhou] = useState(false)
   const [buscando, setBuscando] = useState(false)
   const [mensagem, setMensagem] = useState<string | null>(null)
   const link = linkDoConvite(c)
@@ -294,7 +295,10 @@ function ConviteAtivo({ item }: { item: Item<Convite> }) {
               type="button"
               className="botao-secundario"
               onClick={async () => {
-                await navigator.clipboard?.writeText(link).catch(() => undefined)
+                // Sem permissão de área de transferência (ou fora de https), mostra o link para copiar à mão.
+                const ok = await (navigator.clipboard?.writeText(link).then(() => true) ?? Promise.resolve(false)).catch(() => false)
+                setCopiaFalhou(!ok)
+                if (!ok) return
                 setCopiado(true)
                 setTimeout(() => setCopiado(false), 2500)
               }}
@@ -314,6 +318,12 @@ function ConviteAtivo({ item }: { item: Item<Convite> }) {
               </button>
             )}
           </div>
+          {copiaFalhou && (
+            <label className="campo">
+              <span>Não deu para copiar sozinho. Selecione o link e copie:</span>
+              <input readOnly value={link} onFocus={(e) => e.currentTarget.select()} autoFocus />
+            </label>
+          )}
         </div>
       )}
 

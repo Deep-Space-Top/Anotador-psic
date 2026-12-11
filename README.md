@@ -45,11 +45,11 @@ Para psicólogas e psiquiatras que acompanham oscilações de humor ligadas ao c
 
 | Aparelho | Como instalar |
 | --- | --- |
-| **Windows** | [Baixar](https://github.com/Deep-Space-Top/Anotador-psic/releases/latest) o arquivo que termina em `-setup.exe` |
-| **Mac** | [Baixar](https://github.com/Deep-Space-Top/Anotador-psic/releases/latest) o arquivo `.dmg` |
-| **Linux** | [Baixar](https://github.com/Deep-Space-Top/Anotador-psic/releases/latest) o `.deb` (Ubuntu, Debian, Mint), o `.rpm` (Fedora) ou o `.AppImage` (qualquer um) |
+| **Windows** | [Baixar](https://github.com/Space-Red-06/Anotador-psic/releases/latest) o arquivo que termina em `-setup.exe` |
+| **Mac** | [Baixar](https://github.com/Space-Red-06/Anotador-psic/releases/latest) o arquivo `.dmg` |
+| **Linux** | [Baixar](https://github.com/Space-Red-06/Anotador-psic/releases/latest) o `.deb` (Ubuntu, Debian, Mint), o `.rpm` (Fedora) ou o `.AppImage` (qualquer um) |
 | **iPhone e iPad** | Pelo Safari, a partir do [endereço do app](#o-que-é-o-endereço-do-app) |
-| **Android** | Pelo Chrome, a partir do [endereço do app](#o-que-é-o-endereço-do-app) |
+| **Android** | Pelo Chrome, a partir do [endereço do app](#o-que-é-o-endereço-do-app), ou [baixar](https://github.com/Space-Red-06/Anotador-psic/releases/latest) o `.apk` (em teste) |
 
 Não precisa de loja nem de pagar Apple ou Google.
 
@@ -138,14 +138,14 @@ Atualiza sozinho quando a sua cópia publicada é atualizada.
 Precisa do Node 22.12 ou mais novo e do git.
 
 ```bash
-git clone https://github.com/Deep-Space-Top/Anotador-psic.git anotador
+git clone https://github.com/Space-Red-06/Anotador-psic.git anotador
 cd anotador
 npm ci
 npm run build
 npm run preview -- --host 127.0.0.1 --port 4173
 ```
 
-Abra http://127.0.0.1:4173, crie uma senha e clique em **Criar paciente de exemplo**. Para atualizar: `git pull && npm ci && npm run build` (se a tela não mudar, Ctrl+Shift+R).
+Abra http://127.0.0.1:4173, crie uma senha e clique em **Criar paciente de exemplo**. Só funciona neste computador: aberto pelo IP da rede, a sincronização é recusada, porque precisa de HTTPS. Para atualizar: `git pull && npm ci && npm run build` (se a tela não mudar, Ctrl+Shift+R).
 
 **Testar o diário da paciente:** rode `npm run relay` num terminal e `npm run dev -- --host 127.0.0.1` em outro. Abra http://127.0.0.1:5173, crie a paciente de exemplo e, em **Ciclo e humor** → **Diário da paciente** → **Convidar** → **Copiar link**, abra o link numa janela anônima (ela faz o papel do celular da paciente).
 
@@ -186,7 +186,7 @@ Faça na conta de quem atende (veja [proteção de dados](#proteção-de-dados-e
 **Servidor próprio.** Para quem tem uma VPS e um domínio. O app e o relay precisam ficar no mesmo endereço, com HTTPS. O [Caddy](https://caddyserver.com) resolve os dois:
 
 ```bash
-git clone https://github.com/Deep-Space-Top/Anotador-psic.git anotador && cd anotador
+git clone https://github.com/Space-Red-06/Anotador-psic.git anotador && cd anotador
 npm ci && npm run build                      # gera o app em dist/
 docker build -t anotador-relay relay/
 docker run -d --name anotador-relay -p 127.0.0.1:8787:8787 \
@@ -262,7 +262,20 @@ npm run desktop:dev  # programa de desktop (precisa do Rust e, no Linux, do WebK
 | `worker` | Worker da Cloudflare: entrega o app e o relay em `/api` (Durable Objects) |
 | `src-tauri` | Programa de desktop (Tauri 2) |
 
-**Gerar instaladores:** suba a versão em `package.json`, `src-tauri/tauri.conf.json` e `src-tauri/Cargo.toml` e crie a tag igual (`git tag v0.1.1 && git push origin v0.1.1`). O GitHub Actions gera os instaladores de Windows, Linux e macOS num rascunho em *Releases*. Teste rápido: *Actions* → *Desktop* → *Run workflow*. Cada geração gasta minutos do GitHub Actions.
+**Gerar instaladores:** suba a versão em `package.json`, `src-tauri/tauri.conf.json` e `src-tauri/Cargo.toml` e crie a tag igual (ex.: `git tag v0.1.1 && git push origin v0.1.1`). O GitHub Actions gera os instaladores de Windows, Linux, macOS e o APK do Android num rascunho em *Releases*. Teste rápido: *Actions* → *Desktop* → *Run workflow*.
+
+**Chave do APK (uma vez por repositório, inclusive em forks):** o Android só instala APK assinado, e só aceita atualização assinada com a mesma chave.
+
+1. Fora da pasta do projeto, gere a chave (o `keytool` vem com o Java; no Arch, `sudo pacman -S jdk-openjdk`). Ele pede uma senha: guarde-a.
+
+   ```bash
+   keytool -genkeypair -keystore anotador.jks -storetype PKCS12 -alias anotador \
+     -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=Anotador"
+   base64 -w0 anotador.jks > anotador.jks.b64   # no Mac: base64 -i anotador.jks > anotador.jks.b64
+   ```
+
+2. No GitHub: *Settings* → *Secrets and variables* → *Actions* → *New repository secret*. Crie `ANDROID_KEYSTORE_BASE64` com o conteúdo de `anotador.jks.b64` e `ANDROID_KEYSTORE_SENHA` com a senha.
+3. Apague o `anotador.jks.b64`. Guarde o `anotador.jks` e a senha fora do computador (pendrive, gerenciador de senhas). Nunca faça commit deles: o `.gitignore` já ignora `*.jks`.
 
 </details>
 

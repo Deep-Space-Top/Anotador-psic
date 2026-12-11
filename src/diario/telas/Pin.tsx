@@ -40,7 +40,7 @@ export function Pin({ aparelho, aoAbrir, aoApagar }: { aparelho: Aparelho; aoAbr
             {erro}
           </p>
         )}
-        <button className="d-botao" disabled={ocupado || pin.length < 4}>
+        <button className="d-botao" disabled={ocupado || pin.length < 6}>
           {ocupado ? 'Abrindo…' : 'Abrir'}
         </button>
       </form>

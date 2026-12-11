@@ -71,6 +71,12 @@ describe('união do registro da paciente com o da sessão', () => {
     expect(preenchidoDepois(dia('2026-12-01', undefined, { origem: { convite: 'c', hlc: 'h', preenchidoEm: '2026-12-05T10:00:00Z' } }))).toBe(true)
     expect(preenchidoDepois(dia('2026-12-01'))).toBe(false)
   })
+
+  it('usa a data local de quando foi preenchido, não a de UTC', () => {
+    const noite = new Date(2026, 11, 10, 22, 40) // 22:40 do dia 10 no fuso do aparelho
+    const r = dia('2026-12-09', undefined, { origem: { convite: 'c', hlc: 'h', preenchidoEm: noite.toISOString() } })
+    expect(preenchidoDepois(r)).toBe(false)
+  })
 })
 
 describe('sintomas do ciclo: semana pré × pós-menstrual', () => {
