@@ -100,15 +100,15 @@ Crie uma senha e clique em **Criar paciente de exemplo**. Para parar, Ctrl+C. Pa
 
 Não. Instalado pelo navegador, o app funciona no iPhone e no Android sem loja. Publicar nas lojas seria opcional e pago: a Apple cobra US$ 99 por ano (Apple Developer Program) e o Google cobra US$ 25 uma vez (Google Play Console). Nada disso é necessário para usar.
 
-<!-- Seção de telas: entra quando docs/img/resumo.png, agenda.png e pagamentos.png existirem.
 ## Telas
 
 Com a paciente de exemplo (dados fictícios).
 
-![Para esta sessão: risco, plano combinado e pendências ao abrir a paciente](docs/img/resumo.png)
-![Agenda da semana com horários fixos e faltas](docs/img/agenda.png)
-![Pagamentos: valor por sessão, pago e em aberto](docs/img/pagamentos.png)
--->
+![Para esta sessão: risco, última sessão, próxima consulta e pendências ao abrir a paciente](docs/img/resumo.png)
+
+![Agenda da semana: horário fixo, sessão passada sem registro e lembrete pelo WhatsApp](docs/img/agenda.png)
+
+![Pagamentos: a receber, recebido, combinado e sessões não pagas](docs/img/pagamentos.png)
 
 ## Licença
 
