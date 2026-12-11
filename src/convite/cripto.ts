@@ -53,7 +53,7 @@ async function chaveDoEnvelope(privada: CryptoKey, publica: CryptoKey, publicaEf
   const segredo = await crypto.subtle.deriveBits({ name: 'ECDH', public: publica }, privada, 256)
   const base = await crypto.subtle.importKey('raw', segredo, 'HKDF', false, ['deriveKey'])
   return crypto.subtle.deriveKey(
-    { name: 'HKDF', hash: 'SHA-256', salt: publicaEfemera, info: enc.encode(`anotador/diario/v1|${caixaId}`) },
+    { name: 'HKDF', hash: 'SHA-256', salt: publicaEfemera, info: enc.encode(`prontuario-livre/diario/v1|${caixaId}`) },
     base,
     { name: 'AES-GCM', length: 256 },
     false,
@@ -106,7 +106,7 @@ export async function identidadeCaixa(segredo: string): Promise<IdentidadeCaixa>
   const base = await crypto.subtle.importKey('raw', bruto, 'HKDF', false, ['deriveBits'])
   const derivar = async (info: string) =>
     paraBase64Url(new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: enc.encode(info) }, base, 128)))
-  return { caixaId: await derivar('anotador/caixa/id'), escrita: await derivar('anotador/caixa/escrita') }
+  return { caixaId: await derivar('prontuario-livre/caixa/id'), escrita: await derivar('prontuario-livre/caixa/escrita') }
 }
 
 /** SHA-256 em hexadecimal, igual ao que o relay guarda (relay/nucleo.mjs, hashToken). */
@@ -129,7 +129,7 @@ function chaveIdsCaixa(segredo: string): Promise<CryptoKey> {
   if (!p) {
     p = (async () => {
       const base = await crypto.subtle.importKey('raw', deBase64Url(segredo), 'HKDF', false, ['deriveBits'])
-      const bits = await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: enc.encode('anotador/caixa/ids') }, base, 256)
+      const bits = await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: enc.encode('prontuario-livre/caixa/ids') }, base, 256)
       return crypto.subtle.importKey('raw', bits, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
     })()
     chavesCaixa.set(segredo, p)

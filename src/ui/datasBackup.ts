@@ -6,7 +6,7 @@
  * o aparelho sumir ou a senha for esquecida, só um backup ou outro aparelho pareado traz tudo de volta.
  * As datas ficam no localStorage deste aparelho (não são dado clínico).
  */
-const CHAVE = 'anotador.backup'
+const CHAVE = 'prontuario-livre.backup'
 const DIA_MS = 86_400_000
 /** Dias sem backup até lembrar. */
 export const INTERVALO_DIAS = 30

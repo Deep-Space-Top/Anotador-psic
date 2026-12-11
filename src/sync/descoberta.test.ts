@@ -95,7 +95,7 @@ describe('descoberta do relay', () => {
   })
 
   it('no programa de desktop deduz o endereço do app a partir do relay', () => {
-    expect(enderecoPublicoPadrao('https://anotador.exemplo.workers.dev/api')).toBe('https://anotador.exemplo.workers.dev/')
+    expect(enderecoPublicoPadrao('https://prontuario-livre.exemplo.workers.dev/api')).toBe('https://prontuario-livre.exemplo.workers.dev/')
     expect(enderecoPublicoPadrao(undefined)).toBe('')
   })
 })

@@ -40,7 +40,7 @@ interface Conteudo {
 }
 
 export interface Backup {
-  formato: 'anotador-backup'
+  formato: 'prontuario-livre-backup'
   versao: 1
   criadoEm: string
   cofreId: string
@@ -232,7 +232,7 @@ export class Cofre {
     const chave = await this.arm.lerMeta<ChaveEmbrulhada>(META_CHAVE)
     if (!chave) throw new Error('Cofre sem chave gravada.')
     const backup: Backup = {
-      formato: 'anotador-backup',
+      formato: 'prontuario-livre-backup',
       versao: 1,
       criadoEm: new Date().toISOString(),
       cofreId: this.identidade.cofreId,
@@ -257,8 +257,8 @@ function lerBackup(texto: string): Backup {
   } catch {
     throw new Error('Arquivo de backup ilegível.')
   }
-  if (backup?.formato !== 'anotador-backup' || backup.versao !== 1 || !Array.isArray(backup.envelopes)) {
-    throw new Error('Este arquivo não é um backup do Anotador.')
+  if (backup?.formato !== 'prontuario-livre-backup' || backup.versao !== 1 || !Array.isArray(backup.envelopes)) {
+    throw new Error('Este arquivo não é um backup do Prontuário Livre.')
   }
   return backup
 }

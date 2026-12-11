@@ -1,6 +1,6 @@
 # Segurança
 
-O Anotador guarda dados de saúde. Se você achou uma falha de segurança, **não abra uma issue pública**.
+O Prontuário Livre guarda dados de saúde. Se você achou uma falha de segurança, **não abra uma issue pública**.
 
 Avise em particular pela aba **Security** deste repositório → **Report a vulnerability**. Diga o que encontrou, como reproduzir e qual versão (ou commit) testou. Vamos responder pelo mesmo canal.
 

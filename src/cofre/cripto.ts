@@ -93,7 +93,7 @@ export async function identidadeRelay(bruta: Uint8Array<ArrayBuffer>): Promise<I
   const base = await crypto.subtle.importKey('raw', bruta, 'HKDF', false, ['deriveBits'])
   const derivar = async (info: string) =>
     new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: enc.encode(info) }, base, 128))
-  return { cofreId: paraBase64Url(await derivar('anotador/relay/cofre-id')), token: paraBase64Url(await derivar('anotador/relay/token')) }
+  return { cofreId: paraBase64Url(await derivar('prontuario-livre/relay/cofre-id')), token: paraBase64Url(await derivar('prontuario-livre/relay/token')) }
 }
 
 /**
@@ -102,7 +102,7 @@ export async function identidadeRelay(bruta: Uint8Array<ArrayBuffer>): Promise<I
  */
 export async function chaveDeIds(bruta: Uint8Array<ArrayBuffer>): Promise<CryptoKey> {
   const base = await crypto.subtle.importKey('raw', bruta, 'HKDF', false, ['deriveBits'])
-  const bits = await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: enc.encode('anotador/cofre/ids') }, base, 256)
+  const bits = await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: enc.encode('prontuario-livre/cofre/ids') }, base, 256)
   return crypto.subtle.importKey('raw', bits, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
 }
 

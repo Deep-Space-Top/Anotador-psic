@@ -1,6 +1,6 @@
-# DESIGN.md — Anotador
+# DESIGN.md — Prontuário Livre
 
-Regras de interface do Anotador. Vale para qualquer mudança de tela. Quando o código e este arquivo divergirem, siga este arquivo e atualize o código, ou proponha a mudança aqui no mesmo PR.
+Regras de interface do Prontuário Livre. Vale para qualquer mudança de tela. Quando o código e este arquivo divergirem, siga este arquivo e atualize o código, ou proponha a mudança aqui no mesmo PR.
 
 ## 1. Para quem e para quê
 
@@ -91,7 +91,7 @@ Use `min-width` (mobile first). O topo alinha com o mesmo contêiner do conteúd
 - **Abaixo de 600 px:** barra inferior com ícone e rótulo (56 px mais `env(safe-area-inset-bottom)`), `aria-current="page"` no item ativo, só nas telas de primeiro nível. A Agenda mostra quantas sessões passadas (90 dias) estão sem registro.
 - **Uma barra fixa por vez:** dentro da paciente a barra inferior some e a barra de ações ocupa o lugar. Com um campo de texto em foco (teclado aberto) e com diálogo ou folha aberta, nenhuma barra fixa aparece.
 - **A partir de 600 px:** links de texto no topo (Pacientes · Agenda · Financeiro), com o ativo sublinhado. Ficam no topo também a partir de 1200 px: a lista lateral só existe dentro da paciente, então não serve de casa para eles.
-- **Topo:** marca (volta a Pacientes), estado da sincronização com rótulo e o cadeado de bloquear.
+- **Topo:** marca "Prontuário Livre", só "Prontuário" abaixo de 600 px (volta a Pacientes), estado da sincronização com rótulo e o cadeado de bloquear.
 - **Abas da paciente:** no máximo 5, nesta ordem: Resumo, Sessões, Ciclo e humor (curto "Ciclo"), Pagamentos (curto "R$", lido como "R$ Pagamentos") e Ficha. Recurso novo entra numa aba existente: diário da paciente e escalas em Ciclo e humor (as escalas como visão "Escalas (PHQ-9, GAD-7)"), documentos do CFP na Ficha.
 - **Seletor de visões abaixo de 400 px:** uma linha com rolagem horizontal dentro do seletor e sombra na borda que tem mais chips; o chip ativo fica visível ao abrir. Nunca 3 linhas de chips.
 - **Resumo:** abre com "Para esta sessão" (última avaliação de risco, plano ou resumo da última sessão, próxima na agenda e pendências), antes dos gráficos e listas. Só mostra o que está nos registros.

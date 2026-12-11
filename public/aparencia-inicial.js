@@ -4,7 +4,7 @@
 // com validação completa, ao carregar; aqui só os valores conhecidos, sem dependências.
 ;(function () {
   try {
-    var a = JSON.parse(localStorage.getItem('anotador.aparencia') || 'null')
+    var a = JSON.parse(localStorage.getItem('prontuario-livre.aparencia') || 'null')
     if (!a || typeof a !== 'object') return
     var d = document.documentElement.dataset
     var um = function (chave, valor, validos) {

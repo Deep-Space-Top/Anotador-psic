@@ -110,7 +110,7 @@ export async function tratarCaixa(request, caixas, { origem = '*' } = {}) {
       const r = await caixas.gravar(caixaId, tokenHash, lista, LIMITE_ENVELOPES_CAIXA)
       if (r === 'inexistente') throw inexistente()
       if (r === 'proibido') throw proibido()
-      if (r === 'cheia') throw new ErroHttp(507, 'Caixa cheia: a psicóloga precisa abrir o Anotador para receber os registros')
+      if (r === 'cheia') throw new ErroHttp(507, 'Caixa cheia: a psicóloga precisa abrir o Prontuário Livre para receber os registros')
       return responder(200, { ok: true, cursor: r }, origem)
     }
 

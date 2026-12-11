@@ -167,6 +167,14 @@ textarea {
   font-size: 1.1rem;
   cursor: pointer;
   padding: 0;
+  white-space: nowrap;
+}
+
+/* No celular o topo é apertado: a marca fica só "Prontuário". */
+@media (max-width: 599px) {
+  .marca-extra {
+    display: none;
+  }
 }
 
 .topo-nav {

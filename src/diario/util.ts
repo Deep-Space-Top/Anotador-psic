@@ -53,9 +53,9 @@ export function lembreteIcs(hora: string, endereco: string, agora = new Date()):
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Anotador//Diario//PT-BR',
+    'PRODID:-//Prontuario Livre//Diario//PT-BR',
     'BEGIN:VEVENT',
-    `UID:diario-${carimbo}@anotador`,
+    `UID:diario-${carimbo}@prontuario-livre`,
     `DTSTAMP:${carimbo}`,
     `DTSTART:${local}`,
     `DTEND:${fim}`,

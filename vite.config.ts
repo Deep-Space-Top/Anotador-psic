@@ -21,8 +21,8 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Anotador: prontuário e ciclos',
-        short_name: 'Anotador',
+        name: 'Prontuário Livre',
+        short_name: 'Prontuário',
         description: 'Prontuário de psicologia com acompanhamento de ciclo menstrual, humor e sono. Dados cifrados no aparelho.',
         lang: 'pt-BR',
         start_url: './',

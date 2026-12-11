@@ -19,7 +19,7 @@ export function Sobre() {
           ← Pacientes
         </button>
       </p>
-      <h1>Sobre o Anotador</h1>
+      <h1>Sobre o Prontuário Livre</h1>
       <p>Prontuário de psicologia que funciona no próprio aparelho, com os dados cifrados, e que acompanha humor, sono e ciclo menstrual junto das sessões.</p>
       <p>Versão {__VERSAO_APP__}.</p>
 
@@ -36,7 +36,7 @@ export function Sobre() {
       <Secao titulo="Licença">
         <p>Copyright © 2026 Space-Red-06 e colaboradores.</p>
         <p>
-          O Anotador é software livre: você pode usar, estudar, modificar e redistribuir o programa nos termos da{' '}
+          O Prontuário Livre é software livre: você pode usar, estudar, modificar e redistribuir o programa nos termos da{' '}
           <a href={URL_LICENCA} target="_blank" rel="noopener noreferrer">
             GNU Affero General Public License, versão 3
           </a>{' '}

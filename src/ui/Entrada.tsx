@@ -40,7 +40,7 @@ export function Entrada({ arm, existe, aoAbrir, aoApagar }: Props) {
 
   return (
     <div className="entrada">
-      <h1>Anotador</h1>
+      <h1>Prontuário Livre</h1>
       <p className="entrada-sub">Prontuário de psicologia com acompanhamento de ciclo menstrual, humor e sono. Tudo fica cifrado neste aparelho.</p>
       {modo === 'inicio' && (
         <div className="opcoes-entrada">
@@ -274,7 +274,7 @@ function Desbloqueio({ arm, aoAbrir, aoApagar }: { arm: Armazenamento; aoAbrir: 
   const [apagando, setApagando] = useState(false)
   return (
     <div className="entrada">
-      <h1>Anotador</h1>
+      <h1>Prontuário Livre</h1>
       <form
         className="cartao"
         onSubmit={enviar(async (form) => {

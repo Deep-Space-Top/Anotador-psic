@@ -26,7 +26,7 @@ export interface Armazenamento {
   apagarTudo(): Promise<void>
 }
 
-class BancoAnotador extends Dexie {
+class BancoProntuario extends Dexie {
   envelopes!: Table<EnvelopeLocal, string>
   meta!: Table<Meta, string>
 
@@ -37,10 +37,10 @@ class BancoAnotador extends Dexie {
 }
 
 export class ArmazenamentoIndexedDB implements Armazenamento {
-  private db: BancoAnotador
+  private db: BancoProntuario
 
-  constructor(nome = 'anotador') {
-    this.db = new BancoAnotador(nome)
+  constructor(nome = 'prontuario-livre') {
+    this.db = new BancoProntuario(nome)
   }
 
   async lerMeta<T>(chave: string) {

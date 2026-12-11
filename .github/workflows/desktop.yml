@@ -75,8 +75,8 @@ jobs:
           VITE_ENDERECO_APP: ${{ vars.ENDERECO_APP }}
         with:
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
-          releaseName: 'Anotador ${{ github.ref_name }}'
-          releaseBody: 'Instaladores do Anotador. Windows: use o arquivo .msi ou o -setup.exe. Os instaladores ainda não têm assinatura de código, então o Windows e o macOS pedem confirmação na primeira abertura.'
+          releaseName: 'Prontuário Livre ${{ github.ref_name }}'
+          releaseBody: 'Instaladores do Prontuário Livre. Windows: use o arquivo .msi ou o -setup.exe. Os instaladores ainda não têm assinatura de código, então o Windows e o macOS pedem confirmação na primeira abertura.'
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.platform == 'macos-latest' && '--target universal-apple-darwin' || '' }}
@@ -161,13 +161,13 @@ jobs:
           VERSAO=$(node -p "require('./package.json').version")
           ENTRADA=$(find src-tauri/gen/android/app/build/outputs/apk -name '*-release-unsigned.apk' | head -n1)
           test -n "$ENTRADA"
-          echo "$CHAVE" | base64 -d > "$RUNNER_TEMP/anotador.jks"
+          echo "$CHAVE" | base64 -d > "$RUNNER_TEMP/prontuario-livre.jks"
           zipalign -p -f 4 "$ENTRADA" "$RUNNER_TEMP/alinhado.apk"
-          apksigner sign --ks "$RUNNER_TEMP/anotador.jks" --ks-pass env:SENHA --ks-key-alias anotador \
-            --out "Anotador_${VERSAO}_android.apk" "$RUNNER_TEMP/alinhado.apk"
-          apksigner verify "Anotador_${VERSAO}_android.apk"
-          rm -f "$RUNNER_TEMP/anotador.jks"
-          echo "APK=Anotador_${VERSAO}_android.apk" >> "$GITHUB_ENV"
+          apksigner sign --ks "$RUNNER_TEMP/prontuario-livre.jks" --ks-pass env:SENHA --ks-key-alias prontuario-livre \
+            --out "Prontuario-Livre_${VERSAO}_android.apk" "$RUNNER_TEMP/alinhado.apk"
+          apksigner verify "Prontuario-Livre_${VERSAO}_android.apk"
+          rm -f "$RUNNER_TEMP/prontuario-livre.jks"
+          echo "APK=Prontuario-Livre_${VERSAO}_android.apk" >> "$GITHUB_ENV"
 
       - name: Anexar ao rascunho da Release
         if: github.event_name == 'push'
@@ -175,7 +175,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release create "$GITHUB_REF_NAME" --draft --title "Anotador $GITHUB_REF_NAME" --notes "Instaladores do Anotador."
+            gh release create "$GITHUB_REF_NAME" --draft --title "Prontuário Livre $GITHUB_REF_NAME" --notes "Instaladores do Prontuário Livre."
           fi
           gh release upload "$GITHUB_REF_NAME" "$APK" --clobber
 

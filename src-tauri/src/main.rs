@@ -5,5 +5,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-  anotador_lib::run();
+  prontuario_livre_lib::run();
 }

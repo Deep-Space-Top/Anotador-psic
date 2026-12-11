@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Space-Red-06 e colaboradores
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Núcleo do relay de sincronização do Anotador: rotas, validação e autenticação.
+// Núcleo do relay de sincronização do Prontuário Livre: rotas, validação e autenticação.
 // Não sabe onde os dados ficam: quem guarda é o "armazém" recebido como parâmetro.
 // Usado pelo servidor Node (relay/server.mjs) e pelo Worker da Cloudflare (worker/index.ts).
 // Só usa APIs padrão da web (Request, Response, crypto.subtle), que existem nos dois lugares.
@@ -11,7 +11,7 @@
 export const LIMITE_CORPO = 5 * 1024 * 1024
 export const LIMITE_ENVELOPES_POR_ENVIO = 1000
 export const LIMITE_PAGINA = 300
-export const SERVICO = 'anotador-relay'
+export const SERVICO = 'prontuario-livre-relay'
 
 const RE_COFRE = /^[A-Za-z0-9_-]{16,64}$/
 const RE_ID = /^[A-Za-z0-9_-]{1,64}$/

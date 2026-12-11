@@ -31,7 +31,7 @@ export function Instalacao() {
           <li>
             Toque em <strong>Adicionar à Tela de Início</strong>. Se aparecer a opção <strong>Abrir como app web</strong>, deixe-a ligada.
           </li>
-          <li>Abra o Anotador pelo ícone novo.</li>
+          <li>Abra o Prontuário Livre pelo ícone novo.</li>
         </ol>
         <p className="txt-fraco nota">
           Use sempre o app pelo ícone instalado. O Safari comum pode apagar os dados de sites pouco usados, e o app na Tela de Início tem regra própria de

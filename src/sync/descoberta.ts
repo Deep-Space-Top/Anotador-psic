@@ -6,7 +6,7 @@ import { relayPermitido } from './enderecoRelay'
 import { configurarRelay, relayConfigurado, relayDesligado } from './sincronizar'
 
 /** Nome que o relay devolve em /saude, para não confundir com uma página qualquer que responda 200. */
-const SERVICO = 'anotador-relay'
+const SERVICO = 'prontuario-livre-relay'
 const ESPERA_MS = 8_000
 
 /** Tira hash, consulta e nome de arquivo do fim: "https://x.dev/index.html#/a" vira "https://x.dev". */

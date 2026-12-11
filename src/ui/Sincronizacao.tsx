@@ -144,7 +144,7 @@ export function Sincronizacao() {
             }}
           >
             <Campo rotulo="Endereço do app ou do relay" dica="Normalmente é o mesmo endereço onde o app está publicado. Deixe em branco para desligar.">
-              <input type="url" value={relay} onChange={(e) => setRelay(e.target.value)} placeholder="https://anotador.seunome.workers.dev" />
+              <input type="url" value={relay} onChange={(e) => setRelay(e.target.value)} placeholder="https://prontuario-livre.seunome.workers.dev" />
             </Campo>
             <button className="botao-secundario">Salvar</button>
           </form>
@@ -272,7 +272,7 @@ export function Sincronizacao() {
             className="botao"
             onClick={async () => {
               try {
-                baixarArquivo(`anotador-backup-${hojeLocal()}.json`, await cofre.exportarBackup())
+                baixarArquivo(`prontuario-livre-backup-${hojeLocal()}.json`, await cofre.exportarBackup())
                 registrarBackup()
                 setUltimoBackup(lerDatasBackup().ultimo)
                 avisar('Backup gerado.')

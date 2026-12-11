@@ -1,4 +1,4 @@
-# CLAUDE.md — Anotador
+# CLAUDE.md — Prontuário Livre
 
 Prontuário de psicologia local-first, acoplado ao ciclo menstrual, ao humor e ao sono. React 19 + TypeScript + Vite (PWA), Tauri 2 para desktop, sincronização cifrada por um Worker da Cloudflare. O projeto completo está em `docs/PROJETO.md`.
 

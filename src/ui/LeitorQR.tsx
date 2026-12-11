@@ -25,7 +25,7 @@ function mensagemDaCamera(e: unknown): string {
  * Importa: no iPhone, o app instalado na Tela de Início guarda dados separados do Safari. Um QR lido pela
  * câmera do sistema abre o Safari, e o pareamento iria para o lugar errado. Lendo aqui, fica no app.
  */
-export function LeitorQR({ aoLer, aoFechar, avisoInvalido = 'Esse QR code não é de pareamento do Anotador.' }: Props) {
+export function LeitorQR({ aoLer, aoFechar, avisoInvalido = 'Esse QR code não é de pareamento do Prontuário Livre.' }: Props) {
   const video = useRef<HTMLVideoElement>(null)
   const aoLerRef = useRef(aoLer)
   const avisoRef = useRef(avisoInvalido)

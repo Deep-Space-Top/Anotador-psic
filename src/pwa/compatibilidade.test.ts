@@ -33,7 +33,7 @@ describe('metatags para iPhone (Safari)', () => {
   })
 
   it('dá nome curto para o ícone da Tela de Início', () => {
-    expect(html).toMatch(/<meta name="apple-mobile-web-app-title" content="Anotador"\s*\/?>/)
+    expect(html).toMatch(/<meta name="apple-mobile-web-app-title" content="Prontuário"\s*\/?>/)
   })
 
   it('aponta um ícone 180 × 180 para a Tela de Início', () => {

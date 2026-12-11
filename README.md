@@ -1,4 +1,4 @@
-# Anotador
+# Prontuário Livre
 
 **Prontuário de psicologia que mostra as sessões junto do ciclo menstrual, do humor e do sono da paciente. Funciona sem internet, com tudo cifrado no seu aparelho.**
 
@@ -75,7 +75,7 @@ Clique em **Mais informações** → **Executar assim mesmo**.
 - **"Está danificado":** abra o **Terminal** e rode:
 
   ```bash
-  xattr -dr com.apple.quarantine /Applications/Anotador.app
+  xattr -dr com.apple.quarantine "/Applications/Prontuario Livre.app"
   ```
 
 </details>
@@ -87,14 +87,14 @@ Na pasta onde baixou:
 
 ```bash
 # Ubuntu, Debian, Mint, Pop!_OS
-sudo apt install ./Anotador_*_amd64.deb
+sudo apt install ./Prontuario*_amd64.deb
 
 # Fedora
-sudo dnf install ./Anotador-*.x86_64.rpm
+sudo dnf install ./Prontuario*.x86_64.rpm
 
 # Qualquer distribuição, sem instalar
-chmod +x Anotador_*_amd64.AppImage
-./Anotador_*_amd64.AppImage
+chmod +x Prontuario*_amd64.AppImage
+./Prontuario*_amd64.AppImage
 ```
 
 Se o AppImage não abrir no Ubuntu 22.04 ou mais novo: `sudo apt install libfuse2` (no 24.04, `libfuse2t64`).
@@ -116,10 +116,10 @@ Celular não tem instalador: o app se instala pelo navegador, a partir do [ender
 
 ### O que é o endereço do app
 
-O Anotador não tem um site oficial. Cada profissional publica a **própria cópia**, de graça, e ganha um endereço como `https://anotador.seunome.workers.dev`. É ele que você abre no celular.
+O Prontuário Livre não tem um site oficial. Cada profissional publica a **própria cópia**, de graça, e ganha um endereço como `https://prontuario-livre.seunome.workers.dev`. É ele que você abre no celular.
 
 - **Não tem ainda?** [Publique em 15 minutos](#usar-em-mais-de-um-aparelho).
-- **Esqueceu?** No painel da Cloudflare: **Workers & Pages** → **anotador**.
+- **Esqueceu?** No painel da Cloudflare: **Workers & Pages** → **prontuario-livre**.
 - **Alguém publicou para você?** Peça o endereço e leia a parte de [proteção de dados](#proteção-de-dados-e-lgpd).
 
 <details>
@@ -138,8 +138,8 @@ Atualiza sozinho quando a sua cópia publicada é atualizada.
 Precisa do Node 22.12 ou mais novo e do git.
 
 ```bash
-git clone https://github.com/Space-Red-06/Anotador-psic.git anotador
-cd anotador
+git clone https://github.com/Space-Red-06/Anotador-psic.git prontuario-livre
+cd prontuario-livre
 npm ci
 npm run build
 npm run preview -- --host 127.0.0.1 --port 4173
@@ -165,8 +165,8 @@ Faça na conta de quem atende (veja [proteção de dados](#proteção-de-dados-e
 
 1. **GitHub:** crie uma conta em [github.com/signup](https://github.com/signup). No topo desta página, clique em **Fork** → **Create fork**.
 2. **Cloudflare:** crie uma conta grátis em [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up) e ative a verificação em duas etapas. Escolha o seu subdomínio `workers.dev` quando pedir.
-3. No painel, vá em **Workers & Pages** → **Create** → **Import a repository**, autorize o GitHub e escolha o seu fork. Deixe o nome **anotador** e clique em **Deploy**.
-4. Pronto: o endereço aparece no fim, como `https://anotador.seunome.workers.dev`. Instale no celular e no computador como em [Baixar e instalar](#baixar-e-instalar).
+3. No painel, vá em **Workers & Pages** → **Create** → **Import a repository**, autorize o GitHub e escolha o seu fork. Deixe o nome **prontuario-livre** e clique em **Deploy**.
+4. Pronto: o endereço aparece no fim, como `https://prontuario-livre.seunome.workers.dev`. Instale no celular e no computador como em [Baixar e instalar](#baixar-e-instalar).
 
 **Para atualizar:** no seu fork no GitHub, **Sync fork** → **Update branch**. A Cloudflare publica sozinha.
 
@@ -186,21 +186,21 @@ Faça na conta de quem atende (veja [proteção de dados](#proteção-de-dados-e
 **Servidor próprio.** Para quem tem uma VPS e um domínio. O app e o relay precisam ficar no mesmo endereço, com HTTPS. O [Caddy](https://caddyserver.com) resolve os dois:
 
 ```bash
-git clone https://github.com/Space-Red-06/Anotador-psic.git anotador && cd anotador
+git clone https://github.com/Space-Red-06/Anotador-psic.git prontuario-livre && cd prontuario-livre
 npm ci && npm run build                      # gera o app em dist/
-docker build -t anotador-relay relay/
-docker run -d --name anotador-relay -p 127.0.0.1:8787:8787 \
-  -e ORIGEM=https://anotador.seudominio.com.br \
-  -v anotador-dados:/dados --restart unless-stopped anotador-relay
+docker build -t prontuario-livre-relay relay/
+docker run -d --name prontuario-livre-relay -p 127.0.0.1:8787:8787 \
+  -e ORIGEM=https://prontuario-livre.seudominio.com.br \
+  -v prontuario-livre-dados:/dados --restart unless-stopped prontuario-livre-relay
 ```
 
 ```
-anotador.seudominio.com.br {
+prontuario-livre.seudominio.com.br {
   handle /api/* {
     reverse_proxy 127.0.0.1:8787
   }
   handle {
-    root * /caminho/para/anotador/dist
+    root * /caminho/para/prontuario-livre/dist
     try_files {path} {path}/index.html /index.html
     file_server
   }
@@ -269,13 +269,13 @@ npm run desktop:dev  # programa de desktop (precisa do Rust e, no Linux, do WebK
 1. Fora da pasta do projeto, gere a chave (o `keytool` vem com o Java; no Arch, `sudo pacman -S jdk-openjdk`). Ele pede uma senha: guarde-a.
 
    ```bash
-   keytool -genkeypair -keystore anotador.jks -storetype PKCS12 -alias anotador \
-     -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=Anotador"
-   base64 -w0 anotador.jks > anotador.jks.b64   # no Mac: base64 -i anotador.jks > anotador.jks.b64
+   keytool -genkeypair -keystore prontuario-livre.jks -storetype PKCS12 -alias prontuario-livre \
+     -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=Prontuario Livre"
+   base64 -w0 prontuario-livre.jks > prontuario-livre.jks.b64   # no Mac: base64 -i prontuario-livre.jks > prontuario-livre.jks.b64
    ```
 
-2. No GitHub: *Settings* → *Secrets and variables* → *Actions* → *New repository secret*. Crie `ANDROID_KEYSTORE_BASE64` com o conteúdo de `anotador.jks.b64` e `ANDROID_KEYSTORE_SENHA` com a senha.
-3. Apague o `anotador.jks.b64`. Guarde o `anotador.jks` e a senha fora do computador (pendrive, gerenciador de senhas). Nunca faça commit deles: o `.gitignore` já ignora `*.jks`.
+2. No GitHub: *Settings* → *Secrets and variables* → *Actions* → *New repository secret*. Crie `ANDROID_KEYSTORE_BASE64` com o conteúdo de `prontuario-livre.jks.b64` e `ANDROID_KEYSTORE_SENHA` com a senha.
+3. Apague o `prontuario-livre.jks.b64`. Guarde o `prontuario-livre.jks` e a senha fora do computador (pendrive, gerenciador de senhas). Nunca faça commit deles: o `.gitignore` já ignora `*.jks`.
 
 </details>
 
