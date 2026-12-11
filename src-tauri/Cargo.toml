@@ -1,6 +1,6 @@
 [package]
 name = "anotador"
-version = "0.1.0"
+version = "0.1.1"
 description = "Prontuário de psicologia com acompanhamento de ciclos"
 authors = ["Deep-Space-Top"]
 license = "AGPL-3.0-or-later"

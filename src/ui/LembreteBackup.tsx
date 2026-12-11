@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { useState } from 'react'
-import { adiarLembrete, diasDesde, precisaLembrar, registrarUso } from './lembreteBackup'
+import { adiarLembrete, diasDesde, precisaLembrar, registrarUso } from './datasBackup'
 import { ir } from './rotas'
 
-/** Aviso discreto na lista de pacientes quando o último backup ficou velho (ui/lembreteBackup.ts). */
+/** Aviso discreto na lista de pacientes quando o último backup ficou velho (ui/datasBackup.ts). */
 export function LembreteBackup() {
   const [datas] = useState(() => registrarUso())
   const [agora] = useState(() => Date.now())

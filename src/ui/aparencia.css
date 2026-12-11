@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
  * SPDX-License-Identifier: AGPL-3.0-or-later */
 
-/* Preferências de aparência (src/ui/aparencia.ts, DESIGN.md seção Acessibilidade). Carregado depois de
+/* Preferências de aparência (src/ui/preferenciasAparencia.ts, DESIGN.md seção Acessibilidade). Carregado depois de
    estilos.css: a ordem dos blocos abaixo importa. */
 
 /* Tema escuro escolhido à mão: cópia do bloco escuro de estilos.css (aparencia.test.ts confere). */

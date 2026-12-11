@@ -4,7 +4,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
-import { aplicarAparencia, lerAparencia } from './ui/aparencia'
+import { aplicarAparencia, lerAparencia } from './ui/preferenciasAparencia'
 import { marcarAtualizacao } from './ui/atualizacao'
 import './estilos.css'
 import './ui/aparencia.css'

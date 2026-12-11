@@ -3,7 +3,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { ROTULO_FASE } from '../domain/ciclo'
-import { APARENCIA_PADRAO, lerAparencia, salvarAparencia, TAMANHOS, type Aparencia as Preferencias } from './aparencia'
+import { APARENCIA_PADRAO, lerAparencia, salvarAparencia, TAMANHOS, type Aparencia as Preferencias } from './preferenciasAparencia'
 import { Secao } from './comum'
 import { ir } from './rotas'
 

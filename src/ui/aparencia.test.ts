@@ -3,7 +3,7 @@
 
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { APARENCIA_PADRAO, sanearAparencia } from './aparencia'
+import { APARENCIA_PADRAO, sanearAparencia } from './preferenciasAparencia'
 
 const corpo = (css: string, inicio: string) => {
   const i = css.indexOf(inicio)

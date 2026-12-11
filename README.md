@@ -263,4 +263,4 @@ npm run desktop:dev  # programa de desktop (precisa do Rust e, no Linux, do WebK
 
 - Projeto completo (referências, ciclos clínicos, algoritmos, modelo de dados, LGPD e CFP): [docs/PROJETO.md](docs/PROJETO.md).
 - Regras de interface: [DESIGN.md](DESIGN.md). Regras para quem contribui (pessoas e agentes): [CLAUDE.md](CLAUDE.md).
-- **Gerar instaladores:** crie uma tag (`git tag v0.1.0 && git push --tags`). O GitHub Actions gera os instaladores de Windows, Linux e macOS num rascunho em *Releases*. Para um teste rápido: aba *Actions* → *Desktop* → *Run workflow*. Cada geração gasta minutos do GitHub Actions.
+- **Gerar instaladores:** suba a versão em `package.json`, `src-tauri/tauri.conf.json` e `src-tauri/Cargo.toml` e crie a tag igual (`git tag v0.1.1 && git push origin v0.1.1`). O GitHub Actions gera os instaladores de Windows, Linux e macOS num rascunho em *Releases*. Para um teste rápido: aba *Actions* → *Desktop* → *Run workflow*. Cada geração gasta minutos do GitHub Actions.
