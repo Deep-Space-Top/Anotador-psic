@@ -11,32 +11,32 @@ Precisa de um servidor sempre ligado (uma VPS, por exemplo), um domínio apontan
 1. Gere o app e suba o relay:
 
    ```bash
-   git clone https://github.com/Space-Red-06/Anotador-psic.git anotador && cd anotador
+   git clone https://github.com/Space-Red-06/Anotador-psic.git prontuario-livre && cd prontuario-livre
    npm ci && npm run build                      # gera o app em dist/
-   docker build -t anotador-relay relay/
-   docker run -d --name anotador-relay -p 127.0.0.1:8787:8787 \
-     -e ORIGEM=https://anotador.seudominio.com.br \
-     -v anotador-dados:/dados --restart unless-stopped anotador-relay
+   docker build -t prontuario-livre-relay relay/
+   docker run -d --name prontuario-livre-relay -p 127.0.0.1:8787:8787 \
+     -e ORIGEM=https://prontuario-livre.seudominio.com.br \
+     -v prontuario-livre-dados:/dados --restart unless-stopped prontuario-livre-relay
    ```
 
 2. Instale o [Caddy](https://caddyserver.com) e coloque no `Caddyfile`:
 
    ```
-   anotador.seudominio.com.br {
+   prontuario-livre.seudominio.com.br {
      handle /api/* {
        reverse_proxy 127.0.0.1:8787
      }
      handle {
-       root * /caminho/para/anotador/dist
+       root * /caminho/para/prontuario-livre/dist
        try_files {path} {path}/index.html /index.html
        file_server
      }
    }
    ```
 
-3. Abra `https://anotador.seudominio.com.br`, crie o cofre e confira em **Sincronização** que ela ligou sozinha.
+3. Abra `https://prontuario-livre.seudominio.com.br`, crie o cofre e confira em **Sincronização** que ela ligou sozinha.
 
-**Para atualizar:** `git pull && npm ci && npm run build`, depois `docker build` e `docker run` de novo (os dados ficam no volume `anotador-dados`).
+**Para atualizar:** `git pull && npm ci && npm run build`, depois `docker build` e `docker run` de novo (os dados ficam no volume `prontuario-livre-dados`).
 
 **Recomendado:** ponha um limite de requisições por IP no Caddy ou no firewall. O relay não tem limite próprio.
 
@@ -46,14 +46,14 @@ Precisa de um servidor sempre ligado (uma VPS, por exemplo), um domínio apontan
 **Node direto, sem Docker** (Node 22 ou mais novo, sem dependências):
 
 ```bash
-PORT=8787 DADOS=./dados-relay ORIGEM=https://anotador.seudominio.com.br node relay/server.mjs
+PORT=8787 DADOS=./dados-relay ORIGEM=https://prontuario-livre.seudominio.com.br node relay/server.mjs
 ```
 
 **Fly.io, região São Paulo:**
 
 ```bash
 cd relay
-fly launch --no-deploy --name anotador-relay --region gru
+fly launch --no-deploy --name prontuario-livre-relay --region gru
 fly volumes create dados --region gru --size 1
 # em fly.toml: [mounts] source = "dados", destination = "/dados"
 fly deploy
@@ -84,7 +84,7 @@ O Worker da Cloudflare já restringe sozinho: responde só para o próprio ender
 
 Todas as rotas também respondem com o prefixo `/api` (é onde ficam no Worker).
 
-- `GET /saude` responde `{ "ok": true, "servico": "anotador-relay", "versao": 1 }`. O app usa o campo `servico` para achar o relay sozinho.
+- `GET /saude` responde `{ "ok": true, "servico": "prontuario-livre-relay", "versao": 1 }`. O app usa o campo `servico` para achar o relay sozinho.
 - `POST /v1/cofres/:cofreId/envelopes` com `Authorization: Bearer <token>` e corpo `{ "envelopes": [...] }`. O primeiro envio registra o token do cofre; os seguintes precisam do mesmo token. Para cada `id`, fica a versão com `hlc` maior.
 - `GET /v1/cofres/:cofreId/envelopes?desde=<cursor>` devolve `{ envelopes, cursor, maisDados }`, em páginas de 300.
 - `DELETE /v1/cofres/:cofreId` com o mesmo token apaga o cofre inteiro e responde `{ "ok": true, "existia": true|false }`. Token diferente recebe 403. Um `POST` novo registra o cofre de novo, como no primeiro envio.

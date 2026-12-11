@@ -1,5 +1,5 @@
 [package]
-name = "anotador"
+name = "prontuario-livre"
 version = "0.1.1"
 description = "Prontuário de psicologia com acompanhamento de ciclos"
 authors = ["Space-Red-06"]
@@ -11,7 +11,7 @@ rust-version = "1.92"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [lib]
-name = "anotador_lib"
+name = "prontuario_livre_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

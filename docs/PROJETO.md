@@ -1,4 +1,4 @@
-# Projeto do Anotador
+# Projeto do Prontuário Livre
 
 Versão em Markdown do documento de projeto. A versão comentável, com diagramas, está no Claude Docs (link enviado na conversa do projeto).
 

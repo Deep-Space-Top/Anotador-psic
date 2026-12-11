@@ -18,7 +18,7 @@ export interface Extraido {
   aviso?: string
 }
 
-export const ACEITOS = '.txt,.md,.docx,.odt,.rtf,.pdf,.anotador,.json,image/*'
+export const ACEITOS = '.txt,.md,.docx,.odt,.rtf,.pdf,.prontuario,.json,image/*'
 
 export class FormatoNaoSuportado extends Error {}
 
@@ -40,7 +40,7 @@ export async function extrairArquivo(arquivo: File, progresso: Progresso): Promi
   if (ext === 'rtf') return { nome, texto: textoRtf(textoSimples(bytes)), via: 'documento' }
   if (ext === 'doc') throw new FormatoNaoSuportado('Arquivos .doc (Word antigo) não são lidos. No Word, use "Salvar como" > .docx e importe de novo.')
   if (ext === 'pages') throw new FormatoNaoSuportado('Arquivos do Pages não são lidos. Exporte como Word (.docx) ou PDF.')
-  if (['txt', 'md', 'markdown', 'csv', 'text', 'anotador', 'json', ''].includes(ext) || arquivo.type.startsWith('text/')) return { nome, texto: textoSimples(bytes), via: 'texto' }
+  if (['txt', 'md', 'markdown', 'csv', 'text', 'prontuario', 'json', ''].includes(ext) || arquivo.type.startsWith('text/')) return { nome, texto: textoSimples(bytes), via: 'texto' }
   throw new FormatoNaoSuportado(`Formato .${ext} não suportado. Use foto, PDF, Word (.docx), LibreOffice (.odt), RTF ou texto.`)
 }
 

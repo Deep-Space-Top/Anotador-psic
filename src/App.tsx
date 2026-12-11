@@ -138,8 +138,8 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
   return (
     <SyncContexto.Provider value={sync}>
       <header className="topo" ref={topoRef}>
-        <button type="button" className="marca" onClick={() => irComAviso('/')}>
-          Anotador
+        <button type="button" className="marca" onClick={() => irComAviso('/')} aria-label="Prontuário Livre">
+          Prontuário<span className="marca-extra"> Livre</span>
         </button>
         <div className="topo-nav">
           <NavegacaoPrincipal local="topo" secao={secaoAtual(secao)} semRegistro={semRegistro} />
@@ -192,7 +192,7 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
         </button>
         <span aria-hidden="true"> · </span>
         <button type="button" className="botao-link" onClick={() => irComAviso('/sobre')}>
-          Sobre o Anotador
+          Sobre o Prontuário Livre
         </button>
         <span aria-hidden="true"> · </span>
         <span>Software livre (AGPLv3), sem garantia</span>

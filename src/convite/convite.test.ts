@@ -87,7 +87,7 @@ describe('link do convite', () => {
   it('acha o endereço do diário a partir do app', () => {
     expect(enderecoDoDiario('https://app.exemplo/')).toBe('https://app.exemplo/diario/')
     expect(enderecoDoDiario('https://app.exemplo/index.html#/paciente/1')).toBe('https://app.exemplo/diario/')
-    expect(enderecoDoDiario('https://x.github.io/anotador/')).toBe('https://x.github.io/anotador/diario/')
+    expect(enderecoDoDiario('https://x.github.io/prontuario-livre/')).toBe('https://x.github.io/prontuario-livre/diario/')
   })
 })
 

@@ -78,7 +78,7 @@ export class Aparelho {
 
   constructor(opcoes: OpcoesDiario = {}) {
     this.opcoes = opcoes
-    this.db = new BancoDiario(opcoes.nomeBanco ?? 'anotador-diario')
+    this.db = new BancoDiario(opcoes.nomeBanco ?? 'prontuario-livre-diario')
   }
 
   private async meta<T>(chave: string): Promise<T | undefined> {

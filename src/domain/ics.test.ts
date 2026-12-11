@@ -38,7 +38,7 @@ describe('ics', () => {
     expect(ics.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n')).toBe(true)
     expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true)
     const t = desdobrar(ics)
-    expect(t).toContain('UID:s1@anotador')
+    expect(t).toContain('UID:s1@prontuario-livre')
     expect(t).toContain('DTSTART:20261203T140000')
     expect(t).toContain('DURATION:PT50M')
     expect(t).toContain('RRULE:FREQ=WEEKLY;INTERVAL=1')
@@ -63,9 +63,9 @@ describe('ics', () => {
     const t = desdobrar(
       gerarIcs([], [item('x', ag({ data: '2026-12-15' })), item('y', ag({ situacao: 'cancelada' })), item('z', ag({ data: '2026-11-01' }))], pacientes, { nomeNoCalendario: 'nome', desde: '2026-12-01', agora: AGORA }),
     )
-    expect(t).toContain('UID:x@anotador')
-    expect(t).not.toContain('UID:y@anotador')
-    expect(t).not.toContain('UID:z@anotador')
+    expect(t).toContain('UID:x@prontuario-livre')
+    expect(t).not.toContain('UID:y@prontuario-livre')
+    expect(t).not.toContain('UID:z@prontuario-livre')
     expect(t).toContain('SUMMARY:Sessão · Maria da Silva Souza')
   })
 

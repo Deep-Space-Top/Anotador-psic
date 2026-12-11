@@ -59,7 +59,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "anotador"
+name = "prontuario-livre"
 version = "0.1.1"
 dependencies = [
  "log",

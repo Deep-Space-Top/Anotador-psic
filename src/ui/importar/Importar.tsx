@@ -608,7 +608,7 @@ export function Importar({ pacienteId }: { pacienteId?: string }) {
 
       {etapa === 'senha' && (
         <>
-          <p>Este é um arquivo de transferência de prontuário do Anotador. Digite a senha combinada com quem enviou.</p>
+          <p>Este é um arquivo de transferência do Prontuário Livre. Digite a senha combinada com quem enviou.</p>
           {pacienteId && <p className="aviso">A transferência cria uma paciente nova; não mistura com esta.</p>}
           {!conteudoTransf ? (
             <form

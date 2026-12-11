@@ -182,7 +182,7 @@ export function Encaminhar({ pacienteId, paciente }: { pacienteId: string; pacie
         .map((i) => i.dados as Registro),
     )
     const json = await criarTransferencia({ paciente, registros }, senha)
-    baixarArquivo(`transferencia-${slug}.anotador`, json, 'application/json')
+    baixarArquivo(`transferencia-${slug}.prontuario`, json, 'application/json')
     const registro: DocumentoEmitido = {
       tipo: 'documento',
       pacienteId,
@@ -312,7 +312,7 @@ export function Encaminhar({ pacienteId, paciente }: { pacienteId: string; pacie
       </Secao>
 
       {finalidade === 'psicologo' && (
-        <Secao titulo="Arquivo para outro psicólogo que usa o Anotador">
+        <Secao titulo="Arquivo para outro psicólogo que usa o Prontuário Livre">
           <p>
             O arquivo leva ficha, medicações, alergias, observações, sessões, ciclo, registros diários e documentos, cifrado com uma senha. Não leva registro restrito
             nem pagamentos. Mande a senha por outro canal (por exemplo, por telefone).

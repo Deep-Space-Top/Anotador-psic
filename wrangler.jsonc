@@ -3,7 +3,7 @@
 // O wrangler não fica nas dependências (pesa ~200 MB e deixaria o CI mais lento): a Cloudflare e o
 // "npm run site:dev" baixam sob demanda.
 {
-  "name": "anotador",
+  "name": "prontuario-livre",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   // A Cloudflare roda o build antes de publicar; não é preciso configurar comando de build no painel.

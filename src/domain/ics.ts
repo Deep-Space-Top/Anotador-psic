@@ -85,7 +85,7 @@ function evento(linhas: string[], campos: [string, string][]) {
 export function gerarIcs(series: ItemComId<SerieAgenda>[], agendamentos: ItemComId<Agendamento>[], pacientes: Map<string, PacienteIcs>, opcoes: OpcoesIcs): string {
   const agora = opcoes.agora ?? new Date()
   const stamp = carimbo(agora)
-  const linhas = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Anotador//Agenda//PT-BR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Sessões (Anotador)']
+  const linhas = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Prontuario Livre//Agenda//PT-BR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Sessões (Prontuário Livre)']
   const mudancas = mudancasPorOcorrencia(agendamentos)
 
   for (const { id, dados: s } of series) {
@@ -99,7 +99,7 @@ export function gerarIcs(series: ItemComId<SerieAgenda>[], agendamentos: ItemCom
     if (fim && fim < s.inicio) continue
     if (opcoes.desde && fim && fim < opcoes.desde) continue
     const titulo = escapar(tituloEvento(p, opcoes.nomeNoCalendario))
-    const uid = `${id}@anotador`
+    const uid = `${id}@prontuario-livre`
     const regra = `FREQ=WEEKLY;INTERVAL=${Math.max(1, Math.round(s.intervaloSemanas))}${fim ? `;UNTIL=${fim.replace(/-/g, '')}T235959` : ''}`
     const daSerie = [...mudancas.values()].filter((a) => a.dados.serieId === id && pertenceASerie(s, a.dados.ocorrencia!))
     const exdates = daSerie.filter((a) => a.dados.situacao === 'cancelada').map((a) => dataHora(a.dados.ocorrencia!, s.hora))
@@ -140,7 +140,7 @@ export function gerarIcs(series: ItemComId<SerieAgenda>[], agendamentos: ItemCom
     if (!p) continue
     if (p.status === 'encerrada' && (!p.encerramento?.data || a.data > p.encerramento.data)) continue
     evento(linhas, [
-      ['UID', `${id}@anotador`],
+      ['UID', `${id}@prontuario-livre`],
       ['DTSTAMP', stamp],
       ['DTSTART', dataHora(a.data, a.hora)],
       ['DURATION', `PT${a.duracaoMin}M`],

@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Anotador",
+  "productName": "Prontuario Livre",
   "version": "0.1.1",
-  "identifier": "br.anotador.psicologia",
+  "identifier": "br.prontuariolivre.psicologia",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Anotador",
+        "title": "Prontuário Livre",
         "width": 1200,
         "height": 820,
         "minWidth": 360,

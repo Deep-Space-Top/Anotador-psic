@@ -35,7 +35,7 @@ export const APARENCIA_PADRAO: Aparencia = {
 }
 
 /** Mesma chave lida por public/aparencia-inicial.js, que aplica os atributos antes do CSS desenhar a tela. */
-const CHAVE = 'anotador.aparencia'
+const CHAVE = 'prontuario-livre.aparencia'
 
 const um = <T extends string>(v: unknown, validos: readonly T[], padrao: T): T => (validos.includes(v as T) ? (v as T) : padrao)
 
