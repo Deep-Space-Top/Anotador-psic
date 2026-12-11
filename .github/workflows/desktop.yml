@@ -3,7 +3,8 @@ name: Desktop
 # Gera os instaladores do programa de desktop com o Tauri.
 # - Ao criar uma tag v* (ex.: v0.1.0): Windows, Linux e macOS, publicados num rascunho de Release.
 # - Execução manual (aba Actions > Desktop > Run workflow): Windows e Linux, baixáveis em "Artifacts".
-# - APK do Android: junto com a tag (anexado ao mesmo rascunho) ou na execução manual com "incluir_android".
+# - APK do Android: junto com a tag (anexado ao mesmo rascunho) ou na execução manual com "incluir_android"
+#   ou "somente_android" (com "tag_release", anexa ao rascunho dessa tag).
 #   Precisa dos segredos ANDROID_KEYSTORE_BASE64 e ANDROID_KEYSTORE_SENHA (passo a passo no README).
 on:
   push:
@@ -18,6 +19,14 @@ on:
         description: 'Gerar também o APK do Android'
         type: boolean
         default: false
+      somente_android:
+        description: 'Gerar só o APK, sem os instaladores de desktop'
+        type: boolean
+        default: false
+      tag_release:
+        description: 'Anexar o APK ao rascunho de Release desta tag (ex.: v0.1.1); vazio = só em Artifacts'
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -38,6 +47,7 @@ jobs:
 
   instaladores:
     needs: plataformas
+    if: ${{ !inputs.somente_android }}
     strategy:
       fail-fast: false
       matrix:
@@ -97,7 +107,7 @@ jobs:
   android:
     # Espera os instaladores para anexar o APK ao mesmo rascunho de Release, mesmo se algum deles falhar.
     needs: instaladores
-    if: ${{ always() && (github.event_name == 'push' || inputs.incluir_android) }}
+    if: ${{ always() && (github.event_name == 'push' || inputs.incluir_android || inputs.somente_android) }}
     runs-on: ubuntu-latest
     env:
       NDK_VERSAO: '27.2.12479018'
@@ -120,6 +130,10 @@ jobs:
           java-version: 17
 
       - uses: android-actions/setup-android@v3
+        with:
+          # O pacote 'tools' não existe mais no SDK; pedir só o platform-tools.
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
 
       - name: NDK e ferramentas do Android
         run: |
@@ -170,14 +184,15 @@ jobs:
           echo "APK=Prontuario-Livre_${VERSAO}_android.apk" >> "$GITHUB_ENV"
 
       - name: Anexar ao rascunho da Release
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || inputs.tag_release != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag_release }}
         run: |
-          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release create "$GITHUB_REF_NAME" --draft --title "Prontuário Livre $GITHUB_REF_NAME" --notes "Instaladores do Prontuário Livre."
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --draft --verify-tag --title "Prontuário Livre $TAG" --notes "Instaladores do Prontuário Livre."
           fi
-          gh release upload "$GITHUB_REF_NAME" "$APK" --clobber
+          gh release upload "$TAG" "$APK" --clobber
 
       - name: Guardar o APK (execução manual)
         if: github.event_name == 'workflow_dispatch'
