@@ -293,6 +293,7 @@ function Exportar({ periodo, resumo }: { periodo: string; resumo: ResumoPeriodo 
           Planilha do período (.csv)
         </button>
       </div>
+      <p className="nota txt-fraco">As planilhas saem sem cifra e trazem nomes e CPFs: guarde com cuidado.</p>
 
       <h3>Receita Saúde</h3>
       <p>{resumo.recibosPendentes === 1 ? '1 pagamento sem recibo emitido neste período.' : `${resumo.recibosPendentes} pagamentos sem recibo emitido neste período.`}</p>

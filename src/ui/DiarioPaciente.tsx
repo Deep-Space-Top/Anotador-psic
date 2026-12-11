@@ -285,8 +285,8 @@ function ConviteAtivo({ item }: { item: Item<Convite> }) {
       {mostrar && (
         <div className="convite-link">
           <p className="nota">
-            Mostre o QR para a pessoa ler com a câmera do celular, ou mande o link só para ela. O link vale enquanto o convite estiver ativo: quem tiver o link consegue
-            escrever neste diário, mas não lê nada. Se ele vazar, encerre o convite e gere outro.
+            Mostre o QR para a pessoa ler com a câmera do celular, ou mande o link só para ela, numa conversa individual. O link não expira sozinho: vale até você encerrar o
+            convite, e quem tiver o link consegue escrever neste diário, mas não lê nada. Se ele vazar, encerre o convite e gere outro.
           </p>
           {qr && <img src={qr} width={280} height={280} alt="QR code do convite para o diário" className="qr-convite" />}
           <div className="acoes acoes-inicio">

@@ -5,13 +5,14 @@ import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import { SenhaIncorreta } from '../cofre/cripto'
 import { DICA_SENHA_NOVA, problemaSenhaNova, SENHA_MINIMA } from '../cofre/senha'
-import { hojeLocal } from '../domain/datas'
+import { formatarDia, hojeLocal } from '../domain/datas'
 import { descobrirRelay, enderecoDoSite, enderecoPublicoPadrao } from '../sync/descoberta'
 import { ERRO_RELAY_HTTP, relayPermitido } from '../sync/enderecoRelay'
 import { apagarCofreNoRelay, configurarRelay } from '../sync/sincronizar'
 import { criarLinkPareamento } from '../sync/pareamento'
 import { baixarArquivo, Campo, Secao } from './comum'
 import { useCofre } from './contexto'
+import { lerDatasBackup, registrarBackup } from './lembreteBackup'
 import { useSync } from './sincronizacaoAuto'
 
 const META_ENDERECO_APP = 'endereco-app'
@@ -37,6 +38,7 @@ export function Sincronizacao() {
   const [relay, setRelay] = useState('')
   const [enderecoApp, setEnderecoApp] = useState('')
   const [pendentes, setPendentes] = useState(0)
+  const [ultimoBackup, setUltimoBackup] = useState(() => lerDatasBackup().ultimo)
   const [persistente, setPersistente] = useState<boolean | null>(null)
   const [qr, setQr] = useState<{ imagem: string; link: string } | null>(null)
   const [restante, setRestante] = useState(0)
@@ -241,9 +243,11 @@ export function Sincronizacao() {
           <div className="qr">
             <img src={qr.imagem} alt="QR code de pareamento" width={320} height={320} />
             <p>No outro aparelho, abra o app, toque em "Parear com outro aparelho" e depois em "Ler QR code com a câmera". Some em {restante} s.</p>
+            <p className="txt-fraco nota">Mostre só para o seu aparelho, longe de outras pessoas e de câmeras. Não tire print nem fotografe.</p>
             {!sync.relay && <p className="alerta-texto">Sem servidor de sincronização, o outro aparelho recebe a chave mas não os dados. Use o backup em arquivo para levar os dados.</p>}
             <details>
               <summary>Copiar link em vez de usar a câmera</summary>
+              <p className="txt-fraco nota">O link é a chave do cofre. Cole direto no outro aparelho, sem mandar por mensagem, e-mail ou nuvem.</p>
               <textarea readOnly rows={3} value={qr.link} onFocus={(e) => e.currentTarget.select()} />
             </details>
             <button type="button" className="botao-secundario" onClick={() => setQr(null)}>
@@ -257,6 +261,11 @@ export function Sincronizacao() {
         <p className="txt-fraco nota">
           O arquivo sai cifrado. Para restaurar num aparelho novo, use a senha deste aparelho. Também serve para levar os dados a outro aparelho pareado sem servidor de sincronização.
         </p>
+        <p className="txt-fraco nota">
+          Os dados só existem nos seus aparelhos. Se o navegador apagar os dados do site, o aparelho sumir ou a senha for esquecida, só um backup recente ou outro aparelho pareado traz tudo de
+          volta. Guarde o arquivo fora deste aparelho (pen drive, outro computador ou nuvem): ele só abre com a senha.
+        </p>
+        {ultimoBackup !== undefined && <p className="txt-fraco nota">Último backup neste aparelho: {formatarDia(hojeLocal(new Date(ultimoBackup)))}.</p>}
         <div className="linha-form">
           <button
             type="button"
@@ -264,6 +273,8 @@ export function Sincronizacao() {
             onClick={async () => {
               try {
                 baixarArquivo(`anotador-backup-${hojeLocal()}.json`, await cofre.exportarBackup())
+                registrarBackup()
+                setUltimoBackup(lerDatasBackup().ultimo)
                 avisar('Backup gerado.')
               } catch (err) {
                 falhar(err)

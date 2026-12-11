@@ -78,3 +78,13 @@ if (typeof window !== 'undefined') {
     if (!ok) history.replaceState(history.state, '', e.oldURL)
   })
 }
+
+// Fechar a aba, recarregar ou sair do app com texto pela metade: o navegador mostra o aviso dele.
+// No programa de desktop fica de fora: lá o beforeunload pode impedir a janela de fechar sem mostrar aviso.
+if (typeof window !== 'undefined' && !('__TAURI_INTERNALS__' in window)) {
+  window.addEventListener('beforeunload', (e) => {
+    if (!temTextoNaoSalvo()) return
+    e.preventDefault()
+    e.returnValue = ''
+  })
+}

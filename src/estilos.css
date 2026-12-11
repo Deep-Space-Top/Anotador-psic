@@ -2060,3 +2060,18 @@ textarea {
   width: 1.25rem;
   height: 1.25rem;
 }
+
+/* Avisos discretos sobre os dados (lembrete de backup) e sobre a versão nova do app. */
+.aviso-discreto,
+.aviso-atualizacao {
+  margin: 0 0 1rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto-fraco);
+  font-size: 0.9rem;
+}
+.aviso-atualizacao {
+  margin: 0.5rem 1rem 0;
+}

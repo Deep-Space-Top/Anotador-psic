@@ -16,7 +16,8 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // 'prompt': a versão nova espera, e o app decide a hora de recarregar sem perder texto (src/ui/atualizacao.ts).
+      registerType: 'prompt',
       injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
@@ -36,6 +37,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Na primeira visita, o service worker já controla a página (funciona sem internet sem recarregar).
+        clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // OCR (Tesseract, ~4 MB) e leitor de PDF só baixam quando alguém importa um arquivo; depois ficam
         // guardados para funcionar sem internet.

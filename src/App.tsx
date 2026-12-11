@@ -10,6 +10,7 @@ import { NavegacaoPrincipal } from './ui/NavegacaoPrincipal'
 import { secaoAtual, useSemRegistro } from './ui/navegacao'
 import { ListaLateral } from './ui/ListaLateral'
 import { irComAviso, temTextoNaoSalvo } from './ui/textoNaoSalvo'
+import { atualizarAgora, tentarAtualizar, useAtualizacaoPendente } from './ui/atualizacao'
 import { useBloqueioAutomatico } from './ui/bloqueioAuto'
 import { Entrada } from './ui/Entrada'
 import { Pacientes } from './ui/Pacientes'
@@ -47,6 +48,13 @@ export default function App() {
   // Tranca depois de 10 minutos sem toque nem tecla, ou 10 minutos escondido (ui/bloqueioAuto.ts).
   // Com texto não salvo tranca do mesmo jeito: segurança vem antes.
   useBloqueioAutomatico(cofre !== null, () => setCofre(null))
+
+  // Cofre trancado é a hora de entrar uma versão nova que estava esperando (ui/atualizacao.ts).
+  useEffect(() => {
+    if (cofre || existe === null) return
+    const t = setTimeout(() => tentarAtualizar(), 0)
+    return () => clearTimeout(t)
+  }, [cofre, existe])
 
   if (existe === null) return <div className="carregando">Abrindo…</div>
 
@@ -111,6 +119,7 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
   useLinkDePareamento()
   const [secao, id, aba] = rota.partes
   const semRegistro = useSemRegistro()
+  const atualizacaoPendente = useAtualizacaoPendente()
 
   let conteudo
   if (secao === 'paciente' && id) conteudo = <PacienteDetalhe key={id} id={id} aba={aba} />
@@ -160,6 +169,15 @@ function Painel({ cofre, aoBloquear }: { cofre: Cofre; aoBloquear: () => void })
           </button>
         </div>
       </header>
+      {atualizacaoPendente && (
+        <p className="aviso-atualizacao" role="status">
+          Versão nova do app pronta. Ela entra quando você bloquear ou sair do app.{' '}
+          <button type="button" className="botao-link" onClick={atualizarAgora}>
+            Atualizar agora
+          </button>{' '}
+          <span className="txt-fraco">(pede a senha de novo)</span>
+        </p>
+      )}
       {secao === 'paciente' && id ? (
         <div className="com-lateral">
           <ListaLateral atual={id} />
