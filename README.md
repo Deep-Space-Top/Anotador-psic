@@ -28,9 +28,6 @@ Feito para psicólogas e psiquiatras que acompanham oscilações de humor ligada
 - **Aparência e acessibilidade:** tamanho do texto, fonte mais legível, tema claro ou escuro, contraste alto e cores para daltonismo.
 - **Paciente de exemplo:** uma paciente fictícia com 4 meses de registros, para conhecer o app sem digitar nada.
 
-<!-- Capturas sugeridas (dados fictícios): docs/img/pacientes.png, docs/img/resumo.png, docs/img/agenda.png,
-     docs/img/pagamentos.png, docs/img/diario-celular.png, docs/img/aparencia.png. -->
-
 ## Instalação
 
 O Anotador é um site que se instala como app. Em todos os aparelhos o caminho é o mesmo: abrir o endereço do app no navegador e escolher **Instalar** ou **Adicionar à Tela de Início**. Não precisa de loja, conta nem pagamento.
@@ -102,6 +99,16 @@ Crie uma senha e clique em **Criar paciente de exemplo**. Para parar, Ctrl+C. Pa
 ### Precisa pagar a Apple ou o Google?
 
 Não. Instalado pelo navegador, o app funciona no iPhone e no Android sem loja. Publicar nas lojas seria opcional e pago: a Apple cobra US$ 99 por ano (Apple Developer Program) e o Google cobra US$ 25 uma vez (Google Play Console). Nada disso é necessário para usar.
+
+<!-- Seção de telas: entra quando docs/img/resumo.png, agenda.png e pagamentos.png existirem.
+## Telas
+
+Com a paciente de exemplo (dados fictícios).
+
+![Para esta sessão: risco, plano combinado e pendências ao abrir a paciente](docs/img/resumo.png)
+![Agenda da semana com horários fixos e faltas](docs/img/agenda.png)
+![Pagamentos: valor por sessão, pago e em aberto](docs/img/pagamentos.png)
+-->
 
 ## Licença
 
@@ -220,8 +227,6 @@ Dá para rodar o relay num computador da casa ou do consultório e acessar de fo
 O QR leva a chave do cofre: mostre só para o seu aparelho e leia **com o leitor de dentro do app**, não com a câmera do sistema. No iPhone, faça o passo 3 dentro do app instalado na Tela de Início.
 
 Depois disso, cada aparelho sincroniza sozinho ao abrir, alguns segundos depois de cada alteração e a cada minuto. Sem internet, use **Baixar backup** num aparelho e **Importar backup deste cofre** no outro.
-
-<img src="docs/img/celular.png" alt="App no celular" width="300">
 
 ### Convidar a paciente para o diário
 
