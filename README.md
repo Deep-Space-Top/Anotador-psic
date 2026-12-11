@@ -116,7 +116,7 @@ No celular, o app se instala pelo navegador, a partir do [endereço do app](#o-q
 
 #### APK do Android (em teste)
 
-Funciona sem o endereço do app. Baixe o `.apk` em [Releases](https://github.com/Space-Red-06/Prontuario-Livre/releases/latest), abra o arquivo e permita instalar de fontes desconhecidas quando o Android pedir. Ainda não foi testado num celular de verdade: se baixar o backup, gerar PDF ou ler o QR de pareamento não funcionar, use o app pelo Chrome.
+Funciona sem o endereço do app. Baixe o `.apk` em [Releases](https://github.com/Space-Red-06/Prontuario-Livre/releases/latest), abra o arquivo e permita instalar de fontes desconhecidas quando o Android pedir. Ainda não foi testado num celular de verdade. Os arquivos (backup, recibos, planilhas) são salvos pela janela "Salvar como" do Android; se isso, gerar PDF ou ler o QR de pareamento não funcionar, use o app pelo Chrome.
 
 ### O que é o endereço do app
 

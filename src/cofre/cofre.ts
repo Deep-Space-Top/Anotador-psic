@@ -106,9 +106,14 @@ export class Cofre {
   static async restaurarBackup(arm: Armazenamento, texto: string, senhaDoBackup: string, novaSenha: string, opcoes: OpcoesCofre = {}): Promise<Cofre> {
     const backup = lerBackup(texto)
     const bruta = await desembrulharChave(backup.chave, senhaDoBackup)
-    const cofre = await Cofre.instalarChave(arm, bruta, novaSenha, opcoes)
-    await cofre.aplicarRemotos(backup.envelopes, true)
-    return cofre
+    if (await Cofre.existe(arm)) throw new Error('Já existe um cofre neste aparelho.')
+    // Os registros vão para o disco antes da chave: se a gravação parar no meio (espaço cheio, aba
+    // fechada), o aparelho continua sem cofre e dá para restaurar de novo, em vez de abrir um cofre vazio.
+    // Sem cofre, o que estiver no banco é sobra de uma tentativa anterior.
+    await arm.apagarTudo()
+    const ordenados = [...backup.envelopes].sort((a, b) => (a.hlc < b.hlc ? -1 : a.hlc > b.hlc ? 1 : 0))
+    await arm.gravar(ordenados.map((env) => ({ ...semPendente(env), pendente: 1 })))
+    return Cofre.instalarChave(arm, bruta, novaSenha, opcoes)
   }
 
   private static async carregar(arm: Armazenamento, bruta: Uint8Array<ArrayBuffer>): Promise<Cofre> {

@@ -61,6 +61,27 @@ describe('Cofre', () => {
     expect(destino.identidade).toEqual(origem.identidade)
   })
 
+  it('restauração que falha no meio deixa o aparelho sem cofre, e a nova tentativa funciona', async () => {
+    const origem = await Cofre.criar(novoArm(), 'senha origem', rapido)
+    const id = await origem.salvar(paciente('Gabriela'))
+    const backup = await origem.exportarBackup()
+    const arm = novoArm()
+    const original = arm.gravar.bind(arm)
+    let falhar = true
+    arm.gravar = async (envs) => {
+      if (falhar) {
+        falhar = false
+        throw new DOMException('Sem espaço', 'QuotaExceededError')
+      }
+      return original(envs)
+    }
+    await expect(Cofre.restaurarBackup(arm, backup, 'senha origem', 'nova', rapido)).rejects.toThrow('Sem espaço')
+    expect(await Cofre.existe(arm)).toBe(false)
+    const destino = await Cofre.restaurarBackup(arm, backup, 'senha origem', 'nova', rapido)
+    expect(destino.obter(id, 'paciente')?.dados.nome).toBe('Gabriela')
+    expect(await destino.pendentes()).toHaveLength(1)
+  })
+
   it('recusa importar backup de outro cofre', async () => {
     const a = await Cofre.criar(novoArm(), 's', rapido)
     const b = await Cofre.criar(novoArm(), 's', rapido)

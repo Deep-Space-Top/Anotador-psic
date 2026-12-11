@@ -21,6 +21,8 @@
     "desktop:build": "tauri build"
   },
   "dependencies": {
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-fs": "^2.8.0",
     "@tesseract.js-data/por": "^1.0.0",
     "dexie": "^4.4.7",
     "fflate": "^0.8.4",
