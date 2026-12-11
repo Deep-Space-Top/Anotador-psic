@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Deep-Space-Top e colaboradores
+// SPDX-FileCopyrightText: 2026 Space-Red-06 e colaboradores
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { Secao } from './comum'
@@ -34,7 +34,7 @@ export function Sobre() {
       </Secao>
 
       <Secao titulo="Licença">
-        <p>Copyright © 2026 Deep-Space-Top e colaboradores.</p>
+        <p>Copyright © 2026 Space-Red-06 e colaboradores.</p>
         <p>
           O Anotador é software livre: você pode usar, estudar, modificar e redistribuir o programa nos termos da{' '}
           <a href={URL_LICENCA} target="_blank" rel="noopener noreferrer">
