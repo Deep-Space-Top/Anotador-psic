@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { ROTULO_SANGRAMENTO, SINTOMAS_CICLO, type EntradaDiario, type Modulo, type Sangramento, type SintomaCiclo } from '../convite/tipos'
-import { diferencaDias, ehDiaValido, type DiaISO } from './datas'
+import { diferencaDias, ehDiaValido, hojeLocal, type DiaISO } from './datas'
 import { compararSemanas, type AnalisePreMenstrual, type Dimensao } from './premenstrual'
 import type { Menstruacao, RegistroDiario } from './tipos'
 
@@ -223,7 +223,9 @@ export function unificarDiario(registros: RegistroDiario[]): RegistroDiario[] {
 /** Dia preenchido depois (mais de 1 dia depois da data): o prospectivo do TDPM pede o registro no próprio dia. */
 export function preenchidoDepois(r: RegistroDiario): boolean {
   if (!r.origem) return false
-  const dia = r.origem.preenchidoEm.slice(0, 10)
+  // preenchidoEm vem em UTC: compara pela data local, senão um registro feito à noite (depois das 21h no Brasil) vira "depois".
+  const quando = new Date(r.origem.preenchidoEm)
+  const dia = Number.isNaN(quando.getTime()) ? r.origem.preenchidoEm.slice(0, 10) : hojeLocal(quando)
   return diferencaDias(dia, r.data) > 1
 }
 

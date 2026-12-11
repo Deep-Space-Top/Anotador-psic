@@ -38,3 +38,8 @@ dados-relay/
 .wrangler
 .dev.vars
 public/ocr/
+
+# Chave de assinatura do Android (nunca no repositório)
+*.jks
+*.keystore
+*.jks.b64
